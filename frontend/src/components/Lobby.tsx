@@ -12,7 +12,7 @@ const DEFAULT_RULES: Rules = {
   missed_win_lock: false,
   kong_paid_on_draw: false,
   match_mode: 'tournament',
-  tournament_settlement: 'orama',
+  tournament_settlement: 'zero_sum',
   games_per_match: 8,
   casual_rounds: 2,
   base_stake: 100,
@@ -111,8 +111,8 @@ export function Lobby() {
               <label>
                 {t.settlement}
                 <select value={rules.tournament_settlement} onChange={(e) => set('tournament_settlement', e.target.value as Rules['tournament_settlement'])}>
-                  <option value="orama">{t.orama}</option>
                   <option value="zero_sum">{t.zeroSum}</option>
+                  <option value="orama">{t.orama}</option>
                 </select>
               </label>
             ) : (

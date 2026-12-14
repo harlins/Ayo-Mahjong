@@ -179,9 +179,9 @@ button { font: inherit; cursor: pointer; }
 .card { background: rgba(0, 0, 0, .22); border-radius: 12px; padding: 8px 10px; }
 .card h3 { margin: 0 0 6px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; letter-spacing: .03em; }
 .joker-row { display: flex; align-items: center; gap: 12px; justify-content: center; }
-.joker-col { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; opacity: .95; }
+.joker-col { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; opacity: .95; }
 .joker-tiles { display: flex; gap: 2px; }
-.arrow { font-size: 22px; color: var(--gold); }
+.arrow { font-size: 30px; color: var(--gold); }
 .ref-card { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .min-badge { background: var(--gold); color: #3b2a00; border-radius: 8px; padding: 1px 8px; font-size: 11px; }
 .ref-scroll { overflow-y: auto; flex: 1; padding-right: 4px; }

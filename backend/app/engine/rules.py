@@ -35,7 +35,7 @@ class HouseRules:
     missed_win_lock: bool = False  # after passing a Win, no Win on that tile kind until your next turn
     kong_paid_on_draw: bool = False  # rulebook §6A pays kongs on a draw; user default: nobody pays on a draw
     match_mode: MatchMode = "tournament"
-    tournament_settlement: TournamentSettlement = "orama"
+    tournament_settlement: TournamentSettlement = "zero_sum"
     games_per_match: int = 8  # tournament: 8 games, dealer always rotates
     casual_rounds: int = 2  # casual: number of prevailing-wind rounds (1 = East only, 2 = East+South)
     base_stake: int = 100  # casual: coins per point

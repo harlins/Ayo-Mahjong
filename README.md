@@ -17,8 +17,9 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - Rulebook Action Bar: the Win button shows points against the minimum, e.g. `Win (6/5)`, or is disabled as
   `Win (2/5)` when the hand is short of points.
 - Itemised scoring. The score screen shows each item in **English and Chinese** (plus the local name).
-- Settlement: official ORAMA tournament (×8 / ×6 / ×1, nobody loses points), zero-sum tournament, or casual
-  coins. A drawn hand pays nobody.
+- Settlement: tournament where the losers pay (default: self-drawn points×8 split by the 3 opponents;
+  discard win points×6 paid only by the discarder), the optional ORAMA 2026 conversion (×8 / ×6 / ×1, nobody
+  loses points), or casual coins. A drawn hand pays nobody.
 - House rules from rulebook §7: minimum points (0/3/5), Joker discard rule (locked / burn / dead hand), point
   cap, payout mode, multiple winners, missed-win lock, kong pay on a draw, claim timer.
 - AI difficulty per opponent:
