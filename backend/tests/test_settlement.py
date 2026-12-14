@@ -15,15 +15,18 @@ def _win(seat, pts, zimo, from_seat=None):
             "winners": [{"seat": seat, "zimo": zimo, "points": pts, "hand": [], "score": {}}]}
 
 
-def test_default_is_zero_sum_discard_only_discarder_pays():
-    rules = HouseRules()
-    assert rules.tournament_settlement == "zero_sum"
+def test_default_is_orama():
+    assert HouseRules().tournament_settlement == "orama"
+
+
+def test_zero_sum_discard_only_discarder_pays():
+    rules = HouseRules(tournament_settlement="zero_sum")
     st = settle(_game(_win(0, 26, False, from_seat=2)), rules)
     assert st["deltas"] == [156, 0, -156, 0]
 
 
 def test_zero_sum_zimo_split_by_three_remainder_to_dealer():
-    rules = HouseRules()
+    rules = HouseRules(tournament_settlement="zero_sum")
     st = settle(_game(_win(1, 5, True), dealer=0), rules)  # 40 = 14 + 13 + 13
     assert st["deltas"][1] == 40
     assert st["deltas"][0] == -14 and st["deltas"][2] == -13 and st["deltas"][3] == -13
@@ -32,10 +35,12 @@ def test_zero_sum_zimo_split_by_three_remainder_to_dealer():
     assert st["deltas"] == [24, -8, -8, -8]
 
 
-def test_orama_option_non_negative():
+def test_orama_non_negative():
     rules = HouseRules(tournament_settlement="orama")
     st = settle(_game(_win(0, 26, False, from_seat=2)), rules)
     assert st["deltas"] == [156, 26, 0, 26]
+    st = settle(_game(_win(1, 5, True)), rules)
+    assert st["deltas"] == [0, 40, 0, 0]
 
 
 def test_draw_nobody_pays():

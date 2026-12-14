@@ -1,12 +1,12 @@
 """Settlement after a hand, and match progression (rulebook §6 + PB ORAMA Poin 108).
 
-Tournament / zero-sum (default, rulebook §6A):
+Tournament / zero-sum (optional, rulebook §6A as first read):
   Zi-Mo:   the 3 opponents pay points x 8 in total, split evenly; the remainder (points x 8 is not
            always divisible by 3) is paid by the dealer, or by the seat after the winner when the
            winner is the dealer
   Discard: only the discarder pays points x 6; the other two pay nothing
   Kongs:   each opponent pays the kong points to the kong maker.
-Tournament / ORAMA 2026 conversion (optional, non-negative):
+Tournament / ORAMA 2026 conversion (default, non-negative; per majiang.id summary of PB ORAMA Poin 108):
   Zi-Mo:   winner +points x 8, others +0
   Discard: winner +points x 6, the two non-discarders +points x 1 each, discarder +0
   Kongs of non-winners: +3 (exposed) / +6 (concealed) to the kong maker.

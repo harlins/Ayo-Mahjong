@@ -90,13 +90,12 @@ of either type. Instant wins score their fixed value only. An optional point cap
 
 ## Settlement
 **Tournament** (default): 8 games, the dealer always rotates, round wind East for games 1–4 and South for 5–8.
-- `zero_sum` (default, rulebook §6A as decided by the user): Self-drawn → the three opponents pay
-  points×8 in total, split evenly. points×8 is not always divisible by 3, so the remainder is paid by the
-  dealer, or by the seat after the winner when the winner is the dealer. Discard → **only the discarder** pays
-  points×6; the other two pay nothing. Kongs: each opponent pays the kong points.
-- `orama` (optional, the PB ORAMA Poin 108 2026 conversion; nobody loses points): Self-drawn → winner
-  +points×8. Discard → winner +points×6, the two non-discarders +points×1 each, discarder +0. Kongs of
-  non-winners: +3 / +6 to the kong maker.
+- `orama` (default, the PB ORAMA Poin 108 2026 conversion as summarised by majiang.id; nobody loses points):
+  Self-drawn → winner +points×8, others unchanged. Discard → winner +points×6, the two non-discarders
+  +points×1 each, discarder +0. Kongs of non-winners: +3 / +6 to the kong maker.
+- `zero_sum` (optional): Self-drawn → the three opponents pay points×8 in total, split evenly (remainder paid
+  by the dealer, or by the seat after the winner when the winner is the dealer). Discard → only the discarder
+  pays points×6. Kongs: each opponent pays the kong points.
 
 **Casual coins** (base stake, default 1 point = 100 coins, start 10,000):
 self-drawn → each opponent pays points (×2 optional). Discard → single payer, or split (discarder 2×, others 1×).
