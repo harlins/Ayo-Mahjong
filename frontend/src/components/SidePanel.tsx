@@ -84,6 +84,16 @@ export function SidePanel() {
               <span>{t.pointsNow}</span>
               <b className={fc.now >= fc.min_points ? 'ok' : ''}>{fc.now}</b>
             </div>
+            {/* where the number comes from (those rows can be far down the list) */}
+            <div className="forecast-items">
+              {fc.items
+                .filter((x) => x.points > 0)
+                .map((x) => (
+                  <span key={x.key}>
+                    {reference.find((r) => r.key === x.key)?.en ?? x.key} <b>+{x.points}</b>
+                  </span>
+                ))}
+            </div>
           </div>
         )}
         <div className="ref-scroll">

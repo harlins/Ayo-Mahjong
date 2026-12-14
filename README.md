@@ -33,7 +33,7 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - **Your points now** (side panel): what your hand already scores (flowers, Jokers, honour pongs, kongs) plus
   the patterns its tiles already meet right now (e.g. every tile one suit = Full Flush; no guesses about later
   tiles). Those rows move to the top of their section and are highlighted; the number turns green at the
-  minimum. Pattern points read "with Joker / without Joker": the column that applies to your hand now (Joker in
+  minimum, with a breakdown under it (e.g. "Red Flower +2 · Joker +1"). Pattern points read "with Joker / without Joker": the column that applies to your hand now (Joker in
   hand or not) is bold. Computed on the server from your own tiles and public info (`app/engine/forecast.py`).
 - Tile counting aid: on your turn, hovering a tile in your hand highlights the same tile in every discard pile
   and exposed meld, and shows how many are in your hand, visible on the table, and still unseen. On touch
