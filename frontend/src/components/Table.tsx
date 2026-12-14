@@ -275,6 +275,7 @@ function Callouts({ w, S, cy }: { w: number; h: number; S: number; cy: number })
 
 // ---------------------------------------------------------------- your hand
 function HumanHand({ view, tileW, barH }: { view: GameView; tileW: number; barH: number }) {
+  const spotlight = useStore((s) => s.spotlight)
   const lang = useStore((s) => s.lang)
   const act = useStore((s) => s.act)
   const t = DICTS[lang]
@@ -355,7 +356,7 @@ function HumanHand({ view, tileW, barH }: { view: GameView; tileW: number; barH:
       </div>
       <div className="hand-melds">
         {me.melds.map((m, i) => (
-          <MeldView key={i} m={m} width={tileW * 0.9} jokers={jokers} />
+          <MeldView key={i} m={m} width={tileW * 0.9} jokers={jokers} fresh={spotlight?.seat === 0 && spotlight.meldIndex === i} />
         ))}
       </div>
       {myTurn && (

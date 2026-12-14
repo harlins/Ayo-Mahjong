@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
-- Claim spotlight: a bot's Chi/Pong/Kong is shown big in the Joker card for a few seconds, with a glow on the new set on the table.
+- Claim spotlight: every Chi/Pong/Kong (bots' and yours) is shown big in the Joker card for a few seconds, with a glow on the new set on the table.
 - House rule `added_kong_from_discard`: turn an exposed Pong into a Kong with the 4th tile from a discard.
 - Games resume after a refresh or a server restart: sessions are saved per device in SQLite
   (`GET /api/devices/{device}/game`). A *New game* button sits in the top banner.

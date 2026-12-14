@@ -22,8 +22,8 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - **Tablets and phones**: the layout uses the visible screen height (`100dvh`, so the hand is not hidden under
   the browser's address bar). In portrait the table fills the screen with a small Joker card, and the
   side panel moves below it (scroll down). The lobby becomes one column on narrow screens.
-- **Claim spotlight**: when a bot makes a Chi, Pong or Kong, the Joker card shows that set in big tiles for
-  3.5 s (who, what, from whom), with a gold glow on the card and on the new set at the bot's seat.
+- **Claim spotlight**: when anyone (a bot or you) makes a Chi, Pong or Kong, the Joker card shows that set in big tiles for
+  3.5 s (who, what, from whom), with a gold glow on the card and on the new set on the table.
 - Tile counting aid: on your turn, hovering a tile in your hand highlights the same tile in every discard pile
   and exposed meld, and shows how many are in your hand, visible on the table, and still unseen.
 - Itemised scoring. The score screen shows each item in **English and Chinese** (plus the local name).

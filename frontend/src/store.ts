@@ -208,11 +208,10 @@ function handleEvents(st: StateMsg) {
   const callouts: Callout[] = []
   const lines: LogLine[] = []
   const add = (text: string) => lines.push({ id: seq++, text })
-  // bots only (your own melds are already big); kind -1 = the meld just made (the last one), else the kong
-  // of that kind (an added kong upgrades an older pong in place)
+  // every seat, yours too; kind -1 = the meld just made (the last one), else the kong of that kind (an added
+  // kong upgrades an older pong in place)
   let spotlight: Spotlight | null = null
   const spot = (seat: number, kind: number, type: string, fromSeat: number | null) => {
-    if (seat === 0) return
     const melds = st.view.players[seat]?.melds ?? []
     const i = kind < 0 ? melds.length - 1 : melds.findIndex((m) => m.type === 'kong' && m.kind === kind)
     if (i >= 0) spotlight = { id: seq++, seat, meldIndex: i, meld: melds[i], type, fromSeat: fromSeat ?? melds[i].from_seat }
