@@ -237,15 +237,13 @@ class Game:
             earthly=(not zimo and not robbing and seat != self.dealer and self.discard_count == 1
                      and not self.claims_made),
         )
-        if 3 * len(p.melds) + len(kinds) + jokers != 14:
-            res = None
-        else:
-            res = score_win(ctx, self.rules)
+        # instant wins come first and stop there: 8 Flowers = 20, else 4 concealed Jokers = 30.
+        # Their fixed value replaces everything; the hand is never also scored as a normal hand.
         if instant:
-            inst = instant_score(instant, self.rules)
-            if res is None or inst.total >= res.total:
-                return inst
-        return res
+            return instant_score(instant, self.rules)
+        if 3 * len(p.melds) + len(kinds) + jokers != 14:
+            return None
+        return score_win(ctx, self.rules)
 
     def _win_option(self, seat: int, extra_tile: int | None, robbing: bool = False) -> dict | None:
         res = self.evaluate_win(seat, extra_tile, robbing=robbing)

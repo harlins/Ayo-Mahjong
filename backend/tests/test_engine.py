@@ -288,3 +288,36 @@ def test_added_kong_from_discard_off_by_default():
     assert HouseRules().added_kong_from_discard is False
     g, _, _ = _pong_then_fourth_discarded(rule_on=False)
     assert not any(a["type"] == "kong" for a in g.legal_actions(1)) if g.phase == "claim" else True
+
+
+def test_weakest_win_still_scores_one_point():
+    """A 'chicken hand' (open, mixed suits, 1 Joker, one off-seat black flower) is worth 1, never 0,
+    so with min_points=0 a win always pays something (Joker +1 each, or No Joker +2)."""
+    melds = [Meld("chow", K["1M"], [0, 4, 8], from_seat=3), Meld("pong", K["9P"], [68, 69, 70], from_seat=1)]
+    ctx = WinContext(hand("456S 78S 22M"), 1, melds, [K["BF3"]], 0, 0, zimo=False)
+    r = score_win(ctx, HouseRules(min_points=0))
+    assert r.total == 1 and [(i.key, i.points) for i in r.items] == [("joker", 1)]
+    ctx = WinContext(hand("456S 789S 22M"), 0, melds, [K["BF3"]], 0, 0, zimo=False)  # same, no Joker
+    assert score_win(ctx, HouseRules(min_points=0)).total == 2
+
+
+def test_instant_win_comes_first_and_stops():
+    """4 concealed Jokers win 30 flat, even when the same tiles as a normal hand would score more."""
+    for seed in range(200):
+        g = Game(HouseRules(), seed=seed)
+        jk = next(iter(g.jokers))
+        if len(g.jokers) != 1 or jk >= 27 or g.phase != "play":
+            continue
+        suit = (jk // 9 + 1) % 3  # a suit that is not the Joker's
+        seat = g.current
+        p = g.players[seat]
+        jokers = [t for t in range(jk * 4, jk * 4 + 4)]
+        plain = [(suit * 9 + r) * 4 + 1 for r in range(9)] + [(suit * 9 + 4) * 4 + 2]  # 1-9 + a 5
+        p.hand, p.flowers = jokers + plain, []
+        normal = score_win(WinContext([tile_kind(t) for t in plain], 4, [], [], 0, 0, zimo=True), HouseRules())
+        assert normal.total > 30  # Full Flush + Joker items: the normal scoring would beat 30
+        res = g.evaluate_win(seat, None)
+        assert res.instant == "four_jokers" and res.total == 30
+        assert [(i.key, i.points) for i in res.items] == [("four_jokers", 30)]
+        return
+    raise AssertionError("no seed with a number-tile Joker")
