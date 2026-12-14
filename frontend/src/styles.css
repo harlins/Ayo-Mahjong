@@ -273,3 +273,4 @@ button { font: inherit; cursor: pointer; }
 /* same tile as the one hovered in your hand: the face turns yellow (see Tile.tsx) */
 .pond-tile:has(.tile.match) { z-index: 60 !important; }
 .lobby-warn { margin: -6px 0 12px; padding: 8px 12px; border-radius: 8px; background: #fff4d6; color: #7a5200; font-size: 14px; }
+.kong-pay { align-self: flex-start; background: rgba(0, 0, 0, .45); border-left: 3px solid var(--gold); padding: 8px 12px; border-radius: 8px; font-size: 15px; display: flex; flex-direction: column; gap: 4px; }

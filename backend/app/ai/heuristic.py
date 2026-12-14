@@ -12,7 +12,7 @@ revealed flowers and the indicator.
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from ..engine.game import Game
@@ -37,12 +37,28 @@ class Candidate:
                 "value": round(self.value, 2), "danger": round(self.danger, 2)}
 
 
+TARGETS = ("speed", "half_flush", "full_flush", "all_pongs", "seven_pairs", "all_chows")
+
+
+@dataclass
+class Plan:
+    """A strategy for the hand (from the LLM strategist). It only re-weights the heuristic's
+    choices; the heuristic still picks every move from the legal actions."""
+
+    target: str = "speed"  # one of TARGETS; "speed" = just get ready fast
+    suit: int | None = None  # 0 Characters, 1 Dots, 2 Bamboo (for the flush targets)
+    mode: str = "attack"  # "attack" or "defend" (play safe, avoid feeding opponents)
+    keep: set[int] = field(default_factory=set)  # tile kinds to hold on to
+    reason: str = ""
+
+
 class HeuristicBot:
     def __init__(self, level: str = "normal", seed: int | None = None):
         if level not in LEVELS:
             raise ValueError(level)
         self.level = level
         self.rng = random.Random(seed)
+        self.plan: Plan | None = None
 
     # ------------------------------------------------------------------ public API
     async def decide(self, game: Game, seat: int, actions: list[dict]) -> dict:
@@ -159,6 +175,28 @@ class HeuristicBot:
         # terminals are slightly worse shape
         if discard_kind < 27 and (discard_kind % 9 in (0, 8)):
             bias += 0.5
+        return bias + self._plan_bias(kinds, discard_kind)
+
+    def _plan_bias(self, kinds: list[int], k: int) -> float:
+        """Positive = discarding kind k fits the current plan."""
+        plan = self.plan
+        if plan is None:
+            return 0.0
+        bias = 0.0
+        cnt = kinds.count(k)
+        if plan.target in ("half_flush", "full_flush") and plan.suit is not None:
+            if k < 27:
+                bias += -3.0 if k // 9 == plan.suit else 4.0
+            elif k < NUM_PLAY_KINDS:
+                bias += 3.0 if plan.target == "full_flush" else (-1.5 if cnt >= 2 else 0.5)
+        elif plan.target == "all_pongs":
+            bias += -3.0 if cnt >= 2 else 1.5
+        elif plan.target == "seven_pairs":
+            bias += -4.0 if cnt == 2 else (1.0 if cnt == 1 else 0.0)
+        elif plan.target == "all_chows" and is_honor(k):
+            bias += 3.0
+        if k in plan.keep:
+            bias -= 4.0
         return bias
 
     def _danger(self, game: Game, seat: int, kind: int, unseen: list[int]) -> float:
@@ -237,7 +275,8 @@ class HeuristicBot:
                     and not self._wait_points_ok(game, seat, kinds, j, unseen)):
                 val -= 8.0
             dng = self._danger(game, seat, k, unseen)
-            score = -100.0 * n + acc + 2.0 * val - dng * (6.0 if n >= 3 else 2.5)
+            defend = self.plan is not None and self.plan.mode == "defend"
+            score = -100.0 * n + acc + 2.0 * val - dng * (12.0 if defend else 6.0 if n >= 3 else 2.5)
             if self.level == "easy":
                 score += self.rng.uniform(0, 170)
             cands.append(Candidate(a, n, acc, val, dng, score))
@@ -313,6 +352,8 @@ class HeuristicBot:
                 continue
             if self.level == "hard" and a["type"] == "chi" and self._prefers_concealed(game, seat):
                 continue
+            if tile is not None and not self._claim_fits_plan(a["type"], tile_kind(tile), score):
+                continue
             if best is None or score > best[0]:
                 best = (score, a)
         if best is None:
@@ -322,6 +363,23 @@ class HeuristicBot:
         if a["type"] == "chi":
             out["tiles"] = a["tiles"]
         return out
+
+    def _claim_fits_plan(self, typ: str, k: int, score: float) -> bool:
+        plan = self.plan
+        if plan is None:
+            return True
+        if plan.target == "seven_pairs":
+            return False  # seven pairs must stay concealed
+        if plan.target == "all_pongs" and typ == "chi":
+            return False
+        if plan.target == "all_chows" and typ in ("pong", "kong") and is_honor(k):
+            return False
+        if plan.target in ("half_flush", "full_flush") and plan.suit is not None and k < 27 and k // 9 != plan.suit:
+            return False
+        if plan.target == "full_flush" and k >= 27:
+            return False
+        # opening the hand while defending only helps if it clearly improves it
+        return not (plan.mode == "defend" and score < 2.0)
 
     @staticmethod
     def _is_valuable(game: Game, seat: int, kind: int) -> bool:

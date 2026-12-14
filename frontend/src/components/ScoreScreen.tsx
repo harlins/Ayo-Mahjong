@@ -17,7 +17,6 @@ export function ScoreScreen() {
   const next = useStore((s) => s.next)
   const rules = useStore((s) => s.rules)
   const setShowLobby = useStore((s) => s.setShowLobby)
-  const resetWallet = useStore((s) => s.resetWallet)
   const startGame = useStore((s) => s.startGame)
   const lastOptions = useStore((s) => s.lastOptions)
   const t = DICTS[lang]
@@ -31,6 +30,16 @@ export function ScoreScreen() {
   const matchOver = rec.match_over
   const tournament = state.match.mode === 'tournament'
   const orama = tournament && (rules as { tournament_settlement?: string } | null)?.tournament_settlement === 'orama'
+
+  // kong points are paid to the kong maker on top of the win; show them so the deltas add up
+  const kongPay = new Map<number, { total: number; lines: number[] }>()
+  for (const l of rec.lines) {
+    if (l.why !== 'kong') continue
+    const e = kongPay.get(l.to) ?? { total: 0, lines: [] }
+    e.total += l.amount
+    e.lines.push(l.amount)
+    kongPay.set(l.to, e)
+  }
 
   const ranking = [0, 1, 2, 3]
     .map((s) => ({ seat: s, delta: rec.deltas[s], total: rec.scores[s] }))
@@ -114,6 +123,20 @@ export function ScoreScreen() {
             </div>
           )
         })}
+        {kongPay.size > 0 && (
+          <div className="kong-pay">
+            {[...kongPay.entries()].map(([seat, e]) => {
+              const payers = rec.lines.some((l) => l.why === 'kong' && l.to === seat && l.from !== null) ? 3 : 1
+              const each = e.lines[0]
+              const uniform = e.lines.every((x) => x === each) && e.lines.length % payers === 0
+              return (
+                <div key={seat}>
+                  {t.kongPayment(names[seat], e.total.toLocaleString(), uniform ? `${e.lines.length / payers} Kong × ${each.toLocaleString()}${payers === 3 ? ` × 3 ${t.opponentsWord}` : ''}` : '')}
+                </div>
+              )
+            })}
+          </div>
+        )}
       </div>
       <div className="score-right">
         {rec.player_bankrupt ? (
@@ -154,7 +177,8 @@ export function ScoreScreen() {
             <button
               className="btn primary big"
               onClick={async () => {
-                if ((await resetWallet()) && lastOptions) await startGame(lastOptions)
+                // a new gambling game starts everyone at 10,000 coins
+                if (lastOptions) await startGame(lastOptions)
                 else setShowLobby(true)
               }}
             >

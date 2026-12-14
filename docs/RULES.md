@@ -105,8 +105,9 @@ Tournament scores are match points for ranking only; nobody pays anyone.
 
 **Gambling** (coins; rate default 50 coins per point; everyone starts with 10,000; endless):
 self-drawn → each of the 3 opponents pays points × rate. Discard → the discarder alone pays 3 × points × rate.
-Kongs of non-winners: each opponent pays the kong points × rate. Nobody pays more than they hold; at 0 coins a
-bot is replaced by a new bot with 10,000, and the player may reset to 10,000. The dealer keeps the deal after a
+Only the winner gains: Kongs of non-winners are not paid, unless the option `gambling_kong_pay` is on
+(then each opponent pays the kong points × rate to the kong maker). Nobody pays more than they hold; at 0 coins a
+bot is replaced by a new bot with 10,000, and the player may start again. Every new game starts everyone at 10,000. The dealer keeps the deal after a
 win or a draw (Lian Zhuang). Wallets are stored per device (browser UUID).
 
 A winner's own kongs are already part of their hand total.

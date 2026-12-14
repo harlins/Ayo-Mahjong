@@ -13,7 +13,8 @@ Tournament / ORAMA 2026 conversion (default, non-negative; per majiang.id summar
 Gambling (coins, zero-sum, x rate):
   Zi-Mo:   each of the 3 opponents pays points x rate
   Discard: the discarder alone pays 3 x points x rate
-  Kongs:   each opponent pays the kong points x rate to the kong maker.
+  Kongs:   only the winner gains; with gambling_kong_pay each opponent also pays a non-winner's
+           kong points x rate to the kong maker.
   Nobody pays more than they hold: a short payer pays everything left and is bankrupt.
 Draw (wall exhausted): nobody pays, unless kong_paid_on_draw is on.
 """
@@ -83,7 +84,8 @@ def settle(game: Game, rules: HouseRules, dealer_streak: int = 0,
                         if o != s and o != src and o not in winners:
                             pay(None, o, pts, "defended")
     # kong points for seats that did not win (a winner's kongs are already in their hand score)
-    if res["type"] == "win" or rules.kong_paid_on_draw:
+    kongs_paid = not gambling or rules.gambling_kong_pay
+    if kongs_paid and (res["type"] == "win" or rules.kong_paid_on_draw):
         for s in range(4):
             if s in winners:
                 continue

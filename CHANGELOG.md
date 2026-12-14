@@ -13,18 +13,6 @@ All notable changes to this project are documented here. The format follows
   from the discarder; rate configurable (default 50, calibrated by simulation). Bankrupt bots are replaced, a
   bankrupt player can reset. Wallets are stored per device UUID in SQLite (`DATA_DIR`), with
   `GET /api/wallet/{device}` and `POST /api/wallet/{device}/reset`.
-
-### Removed
-- The casual-coins mode and its options (`base_stake`, `discard_payout_mode`, `zimo_double`,
-  `dealer_streak_bonus`, `casual_rounds`); `match_mode: "casual"` is read as `"gambling"`.
-
-### Changed
-- The game, API and WebSocket are served under `/mahjong` (`BASE_PATH`), e.g. `http://<host>:8765/mahjong/`,
-  so the app can sit behind a reverse proxy on the same path. `/` redirects there.
-- Bot pacing: difficulty-based thinking and claim-reaction times, a pause after each discard, and a
-  Slow / Normal / Fast setting; `BOT_DELAY_S` is now a multiplier (default 1.0).
-
-### Added
 - Joker Mahjong Indonesia game following the Mahjong Indonesia / PB ORAMA rulebook: 144 tiles, Joker
   indicator and sequence, flower exchange, tail draws, Chi/Pong/Kong/Win with claim priority, robbing the
   kong, instant wins, Joker discard rules and Dead Hand.
@@ -36,3 +24,16 @@ All notable changes to this project are documented here. The format follows
 - React + TypeScript frontend: original SVG tiles with Arabic indices, Mahjongo-style table without wall,
   discards in front of each player, animated call-outs, Joker card and pattern-points side panel, score screen,
   lobby with house rules, ID/EN toggle.
+
+### Changed
+- The Qwen opponent is now a strategist: it sets a plan (target pattern, suit, attack/defend, tiles to keep)
+  at decision points, and the Hard heuristic makes every move under that plan. About 2–6 LLM calls a hand
+  instead of one per move.
+- The game, API and WebSocket are served under `/mahjong` (`BASE_PATH`), e.g. `http://<host>:8765/mahjong/`,
+  so the app can sit behind a reverse proxy on the same path. `/` redirects there.
+- Bot pacing: difficulty-based thinking and claim-reaction times, a pause after each discard, and a
+  Slow / Normal / Fast setting; `BOT_DELAY_S` is now a multiplier (default 1.0).
+
+### Removed
+- The casual-coins mode and its options (`base_stake`, `discard_payout_mode`, `zimo_double`,
+  `dealer_streak_bonus`, `casual_rounds`); `match_mode: "casual"` is read as `"gambling"`.

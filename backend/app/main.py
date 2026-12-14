@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from .config import settings
 from .engine.rules import HouseRules
 from .engine.scoring import reference_table
-from .server.session import Bankrupt, get_wallets, store
+from .server.session import get_wallets, store
 from .server.wallets import START_COINS, valid_device
 
 logging.basicConfig(level=logging.INFO)
@@ -66,12 +66,9 @@ def new_game(req: NewGame) -> dict:
         raise HTTPException(400, "gambling needs a device_id")
     if req.device_id is not None and not valid_device(req.device_id):
         req.device_id = None
-    try:
-        s = store.create(rules=rules, opponents=list(req.opponents), use_llm=req.use_llm,
-                         seed=req.seed, player_name=req.player_name[:20] or "You",
-                         bot_speed=req.bot_speed, device_id=req.device_id)
-    except Bankrupt:
-        raise HTTPException(409, "bankrupt") from None
+    s = store.create(rules=rules, opponents=list(req.opponents), use_llm=req.use_llm,
+                     seed=req.seed, player_name=req.player_name[:20] or "You",
+                     bot_speed=req.bot_speed, device_id=req.device_id)
     return {"id": s.id}
 
 

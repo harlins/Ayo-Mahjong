@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useStore } from '../store'
 import { DICTS } from '../i18n'
 import type { Rules } from '../types'
@@ -15,6 +15,7 @@ const DEFAULT_RULES: Rules = {
   tournament_settlement: 'orama',
   games_per_match: 8,
   rate: 50,
+  gambling_kong_pay: false,
   claim_timeout_s: 10,
 }
 
@@ -34,14 +35,7 @@ export function Lobby() {
   const [rules, setRules] = useState<Rules>({ ...DEFAULT_RULES, ...(last?.rules ?? {}) } as Rules)
   const set = <K extends keyof Rules>(k: K, v: Rules[K]) => setRules((r) => ({ ...r, [k]: v }))
   const llm = !!config?.llm_available
-  const wallet = useStore((s) => s.wallet)
-  const loadWallet = useStore((s) => s.loadWallet)
-  const resetWallet = useStore((s) => s.resetWallet)
-  const gambling = rules.match_mode === 'gambling'
-  useEffect(() => {
-    if (gambling) void loadWallet()
-  }, [gambling, loadWallet])
-  const botNames = gambling && wallet ? wallet.bots.map((b) => b.name) : ['Sari', 'Budi', 'Wayan']
+  const botNames = ['Sari', 'Budi', 'Wayan']
 
   const start = () => {
     localStorage.setItem('jmi.name', name)
@@ -144,16 +138,13 @@ export function Lobby() {
                   <small>{t.rateHint}</small>
                   <small>{t.rateRule(rules.rate)}</small>
                 </div>
-                {wallet && (
-                  <div className={`wallet-line${wallet.bankrupt ? ' broke' : ''}`}>
-                    <span className="coin" /> {t.yourCoins}: <b>{wallet.player.toLocaleString()}</b>
-                    {wallet.bankrupt && (
-                      <button className="btn" onClick={() => void resetWallet()}>
-                        {t.resetCoins(wallet.start_coins)}
-                      </button>
-                    )}
-                  </div>
-                )}
+                <label className="check">
+                  <input type="checkbox" checked={rules.gambling_kong_pay} onChange={(e) => set('gambling_kong_pay', e.target.checked)} />
+                  {t.gamblingKongPay}
+                </label>
+                <div className="wallet-line">
+                  <span className="coin" /> {t.freshCoins}
+                </div>
               </>
             )}
             <label>
@@ -184,7 +175,7 @@ export function Lobby() {
               {t.cancel}
             </button>
           )}
-          <button className="btn primary big" onClick={start} disabled={gambling && !!wallet?.bankrupt}>
+          <button className="btn primary big" onClick={start}>
             {t.start}
           </button>
         </div>

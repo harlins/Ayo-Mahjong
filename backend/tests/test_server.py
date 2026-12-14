@@ -78,20 +78,20 @@ def test_gambling_wallet_flow(tmp_path):
 
 
 def test_bankrupt_bots_are_replaced(tmp_path):
-    from app.server.session import get_wallets
+    from app.server.session import store
     settings.bot_delay_s = 0.0
     settings.data_dir = tmp_path
     client = TestClient(app)
     b = settings.base_path
     dev = "test-device-0002"
-    w = get_wallets().get(dev)
-    for bot in w["bots"]:
-        bot["coins"] = 1
-    get_wallets().save(dev, w)
     rec = None
     for seed in range(1, 15):
         gid = client.post(f"{b}/api/games", json={"rules": {"match_mode": "gambling", "min_points": 0},
                                                   "seed": seed, "device_id": dev}).json()["id"]
+        s = store.get(gid)
+        for seat in (1, 2, 3):  # bots nearly broke
+            s.match.scores[seat] = 1
+            s.wallet["bots"][seat - 1]["coins"] = 1
         with client.websocket_connect(f"{b}/ws/games/{gid}") as ws:
             for _ in range(3000):
                 msg = ws.receive_json()
@@ -163,3 +163,18 @@ def test_restore_fills_new_rule_fields(tmp_path):
     del state["rules"].__dict__["added_kong_from_discard"]  # as if saved before the field existed
     r = GameSession.restore(state)
     assert r.rules.added_kong_from_discard is False
+
+
+def test_new_gambling_game_resets_coins(tmp_path):
+    from app.server.session import get_wallets
+    settings.data_dir = tmp_path
+    client = TestClient(app)
+    b = settings.base_path
+    dev = "test-device-0004"
+    w = get_wallets().get(dev)
+    w["player"], w["bots"][0]["coins"] = 0, 25000
+    get_wallets().save(dev, w)
+    r = client.post(f"{b}/api/games", json={"rules": {"match_mode": "gambling"}, "device_id": dev})
+    assert r.status_code == 200
+    w = client.get(f"{b}/api/wallet/{dev}").json()
+    assert w["player"] == 10000 and all(x["coins"] == 10000 for x in w["bots"])

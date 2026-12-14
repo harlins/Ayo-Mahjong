@@ -40,6 +40,7 @@ class HouseRules:
     # gambling: coins per point. 50 is calibrated on simulated hands against a 10,000 bankroll:
     # a typical discard loss is ~1,000 (10%), a 1-in-100 hand ~3,500, median ~400 hands to bust.
     rate: int = 50
+    gambling_kong_pay: bool = False  # gambling: opponents also pay a non-winner's kong points x rate
     start_coins: int = 10000  # gambling: every player and every new bot starts with this
     claim_timeout_s: float = 10.0
     values: ScoreValues = field(default_factory=ScoreValues)

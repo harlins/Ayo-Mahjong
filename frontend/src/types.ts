@@ -154,6 +154,7 @@ export interface Rules {
   tournament_settlement: 'orama' | 'zero_sum'
   games_per_match: number
   rate: number
+  gambling_kong_pay: boolean
   claim_timeout_s: number
 }
 

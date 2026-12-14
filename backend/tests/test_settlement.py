@@ -69,3 +69,13 @@ def test_gambling_payer_cannot_go_below_zero():
 def test_casual_is_renamed_gambling():
     assert HouseRules.from_dict({"match_mode": "casual"}).match_mode == "gambling"
     assert HouseRules().rate == 50
+
+
+def test_gambling_only_winner_gains_unless_kong_pay_on():
+    from app.engine.scoring import Meld
+    g = _game(_win(1, 6, True))
+    g.players[2].melds.append(Meld("kong", 5, [20, 21, 22, 23], from_seat=0))
+    off = settle(g, HouseRules(match_mode="gambling", rate=50), balances=[10000] * 4)
+    assert off["deltas"] == [-300, 900, -300, -300]
+    on = settle(g, HouseRules(match_mode="gambling", rate=50, gambling_kong_pay=True), balances=[10000] * 4)
+    assert on["deltas"] == [-450, 750, 150, -450]

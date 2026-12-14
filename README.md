@@ -26,19 +26,30 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   winner and ×1 to the two non-discarders; nobody loses points), or an optional losers-pay tournament mode.
   Tournament scores are points (🏆), not money. A drawn hand pays nobody.
 - **Gambling mode** (coins, endless): everyone starts with 10,000 coins. Self-drawn → each opponent pays
-  points × rate; discard win → the discarder pays 3 × points × rate. The rate is configurable; the default **50**
+  points × rate; discard win → the discarder pays 3 × points × rate. Only the winner gains (paying Kong points
+  to a non-winner is an option, off by default). The rate is configurable; the default **50**
   is calibrated on simulated hands (mean win 7.5 points: a typical discard loss is ~1,000 coins, a 1-in-100 hand
   ~3,500, and a 10,000 bankroll lasts ~400 hands on median). Nobody pays more than they hold. A bankrupt bot is
-  replaced by a new bot with 10,000 coins; a bankrupt player gets a *Reset to 10,000* button.
-  Balances are kept **per device**: the browser stores a random UUID and the server keeps the wallet in SQLite
+  replaced by a new bot with 10,000 coins; a bankrupt player gets a *Play again with 10,000* button.
+  **Every new gambling game starts all four players at 10,000 coins.** Balances are kept **per device**: the browser stores a random UUID and the server keeps the wallet in SQLite
   (`backend/data/wallets.sqlite3`, gitignored), so several people can play at once, each with their own coins.
 - House rules from rulebook §7: minimum points (0/3/5), Joker discard rule (locked / burn / dead hand), point
   cap, multiple winners, missed-win lock, kong pay on a draw, Jia Gang from a discard (off by default), claim timer.
 - AI difficulty per opponent:
   - **Easy:** shape-only play with noise; misses calls.
   - **Normal:** tile efficiency with Jokers, value-aware toward the minimum points.
-  - **Hard:** Normal plus defence. With an LLM configured, a Hard bot shortlists its moves and lets **Qwen**
-    choose one, with a fallback on any error or timeout. Its reasons appear in the game log.
+  - **Hard:** Normal plus defence.
+  - **Hard + Qwen (strategist):** with an LLM configured, **Qwen is the strategist and the Hard heuristic is
+    the hands**. Qwen is asked only at decision points: the start of the hand, every 3 own turns, after the
+    bot's hand opens, when an opponent has 3 melds, and late in the wall. It answers with a plan in strict
+    JSON: target (`speed`, `half_flush`, `full_flush`, `all_pongs`, `seven_pairs`, `all_chows`), suit,
+    `attack`/`defend`, and tiles to keep. The heuristic still makes every move from the legal actions,
+    re-weighted by that plan, so the model can never play an illegal tile. Invalid JSON, unknown values,
+    tiles the bot does not hold, timeouts and errors are dropped, and the previous plan or plain Hard play
+    continues. That is about 2–6 calls a hand instead of one per move. The plan appears in the game log.
+  - **No peeking:** the prompt holds only what that bot could see at a real table: its own hand, melds and
+    flowers, everyone's discards and exposed melds, the Joker indicator and the tiles left. A test checks that
+    changing opponents' concealed tiles never changes the prompt.
 - UI: white banner, green table, no wall drawn (saves space). Each player's discards sit in front of them and
   flowers are stacked near their seat. Animated Chi/Pong/Kong/Win call-outs. A right panel shows the Joker
   card and the pattern-points reference. ID/EN language toggle.
@@ -68,7 +79,7 @@ npm install
 | `LLM_BASE_URL` | `http://localhost:8000/v1` | OpenAI-compatible endpoint (vLLM, llama.cpp, Ollama…) |
 | `LLM_API_KEY` | `EMPTY` | API key for the endpoint |
 | `LLM_MODEL` | `vllm/Qwen4-35B-A3B` | Model id as listed by `GET /v1/models` |
-| `LLM_TIMEOUT_S` | `8` | Per-move timeout; the heuristic move is used after it |
+| `LLM_TIMEOUT_S` | `8` | Timeout per strategy request; the previous plan (or plain Hard play) is kept after it |
 | `LLM_DISABLE_THINKING` | `true` | Sends `chat_template_kwargs.enable_thinking=false` for fast answers |
 | `BOT_DELAY_S` | `1.0` | Multiplier for all bot pacing (thinking, claim reaction, pause after a discard); the lobby also has Slow / Normal / Fast |
 | `CORS_ORIGINS` | `http://localhost:5173` | Allowed browser origins |
@@ -123,7 +134,7 @@ cd ../frontend && npm run build         # strict type-check + bundle
 ```
 backend/app/
   engine/    tiles, wall, joker, hand (wildcard decomposition), scoring, rules, game (state machine), settlement (+ Match)
-  ai/        heuristic.py (easy/normal/hard), llm.py (Qwen adapter with fallback)
+  ai/        heuristic.py (easy/normal/hard), llm.py (Qwen strategist: plans, strict validation, fallback)
   server/    session.py: one match = human seat 0 + 3 bots, driven over a WebSocket
   main.py    under BASE_PATH (/mahjong): REST GET /api/health, GET /api/config, POST /api/games,
              GET /api/devices/{device}/game (resume), GET /api/wallet/{device},
