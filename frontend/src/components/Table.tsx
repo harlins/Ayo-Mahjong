@@ -188,7 +188,9 @@ function Avatar({ p, view, w, h, S, cy, barH }: { p: PlayerView; view: GameView;
       : r === 1
         ? { left: Math.min(w - 112, w / 2 + S / 2 + 16), top: cy - 50 }
         : r === 2
-          ? { left: Math.min(w - 112, w / 2 + S * 0.32), top: Math.max(6, cy - S / 2 - 8) }
+          ? // opposite player: outside the table, top-right corner above the right player (inside the table
+            // it covered the end of their tile row)
+            { left: Math.min(w - 112, w / 2 + S / 2 + 16), top: Math.max(6, Math.min(cy - S / 2, cy - 50 - AVATAR_H - 8)) }
           : { left: Math.max(8, w / 2 - S / 2 - 112), top: cy - 50 }
   const name = match.names[p.seat]
   const level = match.levels[p.seat]
