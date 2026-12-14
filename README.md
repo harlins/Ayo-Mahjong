@@ -26,8 +26,8 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   winner and ×1 to the two non-discarders; nobody loses points), or an optional losers-pay tournament mode.
   Tournament scores are points (🏆), not money. A drawn hand pays nobody.
 - **Gambling mode** (coins, endless): everyone starts with 10,000 coins. Self-drawn → each opponent pays
-  points × rate; discard win → the discarder pays 3 × points × rate. Only the winner gains (paying Kong points
-  to a non-winner is an option, off by default). The rate is configurable; the default **50**
+  points × rate; discard win → the discarder pays 3 × points × rate. Only the winner gains (Kongs of non-winners are
+  not paid). The rate is configurable; the default **50**
   is calibrated on simulated hands (mean win 7.5 points: a typical discard loss is ~1,000 coins, a 1-in-100 hand
   ~3,500, and a 10,000 bankroll lasts ~400 hands on median). Nobody pays more than they hold. A bankrupt bot is
   replaced by a new bot with 10,000 coins; a bankrupt player gets a *Play again with 10,000* button.

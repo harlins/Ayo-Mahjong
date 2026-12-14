@@ -39,7 +39,8 @@ export function Lobby() {
 
   const start = () => {
     localStorage.setItem('jmi.name', name)
-    startGame({ rules, opponents: opps, use_llm: llm && useLlm, player_name: name.trim() || t.you, bot_speed: speed })
+    // gambling: only the winner gains (the Kong-payment option is not offered)
+    startGame({ rules: { ...rules, gambling_kong_pay: false }, opponents: opps, use_llm: llm && useLlm, player_name: name.trim() || t.you, bot_speed: speed })
   }
 
   return (
@@ -137,13 +138,7 @@ export function Lobby() {
                 <div className="rate-note">
                   <small>{t.rateHint}</small>
                   <small>{t.rateRule(rules.rate)}</small>
-                </div>
-                <label className="check">
-                  <input type="checkbox" checked={rules.gambling_kong_pay} onChange={(e) => set('gambling_kong_pay', e.target.checked)} />
-                  {t.gamblingKongPay}
-                </label>
-                <div className="wallet-line">
-                  <span className="coin" /> {t.freshCoins}
+                  <small>{t.freshCoins}</small>
                 </div>
               </>
             )}
