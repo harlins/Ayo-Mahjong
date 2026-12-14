@@ -46,6 +46,7 @@ interface Store {
   loadWallet: () => Promise<void>
   resetWallet: () => Promise<boolean>
   startGame: (opts: NewGameOptions) => Promise<void>
+  resume: () => Promise<void>
   send: (msg: unknown) => void
   act: (a: Partial<Action>) => void
   next: () => void
@@ -55,6 +56,14 @@ interface Store {
 const BASE = import.meta.env.BASE_URL
 
 let ws: WebSocket | null = null
+
+function loadLastOptions(): NewGameOptions | null {
+  try {
+    return JSON.parse(localStorage.getItem('jmi.lastOptions') ?? 'null')
+  } catch {
+    return null
+  }
+}
 let seq = 1
 
 const CALL_EVENTS: Record<string, keyof typeof DICTS.en> = { chi: 'chi', pong: 'pong', kong: 'kong' }
@@ -80,9 +89,9 @@ export const useStore = create<Store>((set, get) => ({
   callouts: [],
   lastDiscard: null,
   log: [],
-  showLobby: true,
+  showLobby: false, // shown after resume() finds no running game
   setShowLobby: (v) => set({ showLobby: v }),
-  lastOptions: null,
+  lastOptions: loadLastOptions(),
   wallet: null,
   hoverKind: null,
   setHoverKind: (k) => set({ hoverKind: k }),
@@ -112,8 +121,24 @@ export const useStore = create<Store>((set, get) => ({
     }
     const { id } = await r.json()
     ws?.close()
+    localStorage.setItem('jmi.lastOptions', JSON.stringify(opts))
     set({ gameId: id, state: null, log: [], callouts: [], showLobby: false, lastOptions: opts, error: null })
     connect(id)
+  },
+  resume: async () => {
+    // the server keeps each device's running game; pick it up again after a refresh
+    try {
+      const r = await fetch(`${BASE}api/devices/${deviceId()}/game`)
+      if (r.ok) {
+        const { id } = await r.json()
+        set({ gameId: id, state: null, log: [], callouts: [], showLobby: false })
+        connect(id)
+        return
+      }
+    } catch {
+      /* offline: fall through to the lobby */
+    }
+    set({ showLobby: true })
   },
   send: (msg) => {
     if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg))
@@ -137,6 +162,12 @@ function connect(id: string) {
   }
   sock.onmessage = (ev) => {
     const msg = JSON.parse(ev.data)
+    if (msg.type === 'error' && msg.message === 'game not found') {
+      ws = null
+      sock.close()
+      useStore.setState({ gameId: null, state: null, showLobby: true })
+      return
+    }
     if (msg.type === 'error') {
       useStore.setState({ error: msg.message })
       setTimeout(() => useStore.setState({ error: null }), 2500)

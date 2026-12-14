@@ -51,6 +51,7 @@ export function Lobby() {
     <div className="modal-backdrop">
       <div className="modal lobby">
         <h2>{t.newGame}</h2>
+        {gameId && <p className="lobby-warn">{t.endsCurrent}</p>}
         <div className="lobby-grid">
           <div>
             <label>

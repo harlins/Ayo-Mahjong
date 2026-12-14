@@ -99,7 +99,9 @@ function SeatFrame({ p, view, S }: { p: PlayerView; view: GameView; S: number })
   const C = S * 0.24
   const pw = S * 0.07
   const COLS = 7
-  const rows = Math.ceil(p.discards.length / COLS)
+  // tiles taken by a Chi/Pong/Kong leave the pond: they now sit in the claimer's meld
+  const pond = p.discards.filter((d) => !d.claimed)
+  const rows = Math.ceil(pond.length / COLS)
   const stride = rows > 3 ? (pw * 1.22 * 3) / rows : pw * 1.22
   const oppW = S * 0.05
   const meldW = S * 0.066
@@ -108,14 +110,14 @@ function SeatFrame({ p, view, S }: { p: PlayerView; view: GameView; S: number })
     <div className="seat-frame" style={{ transform: `rotate(${-90 * r}deg)` }}>
       {/* discard pond in front of the player */}
       <div className="pond" style={{ left: -C / 2, top: C / 2 + 6, width: COLS * pw }}>
-        {p.discards.map((d, i) => (
+        {pond.map((d, i) => (
           <div
             key={i}
             className="pond-tile"
             style={{ left: (i % COLS) * pw, top: Math.floor(i / COLS) * stride, zIndex: 10 + Math.floor(i / COLS) }}
           >
-            <Tile id={d.tile} width={pw} dim={d.claimed && hoverKind !== tileKind(d.tile)} match={!d.claimed && hoverKind === tileKind(d.tile)} joker={jokers.has(tileKind(d.tile))} className={d.burned ? 'burned' : ''} />
-            {d.tile === lastDiscard && !d.claimed && i === p.discards.length - 1 && (
+            <Tile id={d.tile} width={pw} match={hoverKind === tileKind(d.tile)} joker={jokers.has(tileKind(d.tile))} className={d.burned ? 'burned' : ''} />
+            {d.tile === lastDiscard && i === pond.length - 1 && (
               <motion.div className="last-marker" initial={{ y: -6 }} animate={{ y: [0, -5, 0] }} transition={{ repeat: Infinity, duration: 1.2 }} />
             )}
           </div>
