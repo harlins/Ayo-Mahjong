@@ -333,3 +333,16 @@ button { font: inherit; cursor: pointer; }
 .offer-win { align-self: center; font-size: 12px; font-weight: 800; color: #fff; background: #c8202b; border-radius: 6px; padding: 2px 8px; }
 .offer-win.off { background: #5b5f63; }
 .mini-joker .offer-sets { max-width: 220px; }
+
+/* ---------------- points forecast (side panel) */
+.forecast { background: rgba(0, 0, 0, .22); border-radius: 10px; padding: 8px 10px; margin: 6px 0 4px; display: flex; flex-direction: column; gap: 6px; }
+.forecast-now { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; }
+.forecast-now b { font-size: 24px; line-height: 1; color: #ffb4a8; }
+.forecast-now b.ok { color: #7dffa8; }
+.ref-row.active { background: rgba(255, 214, 74, .16); border-left: 3px solid var(--gold); padding-left: 6px; border-radius: 4px; }
+.ref-row.active .ref-pts { color: #fff; }
+/* press-and-hold on a hand tile must not select text or open the long-press menu */
+.hand-tile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.col-on { color: #fff; background: rgba(255, 214, 74, .35); border-radius: 4px; padding: 0 3px; font-weight: 800; }
+.col-off { opacity: .45; font-weight: 500; }
+.ref-section.mine .ref-section-title { color: var(--gold); font-weight: 800; }

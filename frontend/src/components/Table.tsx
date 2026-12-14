@@ -248,6 +248,8 @@ export function offerOf(view: GameView): number | null {
 // ---------------------------------------------------------------- avatars
 const AVATAR_COLORS = ['#3b82f6', '#e8743b', '#a855f7', '#14b8a6']
 
+const HOLD_MS = 350 // press-and-hold to check a tile on touch screens
+const TOUCH = typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches
 const AVATAR_H = 136 // picture + name + score badge
 
 function Avatar({ p, view, w, h, S, cy, barH }: { p: PlayerView; view: GameView; w: number; h: number; S: number; cy: number; barH: number }) {
@@ -339,8 +341,31 @@ function HumanHand({ view, tileW, barH }: { view: GameView; tileW: number; barH:
   const drawn = myTurn && view.drawn_tile !== null && hand.includes(view.drawn_tile) ? view.drawn_tile : null
   const main = hand.filter((x) => x !== drawn)
 
+  // touch screens have no hover: press and hold a tile to check it (same highlight and count as hovering);
+  // lifting the finger after a hold does not discard it, a short tap still does
+  const hold = useRef<{ timer: number | null; held: boolean }>({ timer: null, held: false })
+  const holdStart = (tile: number) => (e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse' || !myTurn) return
+    hold.current.held = false
+    if (hold.current.timer !== null) clearTimeout(hold.current.timer)
+    hold.current.timer = window.setTimeout(() => {
+      hold.current.held = true
+      setHoverKind(tileKind(tile))
+    }, HOLD_MS)
+  }
+  const holdEnd = (e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse') return
+    if (hold.current.timer !== null) clearTimeout(hold.current.timer)
+    hold.current.timer = null
+    if (hold.current.held) setHoverKind(null)
+  }
+
   const click = (tile: number) => {
     if (!myTurn) return
+    if (hold.current.held) {
+      hold.current.held = false // the click that ends a hold is not a discard
+      return
+    }
     const a = discardMap.get(tile)
     if (!a) return
     if (a.enabled === false) {
@@ -379,8 +404,13 @@ function HumanHand({ view, tileW, barH }: { view: GameView; tileW: number; barH:
         key={tile}
         layout
         transition={{ duration: 0.18 }}
-        onMouseEnter={myTurn ? () => setHoverKind(tileKind(tile)) : undefined}
-        onMouseLeave={() => setHoverKind(null)}
+        onPointerEnter={myTurn ? (e) => e.pointerType === 'mouse' && setHoverKind(tileKind(tile)) : undefined}
+        onPointerLeave={(e) => e.pointerType === 'mouse' && setHoverKind(null)}
+        onPointerDown={holdStart(tile)}
+        onPointerUp={holdEnd}
+        onPointerCancel={holdEnd}
+        onContextMenu={(e) => e.preventDefault()}
+        className="hand-tile"
       >
         <Tile
           id={tile}
@@ -407,7 +437,7 @@ function HumanHand({ view, tileW, barH }: { view: GameView; tileW: number; barH:
       </div>
       {myTurn && (
         <div className="turn-hint">
-          {hint ?? (count && hoverKind !== null ? t.tileCount(kindName(hoverKind), count.hand, count.seen, count.left) : t.yourTurn)}
+          {hint ?? (count && hoverKind !== null ? t.tileCount(kindName(hoverKind), count.hand, count.seen, count.left) : TOUCH ? t.yourTurnTouch : t.yourTurn)}
         </div>
       )}
       {confirm !== null && (

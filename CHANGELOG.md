@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- "Your points now" in the side panel: what your hand already scores, including patterns it already meets (moved to the top, highlighted); the applicable with/without-Joker points are bold.
 - Claim offer: while you are offered a Chi/Pong/Kong/Win, the Joker card shows the offered tile big and the set each claim would make.
 - Claim spotlight: every Chi/Pong/Kong (bots' and yours) is shown big in the Joker card for a few seconds, with a glow on the new set on the table.
 - House rule `added_kong_from_discard`: turn an exposed Pong into a Kong with the 4th tile from a discard.

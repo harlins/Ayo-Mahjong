@@ -134,6 +134,7 @@ export interface StateMsg {
   view: GameView
   events: GameEvent[]
   full: boolean
+  forecast?: Forecast | null
   build?: string | null
   notes: { seat: number; text: string }[]
   deadline_ms: number | null
@@ -164,4 +165,12 @@ export interface Wallet {
   bots: { name: string; coins: number }[]
   start_coins: number
   bankrupt: boolean
+}
+
+/** What your own hand already scores. */
+export interface Forecast {
+  now: number
+  items: { key: string; points: number }[]
+  with_joker: boolean
+  min_points: number
 }

@@ -16,6 +16,7 @@ from fastapi import WebSocket
 from ..ai.heuristic import HeuristicBot
 from ..ai.llm import LLMBot
 from ..config import settings
+from ..engine.forecast import forecast
 from ..engine.game import IllegalAction
 from ..engine.rules import HouseRules
 from ..engine.scoring import reference_table
@@ -166,6 +167,7 @@ class GameSession:
         msg: dict[str, Any] = {
             "type": "state",
             "view": g.view(HUMAN),
+            "forecast": forecast(g, HUMAN) if g.phase != "ended" else None,
             "events": events,
             "full": full,
             "build": frontend_build() if full else None,
