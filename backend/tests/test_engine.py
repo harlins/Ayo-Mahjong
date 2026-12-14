@@ -288,3 +288,14 @@ def test_added_kong_from_discard_off_by_default():
     assert HouseRules().added_kong_from_discard is False
     g, _, _ = _pong_then_fourth_discarded(rule_on=False)
     assert not any(a["type"] == "kong" for a in g.legal_actions(1)) if g.phase == "claim" else True
+
+
+def test_weakest_win_still_scores_one_point():
+    """A 'chicken hand' (open, mixed suits, 1 Joker, one off-seat black flower) is worth 1, never 0,
+    so with min_points=0 a win always pays something (Joker +1 each, or No Joker +2)."""
+    melds = [Meld("chow", K["1M"], [0, 4, 8], from_seat=3), Meld("pong", K["9P"], [68, 69, 70], from_seat=1)]
+    ctx = WinContext(hand("456S 78S 22M"), 1, melds, [K["BF3"]], 0, 0, zimo=False)
+    r = score_win(ctx, HouseRules(min_points=0))
+    assert r.total == 1 and [(i.key, i.points) for i in r.items] == [("joker", 1)]
+    ctx = WinContext(hand("456S 789S 22M"), 0, melds, [K["BF3"]], 0, 0, zimo=False)  # same, no Joker
+    assert score_win(ctx, HouseRules(min_points=0)).total == 2
