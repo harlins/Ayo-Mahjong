@@ -326,3 +326,10 @@ button { font: inherit; cursor: pointer; }
 @keyframes spot-glow { 50% { box-shadow: 0 0 0 3px var(--gold), 0 0 30px var(--gold); } }
 @keyframes spot-in { from { transform: scale(.85); opacity: 0; } }
 @keyframes spot-bounce { to { transform: translateY(4px); } }
+.offer { display: flex; flex-direction: column; align-items: center; gap: 8px; animation: spot-in .2s ease-out; }
+.offer .spotlight-head { font-weight: 700; }
+.offer-sets { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 12px; }
+.offer-set { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--gold); text-transform: uppercase; }
+.offer-win { align-self: center; font-size: 12px; font-weight: 800; color: #fff; background: #c8202b; border-radius: 6px; padding: 2px 8px; }
+.offer-win.off { background: #5b5f63; }
+.mini-joker .offer-sets { max-width: 220px; }

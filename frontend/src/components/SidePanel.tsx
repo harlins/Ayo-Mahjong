@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { DICTS } from '../i18n'
 import { Tile } from './Tile'
-import { SpotlightView } from './Table'
+import { OfferView, offerOf, SpotlightView } from './Table'
 import { kindName } from '../tiles'
 
 const SECTIONS = ['patterns', 'win', 'sets', 'jokers', 'flowers']
@@ -27,8 +27,10 @@ export function SidePanel() {
   return (
     <aside className="side-panel">
       {view && (
-        <section className={`card joker-card${spotlight ? ' spotlit' : ''}`}>
-          {spotlight ? (
+        <section className={`card joker-card${spotlight || offerOf(view) !== null ? ' spotlit' : ''}`}>
+          {offerOf(view) !== null ? (
+            <OfferView big />
+          ) : spotlight ? (
             <SpotlightView sp={spotlight} big />
           ) : (
           <>

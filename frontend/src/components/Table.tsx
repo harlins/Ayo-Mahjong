@@ -42,8 +42,10 @@ export function Table() {
     <div className="table-wrap" ref={wrap}>
       <div className="felt" />
       {/* portrait only (CSS): the side panel is below the table, so keep the Joker in view here */}
-      <div className={`mini-joker${spotlight ? ' spotlit' : ''}`}>
-        {spotlight ? (
+      <div className={`mini-joker${spotlight || offerOf(view) !== null ? ' spotlit' : ''}`}>
+        {offerOf(view) !== null ? (
+          <OfferView />
+        ) : spotlight ? (
           <SpotlightView sp={spotlight} />
         ) : (
           <>
@@ -197,6 +199,50 @@ export function SpotlightView({ sp, big }: { sp: Spotlight; big?: boolean }) {
       <MeldView m={sp.meld} width={big ? (sp.meld.tiles.length > 3 ? 52 : 62) : 34} jokers={jokers} />
     </div>
   )
+}
+
+/** The tile you are being offered (a bot's discard, or an added Kong you may rob), big, with the sets each
+ * offered claim would make. Shown in the Joker card while the claim buttons are up. */
+export function OfferView({ big }: { big?: boolean }) {
+  const state = useStore((s) => s.state)
+  const lang = useStore((s) => s.lang)
+  const t = DICTS[lang]
+  const view = state?.view
+  const offer = view ? offerOf(view) : null
+  if (!state || !view || !offer) return null
+  const jokers = new Set(view.joker_kinds)
+  const sets = view.actions
+    .filter((a) => a.type === 'pong' || a.type === 'chi' || a.type === 'kong')
+    .map((a) => ({ label: a.type === 'chi' ? t.chi : a.type === 'pong' ? t.pong : t.kong, tiles: [...(a.tiles ?? []), offer].sort((x, y) => tileKind(x) - tileKind(y)) }))
+  const win = view.actions.find((a) => a.type === 'win')
+  const tw = big ? 26 : 20
+  return (
+    <div className={`offer${big ? ' big' : ''}`} key={offer}>
+      <div className="spotlight-head">{view.pending!.kind === 'rob' ? t.offerRob(state.match.names[view.pending!.seat]) : t.offerDiscard(state.match.names[view.pending!.seat])}</div>
+      <Tile id={offer} width={big ? 70 : 42} highlight joker={jokers.has(tileKind(offer))} />
+      {(sets.length > 0 || win) && (
+        <div className="offer-sets">
+          {win && <span className={`offer-win${win.enabled ? '' : ' off'}`}>{t.win}{win.points !== undefined ? ` ${win.points}/${win.min_points}` : ''}</span>}
+          {sets.map((s, i) => (
+            <div key={i} className="offer-set">
+              <span>{s.label}</span>
+              <div className="meld">
+                {s.tiles.map((x) => (
+                  <Tile key={x} id={x} width={tw} highlight={x === offer} joker={jokers.has(tileKind(x))} />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** The offered tile while you can still claim it (Chi/Pong/Kong/Win buttons up), else null. */
+export function offerOf(view: GameView): number | null {
+  if ((view.phase !== 'claim' && view.phase !== 'rob') || !view.pending || !view.awaiting.includes(0)) return null
+  return view.actions.some((a) => a.type !== 'pass' && a.type !== 'discard') ? view.pending.tile : null
 }
 
 // ---------------------------------------------------------------- avatars
