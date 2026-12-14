@@ -58,7 +58,7 @@ npm install
 | `LLM_MODEL` | `vllm/Qwen4-35B-A3B` | Model id as listed by `GET /v1/models` |
 | `LLM_TIMEOUT_S` | `8` | Per-move timeout; the heuristic move is used after it |
 | `LLM_DISABLE_THINKING` | `true` | Sends `chat_template_kwargs.enable_thinking=false` for fast answers |
-| `BOT_DELAY_S` | `0.7` | Pause before each bot move so you can follow the play |
+| `BOT_DELAY_S` | `1.0` | Multiplier for all bot pacing (thinking, claim reaction, pause after a discard); the lobby also has Slow / Normal / Fast |
 | `CORS_ORIGINS` | `http://localhost:5173` | Allowed browser origins |
 
 `backend/.env` is gitignored. Never commit API keys.

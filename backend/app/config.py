@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     llm_timeout_s: float = 8.0
     llm_disable_thinking: bool = True
 
-    bot_delay_s: float = 0.7  # pause before a bot acts, so humans can follow
+    bot_delay_s: float = 1.0  # multiplier for all bot pacing (0 = instant, used by tests)
     frontend_dist: Path = BACKEND_DIR.parent / "frontend" / "dist"
     cors_origins: str = "http://localhost:5173"
 

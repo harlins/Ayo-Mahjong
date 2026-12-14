@@ -31,13 +31,14 @@ export function Lobby() {
   const [name, setName] = useState(last?.player_name ?? localStorage.getItem('jmi.name') ?? '')
   const [opps, setOpps] = useState<string[]>(last?.opponents ?? ['normal', 'normal', 'normal'])
   const [useLlm, setUseLlm] = useState(last?.use_llm ?? true)
+  const [speed, setSpeed] = useState(last?.bot_speed ?? 'normal')
   const [rules, setRules] = useState<Rules>({ ...DEFAULT_RULES, ...(last?.rules ?? {}) } as Rules)
   const set = <K extends keyof Rules>(k: K, v: Rules[K]) => setRules((r) => ({ ...r, [k]: v }))
   const llm = !!config?.llm_available
 
   const start = () => {
     localStorage.setItem('jmi.name', name)
-    startGame({ rules, opponents: opps, use_llm: llm && useLlm, player_name: name.trim() || t.you })
+    startGame({ rules, opponents: opps, use_llm: llm && useLlm, player_name: name.trim() || t.you, bot_speed: speed })
   }
 
   return (
@@ -68,6 +69,16 @@ export function Lobby() {
                   </div>
                 </div>
               ))}
+              <div className="opp-line">
+                <span>{t.botSpeed}</span>
+                <div className="seg">
+                  {['slow', 'normal', 'fast'].map((sp) => (
+                    <button key={sp} className={speed === sp ? 'on' : ''} onClick={() => setSpeed(sp)}>
+                      {t.speeds[sp]}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <label className="check">
                 <input type="checkbox" checked={llm && useLlm} disabled={!llm} onChange={(e) => setUseLlm(e.target.checked)} />
                 {llm ? `${t.useLlm} (${config?.llm_model})` : t.llmOff}

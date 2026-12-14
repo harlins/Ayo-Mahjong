@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../store'
 import { DICTS } from '../i18n'
@@ -230,7 +230,6 @@ function HumanHand({ view, tileW, barH }: { view: GameView; tileW: number; barH:
   const lang = useStore((s) => s.lang)
   const act = useStore((s) => s.act)
   const t = DICTS[lang]
-  const [selected, setSelected] = useState<number | null>(null)
   const [confirm, setConfirm] = useState<number | null>(null)
   const [hint, setHint] = useState<string | null>(null)
   const me = view.players[HUMAN]
@@ -238,7 +237,6 @@ function HumanHand({ view, tileW, barH }: { view: GameView; tileW: number; barH:
   const myTurn = view.phase === 'play' && view.current === HUMAN && view.awaiting.includes(HUMAN)
   const discardMap = new Map<number, Action>()
   for (const a of view.actions) if (a.type === 'discard' && a.tile !== undefined) discardMap.set(a.tile, a)
-  useEffect(() => setSelected(null), [view.current, view.phase, me.hand?.length])
 
   const hand = me.hand ?? []
   const drawn = myTurn && view.drawn_tile !== null && hand.includes(view.drawn_tile) ? view.drawn_tile : null
@@ -253,16 +251,11 @@ function HumanHand({ view, tileW, barH }: { view: GameView; tileW: number; barH:
       setTimeout(() => setHint(null), 1800)
       return
     }
-    if (selected !== tile) {
-      setSelected(tile)
-      return
-    }
     if (a.confirm) {
       setConfirm(tile)
       return
     }
     act({ type: 'discard', tile })
-    setSelected(null)
   }
 
   const renderTile = (tile: number) => {
@@ -274,7 +267,6 @@ function HumanHand({ view, tileW, barH }: { view: GameView; tileW: number; barH:
           width={tileW}
           joker={jokers.has(tileKind(tile))}
           locked={myTurn && a?.enabled === false}
-          selected={selected === tile}
           onClick={myTurn ? () => click(tile) : undefined}
         />
       </motion.div>

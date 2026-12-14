@@ -35,6 +35,7 @@ class NewGame(BaseModel):
     use_llm: bool = False
     seed: int | None = None
     player_name: str = "You"
+    bot_speed: Literal["slow", "normal", "fast"] = "normal"
 
 
 @app.get("/api/health")
@@ -59,7 +60,8 @@ def new_game(req: NewGame) -> dict:
         raise HTTPException(400, "need exactly 3 opponents")
     rules = HouseRules.from_dict(req.rules)
     s = store.create(rules=rules, opponents=list(req.opponents), use_llm=req.use_llm,
-                     seed=req.seed, player_name=req.player_name[:20] or "You")
+                     seed=req.seed, player_name=req.player_name[:20] or "You",
+                     bot_speed=req.bot_speed)
     return {"id": s.id}
 
 

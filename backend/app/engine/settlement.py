@@ -115,6 +115,7 @@ class Match:
     over: bool = False
     history: list[dict] = field(default_factory=list)
     game: Game | None = None
+    auto_draw: bool = True
 
     def __post_init__(self) -> None:
         if self.rules.match_mode == "casual":
@@ -128,7 +129,7 @@ class Match:
     def start_game(self) -> Game:
         seed = None if self.seed is None else self.seed * 1000 + self.game_no
         self.game = Game(self.rules, seed=seed, dealer=self.dealer,
-                         prevalent_wind=self.prevalent_wind)
+                         prevalent_wind=self.prevalent_wind, auto_draw=self.auto_draw)
         return self.game
 
     def finish_game(self) -> dict[str, Any]:

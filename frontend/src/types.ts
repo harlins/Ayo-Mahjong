@@ -66,7 +66,7 @@ export interface HandResult {
 }
 
 export interface GameView {
-  phase: 'play' | 'claim' | 'rob' | 'ended' | 'deal'
+  phase: 'play' | 'claim' | 'rob' | 'ended' | 'deal' | 'draw'
   dealer: number
   prevalent_wind: number
   current: number

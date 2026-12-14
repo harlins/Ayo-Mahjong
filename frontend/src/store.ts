@@ -19,6 +19,7 @@ export interface NewGameOptions {
   opponents: string[]
   use_llm: boolean
   player_name: string
+  bot_speed: string
 }
 
 interface Store {

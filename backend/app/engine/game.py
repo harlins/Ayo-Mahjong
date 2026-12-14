@@ -63,7 +63,11 @@ class Game:
         dealer: int = 0,
         prevalent_wind: int = 0,
         wall_tiles: list[int] | None = None,
+        auto_draw: bool = True,
     ):
+        # auto_draw=False stops after each discard in phase "draw" so a UI can pause before the next
+        # player draws; call continue_draw() to go on.
+        self.auto_draw = auto_draw
         self.rules = rules or HouseRules()
         self.rng = random.Random(seed)
         self.dealer = dealer
@@ -536,10 +540,21 @@ class Game:
             self.phase = "play"
 
     def _advance_after(self, seat: int) -> None:
-        self.phase = "play"
         self.pending = None
         self.responses = {}
-        self._draw_for(self.next_seat(seat))
+        if self.auto_draw:
+            self.phase = "play"
+            self._draw_for(self.next_seat(seat))
+        else:
+            self.phase = "draw"
+            self.current = self.next_seat(seat)
+
+    def continue_draw(self) -> None:
+        """Perform the pending normal draw (only when auto_draw is off)."""
+        if self.phase != "draw":
+            raise IllegalAction("no draw pending")
+        self.phase = "play"
+        self._draw_for(self.current)
 
     # ------------------------------------------------------------------ endings
     def _end_draw(self) -> None:
