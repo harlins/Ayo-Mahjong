@@ -171,5 +171,6 @@ export interface Wallet {
 export interface Forecast {
   now: number
   items: { key: string; points: number }[]
+  with_joker: boolean
   min_points: number
 }

@@ -26,6 +26,19 @@ export function SidePanel() {
   // key -> points: the items your hand already scores
   const active = new Map<string, number>()
   for (const x of fc?.items ?? []) active.set(x.key, x.points)
+  // pattern points come as "with Joker / without Joker": bold the one that applies to your hand now
+  const jokerCols = (text: string) => {
+    const parts = text.split(' / ')
+    if (!fc || parts.length !== 2) return text
+    const on = fc.with_joker ? 0 : 1
+    return (
+      <>
+        <span className={on === 0 ? 'col-on' : 'col-off'}>{parts[0]}</span>
+        {' / '}
+        <span className={on === 1 ? 'col-on' : 'col-off'}>{parts[1]}</span>
+      </>
+    )
+  }
   const minPoints = Number((rules as { min_points?: number } | null)?.min_points ?? 5)
 
   return (
@@ -78,12 +91,13 @@ export function SidePanel() {
             <div key={sec} className="ref-section">
               <div className="ref-section-title">
                 {t.sections[sec]}
-                {sec === 'patterns' && <small> ({t.withWithout})</small>}
+                {sec === 'patterns' && <small> ({jokerCols(t.withWithout)})</small>}
               </div>
               {reference
                 .filter((r) => r.section === sec)
-                // rows your hand already scores are highlighted with their points
-                .map((r) => ({ r, on: active.get(r.key) }))
+                // rows your hand already scores go to the top of their section, highlighted with their points
+                .map((r, i) => ({ r, i, on: active.get(r.key) }))
+                .sort((a, b) => Number(b.on !== undefined) - Number(a.on !== undefined) || a.i - b.i)
                 .map(({ r, on }) => (
                   <div key={r.key} className={`ref-row${on !== undefined ? ' active' : ''}`}>
                     <div className="ref-name">
@@ -92,7 +106,7 @@ export function SidePanel() {
                         {r.zh} · {r.local}
                       </span>
                     </div>
-                    <div className="ref-pts">{on !== undefined ? `+${on}` : r.points}</div>
+                    <div className="ref-pts">{sec === 'patterns' ? jokerCols(r.points) : on !== undefined ? `+${on}` : r.points}</div>
                   </div>
                 ))}
             </div>

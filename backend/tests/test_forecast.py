@@ -32,3 +32,16 @@ def test_now_counts_flowers_jokers_and_honour_pongs():
     assert keys["no_joker"] == 2 and keys["red_dragon"] == 2 and keys["red_flower"] == 1
     assert f["now"] == sum(keys.values())
 
+
+
+def test_achieved_patterns_use_the_joker_column():
+    # every tile one suit, no Joker: Full Flush at the without-Joker value (30), counted in "now"
+    g = _game_with(["1P", "2P", "3P", "4P", "5P", "6P", "7P", "8P", "9P", "2P", "2P", "5P", "5P"])
+    f = forecast(g, 0)
+    pts = {i["key"]: i["points"] for i in f["items"]}
+    assert pts["full_flush"] == 30 and "half_flush" not in pts and f["with_joker"] is False
+    assert f["now"] == sum(pts.values())
+    # one suit plus honours: Half Flush (10 without Joker); mixed suits: no flush at all
+    assert {i["key"] for i in forecast(_game_with(["1P", "2P", "3P", "E", "E", "RD"]), 0)["items"]} >= {"half_flush"}
+    mixed = {i["key"] for i in forecast(_game_with(["1M", "5M", "2P", "6P", "3S", "E", "RD"]), 0)["items"]}
+    assert not mixed & {"full_flush", "half_flush", "all_honors", "all_pongs", "all_chows"}
