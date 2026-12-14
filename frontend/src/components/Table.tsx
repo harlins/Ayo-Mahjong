@@ -34,11 +34,19 @@ export function Table() {
   const view = state.view
   const handW = Math.max(30, Math.min(64, (w - 40) / 19.5))
   const handBarH = handW * 1.5 + 18
-  const S = Math.max(260, Math.min(h - handBarH - 4, w * 0.62))
+  // leave ~115 px each side for the left/right avatars; on narrow (portrait) screens that is more than 62%
+  const S = Math.max(260, Math.min(h - handBarH - 4, Math.max(w * 0.62, w - 230)))
   const cy = (h - handBarH) / 2
   return (
     <div className="table-wrap" ref={wrap}>
       <div className="felt" />
+      {/* portrait only (CSS): the side panel is below the table, so keep the Joker in view here */}
+      <div className="mini-joker">
+        <span>Joker</span>
+        {view.joker_kinds.map((k) => (
+          <Tile key={k} kind={k} width={view.joker_kinds.length > 1 ? 26 : 38} joker />
+        ))}
+      </div>
       <div className="plane" style={{ width: S, height: S, left: w / 2 - S / 2, top: cy - S / 2 }}>
         <div className="plane-inner">
           <Compass view={view} S={S} />

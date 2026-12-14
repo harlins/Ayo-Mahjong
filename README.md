@@ -19,6 +19,9 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - **Resume**: the server keeps each device's running game (tournament or gambling) on disk, so a refresh, a
   closed tab or a server restart picks up the same game. *＋ New game* in the top banner starts another one
   (the unfinished hand is not scored).
+- **Tablets and phones**: the layout uses the visible screen height (`100dvh`, so the hand is not hidden under
+  the browser's address bar). In portrait the table fills the screen with a small Joker card, and the
+  side panel moves below it (scroll down). The lobby becomes one column on narrow screens.
 - Tile counting aid: on your turn, hovering a tile in your hand highlights the same tile in every discard pile
   and exposed meld, and shows how many are in your hand, visible on the table, and still unseen.
 - Itemised scoring. The score screen shows each item in **English and Chinese** (plus the local name).
