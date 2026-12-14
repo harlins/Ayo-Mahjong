@@ -17,7 +17,6 @@ export function ScoreScreen() {
   const next = useStore((s) => s.next)
   const rules = useStore((s) => s.rules)
   const setShowLobby = useStore((s) => s.setShowLobby)
-  const resetWallet = useStore((s) => s.resetWallet)
   const startGame = useStore((s) => s.startGame)
   const lastOptions = useStore((s) => s.lastOptions)
   const t = DICTS[lang]
@@ -178,7 +177,8 @@ export function ScoreScreen() {
             <button
               className="btn primary big"
               onClick={async () => {
-                if ((await resetWallet()) && lastOptions) await startGame(lastOptions)
+                // a new gambling game starts everyone at 10,000 coins
+                if (lastOptions) await startGame(lastOptions)
                 else setShowLobby(true)
               }}
             >

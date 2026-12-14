@@ -30,8 +30,8 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   to a non-winner is an option, off by default). The rate is configurable; the default **50**
   is calibrated on simulated hands (mean win 7.5 points: a typical discard loss is ~1,000 coins, a 1-in-100 hand
   ~3,500, and a 10,000 bankroll lasts ~400 hands on median). Nobody pays more than they hold. A bankrupt bot is
-  replaced by a new bot with 10,000 coins; a bankrupt player gets a *Reset to 10,000* button.
-  Balances are kept **per device**: the browser stores a random UUID and the server keeps the wallet in SQLite
+  replaced by a new bot with 10,000 coins; a bankrupt player gets a *Play again with 10,000* button.
+  **Every new gambling game starts all four players at 10,000 coins.** Balances are kept **per device**: the browser stores a random UUID and the server keeps the wallet in SQLite
   (`backend/data/wallets.sqlite3`, gitignored), so several people can play at once, each with their own coins.
 - House rules from rulebook §7: minimum points (0/3/5), Joker discard rule (locked / burn / dead hand), point
   cap, multiple winners, missed-win lock, kong pay on a draw, Jia Gang from a discard (off by default), claim timer.

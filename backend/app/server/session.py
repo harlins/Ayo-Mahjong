@@ -20,7 +20,7 @@ from ..engine.rules import HouseRules
 from ..engine.scoring import reference_table
 from ..engine.settlement import Match
 from .persist import SessionDB
-from .wallets import WalletStore, replace_bankrupt_bots
+from .wallets import WalletStore, fresh_wallet, replace_bankrupt_bots
 
 log = logging.getLogger(__name__)
 
@@ -55,10 +55,6 @@ def get_sessions_db() -> SessionDB:
     return _sessions_db
 
 
-class Bankrupt(Exception):
-    """The player has no coins left; they must reset the wallet first."""
-
-
 class GameSession:
     def __init__(self, rules: HouseRules, opponents: list[str], use_llm: bool,
                  seed: int | None = None, player_name: str = "You", bot_speed: str = "normal",
@@ -78,9 +74,9 @@ class GameSession:
         if rules.match_mode == "gambling":
             if not device_id:
                 raise ValueError("gambling needs a device id")
-            self.wallet = get_wallets().get(device_id)
-            if self.wallet["player"] <= 0:
-                raise Bankrupt()
+            # every new gambling game starts everyone at 10,000; the wallet then follows this game
+            self.wallet = fresh_wallet()
+            get_wallets().save(device_id, self.wallet)
             self.names = [player_name] + [b["name"] for b in self.wallet["bots"]]
             self.match.scores = [self.wallet["player"]] + [b["coins"] for b in self.wallet["bots"]]
         self.match.start_game()
