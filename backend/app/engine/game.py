@@ -332,6 +332,9 @@ class Game:
                 acts.append({"type": "pong", "tiles": same[:2]})
             if len(same) >= 3 and self.wall.can_draw_tail():
                 acts.append({"type": "kong", "tiles": same[:3]})
+            if (self.rules.added_kong_from_discard and self.wall.can_draw_tail()
+                    and any(m.type == "pong" and m.kind == k for m in p.melds)):
+                acts.append({"type": "kong", "tiles": [], "kong": "added"})
             if off == 1 and k < 27:
                 acts += self._chi_options(p, k)
             if acts:
@@ -516,6 +519,21 @@ class Game:
     def _claim_set(self, seat: int, src: int, tile: int, typ: str, tiles: list[int]) -> None:
         p = self.players[seat]
         self.players[src].discards[-1].claimed = True
+        if typ == "kong" and not tiles:  # house rule: discard added to an exposed Pong
+            meld = next(m for m in p.melds if m.type == "pong" and m.kind == tile_kind(tile))
+            meld.type = "kong"
+            meld.added = True
+            meld.tiles.append(tile)
+            p.has_claimed = True
+            self.claims_made = True
+            self.pending = None
+            self.responses = {}
+            self._emit("claim", seat=seat, from_seat=src, type="kong", tile=tile, tiles=meld.tiles, added=True)
+            self.current = seat
+            self.drawn_tile = None
+            self.can_self_win = False
+            self._draw_replacement(seat)
+            return
         for t in tiles:
             p.hand.remove(t)
         all_tiles = sorted(tiles + [tile], key=tile_kind)

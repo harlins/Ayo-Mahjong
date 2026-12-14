@@ -7,6 +7,7 @@ import logging
 import random
 import time
 import uuid
+from dataclasses import fields
 from typing import Any
 
 from fastapi import WebSocket
@@ -118,6 +119,11 @@ class GameSession:
         s = cls.__new__(cls)
         for k in cls.SAVED:
             setattr(s, k, state[k])
+        # a game saved by an older version may lack newer rule fields: give them their defaults
+        defaults = HouseRules()
+        for f in fields(HouseRules):
+            if f.name not in s.rules.__dict__:
+                setattr(s.rules, f.name, getattr(defaults, f.name))
         s._setup_runtime()
         return s
 

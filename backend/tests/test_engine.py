@@ -235,3 +235,56 @@ def test_full_random_games_terminate():
         total = sum(len(p.hand) + sum(len(m.tiles) for m in p.melds) + len(p.flowers)
                     + len(p.discards) for p in g.players)
         assert total + g.wall.remaining + 1 == NUM_TILES or g.result["type"] == "win"
+
+
+def _pong_then_fourth_discarded(rule_on: bool):
+    """Seat 1 holds an exposed Pong; dealer (seat 0) discards the 4th tile of that kind."""
+    for seed in range(1, 300):
+        g = Game(HouseRules(added_kong_from_discard=rule_on, min_points=99), seed=seed)
+        if g.phase != "play" or g.current != 0:
+            continue
+        p0, p1 = g.players[0], g.players[1]
+        t0 = next((t for t in p0.hand if tile_kind(t) < 27 and not g.is_joker(t)), None)
+        if t0 is None:
+            continue
+        k = tile_kind(t0)
+        others = [t for t in range(k * 4, k * 4 + 4) if t != t0]
+        if any(t in p0.hand for t in others):
+            continue
+        spare = [t for t in p1.hand if tile_kind(t) != k][:3]
+        for t, s in zip(others, spare):  # swap the three into seat 1, the spares where they were
+            p1.hand.remove(s)
+            if t in p1.hand:
+                p1.hand.remove(t)
+                continue
+            holder = next((pl.hand for pl in g.players if t in pl.hand), None)
+            if holder is not None:
+                holder[holder.index(t)] = s
+            else:
+                g.wall.tiles[g.wall.tiles.index(t)] = s
+        for t in others:
+            if t in p1.hand:
+                p1.hand.remove(t)
+        p1.melds.append(Meld("pong", k, sorted(others), from_seat=2))
+        g.submit(0, {"type": "discard", "tile": t0})
+        return g, k, t0
+    raise AssertionError("no seed")
+
+
+def test_added_kong_from_discard_house_rule():
+    g, k, t0 = _pong_then_fourth_discarded(rule_on=True)
+    assert g.phase == "claim"
+    assert {"type": "kong", "tiles": [], "kong": "added"} in g.legal_actions(1)
+    hand_before = len(g.players[1].hand)
+    for s in g.awaiting():
+        g.submit(s, {"type": "kong"} if s == 1 else {"type": "pass"})
+    meld = next(m for m in g.players[1].melds if m.kind == k)
+    assert meld.type == "kong" and len(meld.tiles) == 4 and t0 in meld.tiles and not meld.concealed
+    assert g.current == 1 and len(g.players[1].hand) == hand_before + 1  # replacement tile drawn
+    assert g.players[0].discards[-1].claimed
+
+
+def test_added_kong_from_discard_off_by_default():
+    assert HouseRules().added_kong_from_discard is False
+    g, _, _ = _pong_then_fourth_discarded(rule_on=False)
+    assert not any(a["type"] == "kong" for a in g.legal_actions(1)) if g.phase == "claim" else True

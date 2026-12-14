@@ -152,3 +152,14 @@ def test_game_resumes_after_refresh_and_restart(tmp_path):
     # a new game replaces the old one for this device
     gid2 = client.post(f"{b}/api/games", json={"rules": {}, "device_id": dev}).json()["id"]
     assert client.get(f"{b}/api/devices/{dev}/game").json()["id"] == gid2
+
+
+def test_restore_fills_new_rule_fields(tmp_path):
+    from app.engine.rules import HouseRules
+    from app.server.session import GameSession
+    settings.data_dir = tmp_path
+    s = GameSession(HouseRules(), ["normal"] * 3, use_llm=False, seed=1)
+    state = {k: getattr(s, k) for k in GameSession.SAVED}
+    del state["rules"].__dict__["added_kong_from_discard"]  # as if saved before the field existed
+    r = GameSession.restore(state)
+    assert r.rules.added_kong_from_discard is False

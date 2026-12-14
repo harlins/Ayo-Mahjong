@@ -31,6 +31,8 @@ class HouseRules:
     point_cap: int | None = None  # None = uncapped, e.g. 50 or 108
     allow_multiple_winners: bool = False
     missed_win_lock: bool = False  # after passing a Win, no Win on that tile kind until your next turn
+    # house rule: an exposed Pong may become a Kong with the 4th tile from someone's discard (Jia Gang)
+    added_kong_from_discard: bool = False
     kong_paid_on_draw: bool = False  # rulebook §6A pays kongs on a draw; user default: nobody pays on a draw
     match_mode: MatchMode = "tournament"
     tournament_settlement: TournamentSettlement = "orama"

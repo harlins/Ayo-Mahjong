@@ -30,6 +30,10 @@ Characters (Wan), Dots (Tong), Bamboo (Tiao) 1–9 ×4; winds E S W N ×4; drago
 5. After Pong/Chi the claimer discards; after any Kong the player draws a replacement from the tail.
 6. **Added Kong** (Pong + 4th tile) can be robbed: other players may Win on that tile first (Robbing the Kong).
    Concealed Kongs cannot be robbed and are shown with the two middle tiles face-down.
+   By default the 4th tile for an Added Kong must be self-drawn. House rule `added_kong_from_discard`
+   (off by default) also lets a player with an exposed Pong claim the 4th tile from anyone's discard
+   (same priority as Pong/Kong, below Win). It scores as an exposed Kong (+3), the player draws a
+   replacement tile, and it cannot be robbed (the tile was a discard, so others could already Win on it).
 
 ## Jokers
 - Wild **only when declaring a Win** (sets, pair, seven pairs). Never used to Chi/Pong/Kong, and never part of

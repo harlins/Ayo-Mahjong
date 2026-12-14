@@ -33,7 +33,7 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   Balances are kept **per device**: the browser stores a random UUID and the server keeps the wallet in SQLite
   (`backend/data/wallets.sqlite3`, gitignored), so several people can play at once, each with their own coins.
 - House rules from rulebook §7: minimum points (0/3/5), Joker discard rule (locked / burn / dead hand), point
-  cap, multiple winners, missed-win lock, kong pay on a draw, claim timer.
+  cap, multiple winners, missed-win lock, kong pay on a draw, Jia Gang from a discard (off by default), claim timer.
 - AI difficulty per opponent:
   - **Easy:** shape-only play with noise; misses calls.
   - **Normal:** tile efficiency with Jokers, value-aware toward the minimum points.
