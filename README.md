@@ -35,7 +35,8 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   make are highlighted and moved to the top of their section. One tile from a win, it lists each winning tile
   with its points. Computed on the server from your own tiles and public info only (`app/engine/forecast.py`).
 - Tile counting aid: on your turn, hovering a tile in your hand highlights the same tile in every discard pile
-  and exposed meld, and shows how many are in your hand, visible on the table, and still unseen.
+  and exposed meld, and shows how many are in your hand, visible on the table, and still unseen. On touch
+  screens, press and hold the tile instead (a short tap still discards; lifting after a hold does not).
 - Itemised scoring. The score screen shows each item in **English and Chinese** (plus the local name).
 - Settlement: official PB ORAMA 2026 conversion by default (self-drawn ×8 to the winner; discard win ×6 to the
   winner and ×1 to the two non-discarders; nobody loses points), or an optional losers-pay tournament mode.
