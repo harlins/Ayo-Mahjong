@@ -56,7 +56,7 @@ export function Table() {
         </div>
       </div>
       {view.players.map((p) => (
-        <Avatar key={p.seat} p={p} view={view} w={w} h={h} S={S} cy={cy} />
+        <Avatar key={p.seat} p={p} view={view} w={w} h={h} S={S} cy={cy} barH={handBarH} />
       ))}
       <Callouts w={w} h={h} S={S} cy={cy} />
       <HumanHand view={view} tileW={handW} barH={handBarH} />
@@ -173,20 +173,25 @@ export function MeldView({ m, width, jokers }: { m: Meld; width: number; jokers?
 // ---------------------------------------------------------------- avatars
 const AVATAR_COLORS = ['#3b82f6', '#e8743b', '#a855f7', '#14b8a6']
 
-function Avatar({ p, view, w, h, S, cy }: { p: PlayerView; view: GameView; w: number; h: number; S: number; cy: number }) {
+const AVATAR_H = 136 // picture + name + score badge
+
+function Avatar({ p, view, w, h, S, cy, barH }: { p: PlayerView; view: GameView; w: number; h: number; S: number; cy: number; barH: number }) {
   const match = useStore((s) => s.state!.match)
   const lang = useStore((s) => s.lang)
   const t = DICTS[lang]
   const r = rel(p.seat)
   const pos: React.CSSProperties =
     r === 0
-      ? { left: Math.max(8, w / 2 - S / 2 - 120), top: cy + S * 0.3 }
+      ? // your own avatar: low on the left, but never under the hand bar (short tablet screens), and below
+        // the left player's avatar
+        { left: Math.max(8, w / 2 - S / 2 - 120), top: Math.max(cy + 90, Math.min(cy + S * 0.3, h - barH - AVATAR_H - 6)) }
       : r === 1
         ? { left: Math.min(w - 112, w / 2 + S / 2 + 16), top: cy - 50 }
         : r === 2
-          ? { left: Math.min(w - 112, w / 2 + S * 0.32), top: Math.max(6, cy - S / 2 - 8) }
+          ? // opposite player: outside the table, top-right corner above the right player (inside the table
+            // it covered the end of their tile row)
+            { left: Math.min(w - 112, w / 2 + S / 2 + 16), top: Math.max(6, Math.min(cy - S / 2, cy - 50 - AVATAR_H - 8)) }
           : { left: Math.max(8, w / 2 - S / 2 - 112), top: cy - 50 }
-  void h
   const name = match.names[p.seat]
   const level = match.levels[p.seat]
   const active = view.current === p.seat && view.phase === 'play'

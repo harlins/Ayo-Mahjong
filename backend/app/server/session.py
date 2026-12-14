@@ -299,7 +299,12 @@ class GameSession:
         assert g is not None
         tasks = [asyncio.create_task(self._bot_claim(s)) for s in g.awaiting() if s != HUMAN]
         if HUMAN in g.awaiting():
-            tasks.append(asyncio.create_task(self._human_act(timeout=self.rules.claim_timeout_s)))
+            if any(o["type"] != "pass" and o.get("enabled", True) for o in g.legal_actions(HUMAN)):
+                tasks.append(asyncio.create_task(self._human_act(timeout=self.rules.claim_timeout_s)))
+            else:
+                # only a greyed-out Win (not enough points / dead hand): nothing to decide, so don't hold the
+                # bots' turn open with a disabled button and a countdown
+                g.submit(HUMAN, {"type": "pass"})
         await asyncio.gather(*tasks)
 
     async def _human_act(self, timeout: float | None) -> None:
