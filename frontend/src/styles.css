@@ -333,3 +333,5 @@ button { font: inherit; cursor: pointer; }
 .offer-win { align-self: center; font-size: 12px; font-weight: 800; color: #fff; background: #c8202b; border-radius: 6px; padding: 2px 8px; }
 .offer-win.off { background: #5b5f63; }
 .mini-joker .offer-sets { max-width: 220px; }
+/* press-and-hold on a hand tile must not select text or open the long-press menu */
+.hand-tile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
