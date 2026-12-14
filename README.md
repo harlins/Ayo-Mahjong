@@ -60,6 +60,7 @@ npm install
 | `LLM_DISABLE_THINKING` | `true` | Sends `chat_template_kwargs.enable_thinking=false` for fast answers |
 | `BOT_DELAY_S` | `1.0` | Multiplier for all bot pacing (thinking, claim reaction, pause after a discard); the lobby also has Slow / Normal / Fast |
 | `CORS_ORIGINS` | `http://localhost:5173` | Allowed browser origins |
+| `BASE_PATH` | `/mahjong` | URL prefix for the page, `/api` and `/ws` (`""` = site root). The frontend build reads the same `BASE_PATH` env var (default `/mahjong`), so set both if you change it. |
 
 `backend/.env` is gitignored. Never commit API keys.
 
@@ -67,15 +68,34 @@ npm install
 Development (two terminals):
 ```bash
 cd backend && .venv/bin/uvicorn app.main:app --reload --port 8765
-cd frontend && npm run dev            # http://localhost:5173 (proxies /api and /ws to :8765; BACKEND_PORT overrides)
+cd frontend && npm run dev            # http://localhost:5173/mahjong/ (proxies /mahjong/api and /mahjong/ws to :8765; BACKEND_PORT overrides)
 ```
 Production-style (one process): `cd frontend && npm run build`, then
-`cd backend && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8765`. FastAPI serves `frontend/dist` at
-http://localhost:8765, and at `http://<server-ip>:8765` from other machines on the network.
+`cd backend && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8765`. FastAPI serves the game at
+http://localhost:8765/mahjong/, and at `http://<server-ip>:8765/mahjong/` from other machines on the network
+(`/` redirects there).
 
 `--host 0.0.0.0` is what makes the game reachable by IP address; the default (`127.0.0.1`) only accepts
 connections from the server itself. If it is still unreachable, open the port in the firewall
 (e.g. `sudo ufw allow 8765/tcp`). For the Vite dev server on the network use `npm run dev -- --host`.
+
+### Behind a reverse proxy (nginx)
+Forward the same path to this server, and pass the WebSocket upgrade headers, e.g. to publish
+`https://demo.example.com/mahjong`:
+```nginx
+location /mahjong/ {
+    proxy_pass http://10.10.2.53:8765;          # no trailing slash: keeps the /mahjong prefix
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;     # WebSocket (/mahjong/ws/...)
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 3600s;                   # keep idle game sockets open
+}
+location = /mahjong { return 301 /mahjong/; }
+```
+The browser connects with `wss://` automatically when the page is served over HTTPS.
 
 ## Tests and tools
 ```bash
@@ -92,7 +112,7 @@ backend/app/
   engine/    tiles, wall, joker, hand (wildcard decomposition), scoring, rules, game (state machine), settlement (+ Match)
   ai/        heuristic.py (easy/normal/hard), llm.py (Qwen adapter with fallback)
   server/    session.py: one match = human seat 0 + 3 bots, driven over a WebSocket
-  main.py    REST: GET /api/health, GET /api/config, POST /api/games · WS: /ws/games/{id}
+  main.py    under BASE_PATH (/mahjong): REST GET /api/health, GET /api/config, POST /api/games · WS /ws/games/{id}
   sim.py     headless simulator
 frontend/src/
   components/ Table (felt, compass, ponds, flowers, avatars, your hand), ActionBar, ScoreScreen, SidePanel, Lobby, Tile (SVG)

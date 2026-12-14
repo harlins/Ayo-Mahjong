@@ -7,14 +7,14 @@ from app.main import app
 def test_full_hand_over_websocket():
     settings.bot_delay_s = 0.0
     client = TestClient(app)
-    assert client.get("/api/health").json() == {"ok": True}
-    cfg = client.get("/api/config").json()
+    assert client.get(f"{settings.base_path}/api/health").json() == {"ok": True}
+    cfg = client.get(f"{settings.base_path}/api/config").json()
     assert cfg["reference"]
-    gid = client.post("/api/games", json={
+    gid = client.post(f"{settings.base_path}/api/games", json={
         "rules": {"min_points": 0, "claim_timeout_s": 5},
         "opponents": ["easy", "normal", "hard"], "use_llm": False, "seed": 7,
     }).json()["id"]
-    with client.websocket_connect(f"/ws/games/{gid}") as ws:
+    with client.websocket_connect(f"{settings.base_path}/ws/games/{gid}") as ws:
         first = ws.receive_json()
         assert first["type"] == "state" and first["full"] and first["reference"]
         hand_end = None

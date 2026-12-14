@@ -22,6 +22,10 @@ class Settings(BaseSettings):
     bot_delay_s: float = 1.0  # multiplier for all bot pacing (0 = instant, used by tests)
     frontend_dist: Path = BACKEND_DIR.parent / "frontend" / "dist"
     cors_origins: str = "http://localhost:5173"
+    base_path: str = "/mahjong"  # URL prefix for the app, API and WebSocket ("" = site root)
+
+    def model_post_init(self, _ctx: object) -> None:
+        self.base_path = ("/" + self.base_path.strip("/")) if self.base_path.strip("/") else ""
 
 
 settings = Settings()

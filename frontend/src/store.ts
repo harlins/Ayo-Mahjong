@@ -45,6 +45,9 @@ interface Store {
   next: () => void
 }
 
+// Vite base path, e.g. "/mahjong/" (works behind a reverse proxy on the same path)
+const BASE = import.meta.env.BASE_URL
+
 let ws: WebSocket | null = null
 let seq = 1
 
@@ -58,7 +61,7 @@ export const useStore = create<Store>((set, get) => ({
   },
   config: null,
   loadConfig: async () => {
-    const r = await fetch('/api/config')
+    const r = await fetch(`${BASE}api/config`)
     const c = await r.json()
     set({ config: c, reference: get().reference.length ? get().reference : c.reference })
   },
@@ -75,7 +78,7 @@ export const useStore = create<Store>((set, get) => ({
   setShowLobby: (v) => set({ showLobby: v }),
   lastOptions: null,
   startGame: async (opts) => {
-    const r = await fetch('/api/games', {
+    const r = await fetch(`${BASE}api/games`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(opts),
@@ -98,7 +101,7 @@ export const useStore = create<Store>((set, get) => ({
 
 function connect(id: string) {
   const proto = location.protocol === 'https:' ? 'wss' : 'ws'
-  const sock = new WebSocket(`${proto}://${location.host}/ws/games/${id}`)
+  const sock = new WebSocket(`${proto}://${location.host}${BASE}ws/games/${id}`)
   ws = sock
   sock.onopen = () => useStore.setState({ connected: true })
   sock.onclose = () => {

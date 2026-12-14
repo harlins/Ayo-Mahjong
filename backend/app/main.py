@@ -7,7 +7,7 @@ from typing import Literal
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -19,6 +19,7 @@ from .server.session import store
 logging.basicConfig(level=logging.INFO)
 
 app = FastAPI(title="Joker Mahjong Indonesia")
+BASE = settings.base_path  # e.g. "/mahjong"; everything is served under it
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
@@ -38,12 +39,12 @@ class NewGame(BaseModel):
     bot_speed: Literal["slow", "normal", "fast"] = "normal"
 
 
-@app.get("/api/health")
+@app.get(f"{BASE}/api/health")
 def health() -> dict:
     return {"ok": True}
 
 
-@app.get("/api/config")
+@app.get(f"{BASE}/api/config")
 def config() -> dict:
     rules = HouseRules()
     return {
@@ -54,7 +55,7 @@ def config() -> dict:
     }
 
 
-@app.post("/api/games")
+@app.post(f"{BASE}/api/games")
 def new_game(req: NewGame) -> dict:
     if len(req.opponents) != 3:
         raise HTTPException(400, "need exactly 3 opponents")
@@ -65,7 +66,7 @@ def new_game(req: NewGame) -> dict:
     return {"id": s.id}
 
 
-@app.websocket("/ws/games/{sid}")
+@app.websocket(BASE + "/ws/games/{sid}")
 async def play(ws: WebSocket, sid: str) -> None:
     session = store.get(sid)
     await ws.accept()
@@ -83,14 +84,24 @@ async def play(ws: WebSocket, sid: str) -> None:
         session.detach(ws)
 
 
+if BASE:
+    @app.get("/", include_in_schema=False)
+    def root_redirect() -> RedirectResponse:
+        return RedirectResponse(f"{BASE}/")
+
+    @app.get(BASE, include_in_schema=False)
+    def base_redirect() -> RedirectResponse:
+        return RedirectResponse(f"{BASE}/")
+
+
 # Serve the built frontend (npm run build) when present.
 dist = settings.frontend_dist
 if dist.exists():
-    app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+    app.mount(f"{BASE}/assets", StaticFiles(directory=dist / "assets"), name="assets")
 
-    @app.get("/{path:path}")
+    @app.get(BASE + "/{path:path}")
     def spa(path: str) -> FileResponse:
-        f = dist / path
-        if path and f.is_file():
+        f = (dist / path).resolve()
+        if path and f.is_file() and dist.resolve() in f.parents:
             return FileResponse(f)
         return FileResponse(dist / "index.html")

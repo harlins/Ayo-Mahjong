@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- The game, API and WebSocket are served under `/mahjong` (`BASE_PATH`), e.g. `http://<host>:8765/mahjong/`,
+  so the app can sit behind a reverse proxy on the same path. `/` redirects there.
+- Bot pacing: difficulty-based thinking and claim-reaction times, a pause after each discard, and a
+  Slow / Normal / Fast setting; `BOT_DELAY_S` is now a multiplier (default 1.0).
+
 ### Added
 - Joker Mahjong Indonesia game following the Mahjong Indonesia / PB ORAMA rulebook: 144 tiles, Joker
   indicator and sequence, flower exchange, tail draws, Chi/Pong/Kong/Win with claim priority, robbing the
