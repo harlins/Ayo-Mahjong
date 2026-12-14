@@ -1,8 +1,14 @@
-"""LLM opponent (Qwen via an OpenAI-compatible endpoint).
+"""LLM opponent (Qwen via an OpenAI-compatible endpoint): the model is the strategist, the Hard
+heuristic is the hands.
 
-The Hard heuristic bot shortlists the moves (top discards with metrics, or the claim options).
-The model picks one by number and gives a short reason. Every answer is checked against the
-legal actions; on a timeout, an error or an invalid answer the Hard bot's own choice is used.
+The model is asked only at decision points (start of the hand, every few own turns, after the
+bot's hand opens up, when an opponent looks close to winning, late in the wall) for a *plan*:
+a target pattern, a suit, attack or defend, and tiles to keep. The heuristic then makes every
+move itself, re-weighted by that plan. So the model can never pick an illegal move, and a bad,
+late or missing answer just leaves the previous plan (or plain Hard play) in place.
+
+The prompt holds only what this bot could see at a real table: its own hand, melds and flowers,
+everyone's discards and exposed melds, the Joker indicator and the tiles left in the wall.
 """
 
 from __future__ import annotations
@@ -15,26 +21,35 @@ from typing import Any
 
 from ..config import settings
 from ..engine.game import Game
-from ..engine.tiles import kind_code, kind_name, tile_kind
-from .heuristic import HeuristicBot
+from ..engine.tiles import CODE_TO_KIND, NUM_PLAY_KINDS, is_honor, kind_code, tile_kind
+from .heuristic import TARGETS, HeuristicBot, Plan
 
 log = logging.getLogger(__name__)
 
 WIND = ["East", "South", "West", "North"]
+SUITS = {"characters": 0, "dots": 1, "bamboo": 2}
+SUIT_NAMES = ["characters", "dots", "bamboo"]
+REPLAN_EVERY = 3  # own turns between routine re-plans
+LATE_WALL = 20  # live tiles left that count as "late"
 
-SYSTEM_PROMPT = """You are an expert player of Joker Mahjong Indonesia (Indonesian mahjong with Jokers).
+SYSTEM_PROMPT = """You are the strategist for a bot playing Joker Mahjong Indonesia (Indonesian mahjong with Jokers).
 Rules summary:
 - 144 tiles: Characters (M), Dots (P), Bamboo (S) 1-9, winds E S W N, dragons RD GD WD, red flowers RF1-4, black flowers BF1-4.
-- A Joker indicator is shown; the next tile in sequence is the Joker (wild). Jokers are wild only when declaring a Win,
-  cannot be used for Chi/Pong/Kong, and should not be discarded.
-- Win = 4 sets (chow/pong/kong) + 1 pair, or seven pairs; instant wins with 8 flowers or 4 Jokers.
-- A Win needs at least the minimum points. Valuable: No Joker +2, each Joker +1, Concealed Hand +2, Self-drawn +1,
-  dragon/seat/prevalent wind pongs, Half Flush 5/10, All Pongs 5/10, Seven Pairs 10/20, Full Flush 20/30 (with/without Joker).
+- The tile after the indicator is the Joker (wild, marked *). Jokers are wild only when declaring a Win and cannot be
+  used for Chi/Pong/Kong.
+- Win = 4 sets (chow/pong/kong) + 1 pair, or seven pairs (concealed). A Win needs at least the minimum points.
+- Points (with Joker / without Joker): All Chows 2/3, Half Flush (one suit + honours) 5/10, All Pongs 5/10,
+  Seven Pairs 10/20, Full Flush (one suit only) 20/30. Also No Joker +2, each Joker +1, Concealed Hand +2,
+  Self-drawn +1, dragon / seat-wind / prevalent-wind pong +1.
 - Chi only from the previous player's discard. Priority Win > Pong/Kong > Chi.
-Choose the best option from the numbered list. Consider tiles needed to be ready (lower is better), acceptance
-(how many unseen tiles improve the hand, higher is better), hand value toward the minimum points, and danger
-(risk of feeding an opponent's win, lower is better).
-Answer ONLY with JSON: {"choice": <number>, "reason": "<one short sentence in English>"}"""
+A separate engine makes every move; you only set the plan it follows until you are asked again.
+Choose:
+- target: one of "speed" (just get ready fast), "half_flush", "full_flush", "all_pongs", "seven_pairs", "all_chows"
+- suit: "characters", "dots" or "bamboo" for a flush target, otherwise null
+- mode: "attack" (play for the win) or "defend" (an opponent looks close: avoid discarding tiles they may need)
+- keep: up to 4 tile codes from YOUR hand worth holding (e.g. ["RD", "5P"])
+Pick a target the hand can realistically reach before the wall runs out, and that reaches the minimum points.
+Answer ONLY with JSON: {"target": "...", "suit": ..., "mode": "...", "keep": [...], "reason": "<one short sentence in English>"}"""
 
 
 def _tile(game: Game, t: int) -> str:
@@ -46,7 +61,18 @@ class LLMBot:
     def __init__(self, seed: int | None = None):
         self.fallback = HeuristicBot("hard", seed=seed)
         self.last_reason: str | None = None
+        self.calls = 0  # LLM requests made (for measurements)
         self._client = None
+        self._game_id: int | None = None
+        self._events_seen = 0
+        self._turns_since_plan = 0
+        self._melds_at_plan = 0
+        self._threat_at_plan = False
+        self._late_at_plan = False
+
+    @property
+    def plan(self) -> Plan | None:
+        return self.fallback.plan
 
     def _get_client(self):
         if self._client is None:
@@ -56,44 +82,12 @@ class LLMBot:
                                        timeout=settings.llm_timeout_s, max_retries=0)
         return self._client
 
-    # ------------------------------------------------------------------ prompt
-    def options(self, game: Game, seat: int, actions: list[dict]) -> list[tuple[dict, str]]:
-        """Shortlist of (action, description)."""
-        opts: list[tuple[dict, str]] = []
-        win = next((a for a in actions if a["type"] == "win"), None)
-        if win and win.get("enabled"):
-            return []  # always win; no need to ask
-        if game.phase == "play":
-            for a in actions:
-                if a["type"] == "kong":
-                    opts.append(({"type": "kong", "kind": a["kind"]},
-                                 f"Declare {a['kong']} Kong of {kind_name(a['kind'])}"))
-            for c in self.fallback.ranked_discards(game, seat, actions)[:5]:
-                m = c.describe()
-                opts.append((c.action, (f"Discard {_tile(game, c.action['tile'])} "
-                                       f"(needed={m['needed']}, acceptance={m['acceptance']}, "
-                                       f"value={m['value']}, danger={m['danger']})")))
-            return opts
-        for a in actions:
-            t = a["type"]
-            if t == "pass":
-                opts.append(({"type": "pass"}, "Skip"))
-            elif t in ("pong", "kong"):
-                gain = (1 if not a["tiles"]
-                        else self.fallback.claim_gain(game, seat, {"tiles": a["tiles"][:2]}))
-                opts.append(({"type": t}, f"{t.capitalize()} the discard (improves needed by {gain})"))
-            elif t == "chi":
-                gain = self.fallback.claim_gain(game, seat, a)
-                tiles = " ".join(_tile(game, x) for x in a["tiles"])
-                opts.append(({"type": "chi", "tiles": a["tiles"]},
-                             f"Chi with {tiles} (improves needed by {gain})"))
-        return opts
-
+    # ------------------------------------------------------------------ what the bot may see
     def state_text(self, game: Game, seat: int) -> str:
         p = game.players[seat]
         lines = [
             (f"You are seat {seat}, seat wind {WIND[game.seat_wind(seat)]}, prevalent wind "
-            f"{WIND[game.prevalent_wind]}. Minimum points to win: {game.rules.min_points}."),
+             f"{WIND[game.prevalent_wind]}. Minimum points to win: {game.rules.min_points}."),
             f"Joker indicator {kind_code(game.wall.indicator_kind)}; Jokers: "
             + ", ".join(kind_code(k) for k in sorted(game.jokers)) + " (marked * in hands).",
             f"Tiles left in wall: {game.wall.live_remaining}.",
@@ -105,35 +99,90 @@ class LLMBot:
             if o.seat == seat:
                 continue
             lines.append(
-                f"Opponent {WIND[game.seat_wind(o.seat)]}: melds "
+                f"Opponent {WIND[game.seat_wind(o.seat)]}: {len(o.hand)} concealed tiles; melds "
                 + (", ".join(f"{m.type} {kind_code(m.kind)}" for m in o.melds) or "none")
                 + "; discards " + (" ".join(_tile(game, d.tile) for d in o.discards) or "none")
             )
-        if game.pending:
-            lines.append(f"Tile on offer: {_tile(game, game.pending['tile'])} discarded by "
-                         f"{WIND[game.seat_wind(game.pending['seat'])]}.")
         return "\n".join(lines)
+
+    def hand_summary(self, game: Game, seat: int) -> str:
+        """Pre-computed facts so the model does not have to count."""
+        p = game.players[seat]
+        kinds, jokers = self.fallback._split(game, p.hand)
+        suits = [0, 0, 0]
+        for k in kinds:
+            if k < 27:
+                suits[k // 9] += 1
+        for m in p.melds:
+            if m.kind < 27:
+                suits[m.kind // 9] += 3
+        honours = sum(1 for k in kinds if is_honor(k)) + sum(3 for m in p.melds if is_honor(m.kind))
+        pairs = sum(1 for k in set(kinds) if kinds.count(k) >= 2)
+        need = self.fallback._needed(game, kinds, jokers, 4 - len(p.melds)) \
+            if not any(k >= NUM_PLAY_KINDS for k in kinds) else 9
+        return (f"Hand facts: tiles per suit (incl. melds) characters={suits[0]} dots={suits[1]} "
+                f"bamboo={suits[2]}, honours={honours}, pairs={pairs}, jokers={jokers}, "
+                f"tiles still needed to be ready={need}, open melds={len(p.melds)}.")
+
+    # ------------------------------------------------------------------ when to ask
+    def _threat(self, game: Game, seat: int) -> bool:
+        return any(len(o.melds) >= 3 for o in game.players if o.seat != seat)
+
+    def _late(self, game: Game) -> bool:
+        return game.wall.live_remaining <= LATE_WALL
+
+    def needs_plan(self, game: Game, seat: int) -> bool:
+        try:
+            return self._needs_plan(game, seat)
+        finally:
+            self._events_seen = len(game.events)
+
+    def _needs_plan(self, game: Game, seat: int) -> bool:
+        if self._game_id != id(game) or len(game.events) < self._events_seen:  # a new hand
+            self._game_id = id(game)
+            self._events_seen = len(game.events)
+            self.fallback.plan = None
+            return True
+        if self.fallback.plan is None:
+            return self._turns_since_plan >= REPLAN_EVERY  # last ask failed: retry later
+        return (self._turns_since_plan >= REPLAN_EVERY
+                or len(game.players[seat].melds) != self._melds_at_plan
+                or (self._threat(game, seat) and not self._threat_at_plan)
+                or (self._late(game) and not self._late_at_plan))
 
     # ------------------------------------------------------------------ decide
     async def decide(self, game: Game, seat: int, actions: list[dict]) -> dict:
-        fallback = self.fallback.decide_sync(game, seat, actions)
         self.last_reason = None
-        opts = self.options(game, seat, actions)
-        if len(opts) <= 1:
-            return fallback
-        prompt = self.state_text(game, seat) + "\n\nOptions:\n" + "\n".join(
-            f"{i + 1}. {d}" for i, (_, d) in enumerate(opts))
-        try:
-            choice, reason = await asyncio.wait_for(self._ask(prompt), settings.llm_timeout_s + 1)
-        except Exception as exc:  # noqa: BLE001 - any failure falls back to the heuristic
-            log.warning("LLM fallback (%s): %s", type(exc).__name__, exc)
-            return fallback
-        if choice is None or not 1 <= choice <= len(opts):
-            return fallback
-        self.last_reason = reason
-        return opts[choice - 1][0]
+        win = next((a for a in actions if a["type"] == "win"), None)
+        if win and win.get("enabled"):
+            return {"type": "win"}
+        if game.phase == "play":  # re-plan only on our own turn
+            if self.needs_plan(game, seat):
+                await self._replan(game, seat)
+            else:
+                self._turns_since_plan += 1
+        return self.fallback.decide_sync(game, seat, actions)
 
-    async def _ask(self, prompt: str) -> tuple[int | None, str | None]:
+    async def _replan(self, game: Game, seat: int) -> None:
+        self._turns_since_plan = 0
+        self._melds_at_plan = len(game.players[seat].melds)
+        self._threat_at_plan = self._threat(game, seat)
+        self._late_at_plan = self._late(game)
+        prompt = self.state_text(game, seat) + "\n" + self.hand_summary(game, seat)
+        try:
+            self.calls += 1
+            text = await asyncio.wait_for(self._ask(prompt), settings.llm_timeout_s + 1)
+        except Exception as exc:  # noqa: BLE001 - any failure keeps the previous plan
+            log.warning("LLM plan fallback (%s): %s", type(exc).__name__, exc)
+            return
+        plan = parse_plan(text, [tile_kind(t) for t in game.players[seat].hand])
+        if plan is None:
+            log.warning("LLM plan rejected: %r", text[:200])
+            return
+        self.fallback.plan = plan
+        self.last_reason = describe_plan(plan)
+
+    async def _ask(self, prompt: str) -> str:
         client = self._get_client()
         extra: dict[str, Any] = {}
         if settings.llm_disable_thinking:
@@ -147,13 +196,48 @@ class LLMBot:
             response_format={"type": "json_object"},
             extra_body=extra or None,
         )
-        return parse_choice(resp.choices[0].message.content or "")
+        return resp.choices[0].message.content or ""
 
 
-def parse_choice(text: str) -> tuple[int | None, str | None]:
+def parse_plan(text: str, hand_kinds: list[int]) -> Plan | None:
+    """Validate the model's JSON strictly; anything unknown is dropped or rejects the plan."""
     try:
         data = json.loads(text)
-        return int(data.get("choice")), str(data.get("reason") or "")[:200]
-    except (ValueError, TypeError, AttributeError):
-        m = re.search(r'"?choice"?\s*:\s*(\d+)', text)
-        return (int(m.group(1)), None) if m else (None, None)
+    except ValueError:
+        m = re.search(r"\{.*\}", text, re.DOTALL)
+        if not m:
+            return None
+        try:
+            data = json.loads(m.group(0))
+        except ValueError:
+            return None
+    if not isinstance(data, dict):
+        return None
+    target = str(data.get("target") or "").strip().lower()
+    if target not in TARGETS:
+        return None
+    suit = None
+    if target in ("half_flush", "full_flush"):
+        suit = SUITS.get(str(data.get("suit") or "").strip().lower())
+        if suit is None:
+            return None
+    mode = str(data.get("mode") or "attack").strip().lower()
+    if mode not in ("attack", "defend"):
+        mode = "attack"
+    keep: set[int] = set()
+    raw = data.get("keep") or []
+    if isinstance(raw, list):
+        for code in raw[:4]:
+            k = CODE_TO_KIND.get(str(code).strip().upper().rstrip("*"))
+            if k is not None and k in hand_kinds:  # only tiles the bot really holds
+                keep.add(k)
+    reason = str(data.get("reason") or "")[:200]
+    return Plan(target=target, suit=suit, mode=mode, keep=keep, reason=reason)
+
+
+def describe_plan(plan: Plan) -> str:
+    name = plan.target.replace("_", " ").title()
+    if plan.suit is not None:
+        name += f" ({SUIT_NAMES[plan.suit].title()})"
+    keep = " keep " + " ".join(kind_code(k) for k in sorted(plan.keep)) if plan.keep else ""
+    return f"Plan: {name}, {plan.mode}{keep}. {plan.reason}".strip()
