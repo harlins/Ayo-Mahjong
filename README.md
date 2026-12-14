@@ -24,6 +24,9 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   side panel moves below it (scroll down). The lobby becomes one column on narrow screens.
 - **Claim spotlight**: when anyone (a bot or you) makes a Chi, Pong or Kong, the Joker card shows that set in big tiles for
   3.5 s (who, what, from whom), with a gold glow on the card and on the new set on the table.
+- **Auto-update of open pages**: on (re)connect the server names its frontend bundle; a tab still running an
+  older build (left open across a deploy and server restart) reloads itself. `index.html` is served with
+  `Cache-Control: no-cache`.
 - Tile counting aid: on your turn, hovering a tile in your hand highlights the same tile in every discard pile
   and exposed meld, and shows how many are in your hand, visible on the table, and still unseen.
 - Itemised scoring. The score screen shows each item in **English and Chinese** (plus the local name).

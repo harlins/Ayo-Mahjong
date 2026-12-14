@@ -187,6 +187,11 @@ function connect(id: string) {
     }
     if (msg.type !== 'state') return
     const st = msg as StateMsg
+    // a tab left open across a deploy reconnects to the new server with the old code: load the new build
+    if (st.build && !document.querySelector(`script[src*="${st.build}"]`) && import.meta.env.PROD) {
+      location.reload()
+      return
+    }
     const patch: Partial<Store> = { state: st }
     if (st.reference) patch.reference = st.reference
     if (st.full) patch.lastDiscard = st.view.pending?.tile ?? null
