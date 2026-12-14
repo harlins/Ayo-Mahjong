@@ -67,7 +67,12 @@ cd backend && .venv/bin/uvicorn app.main:app --reload --port 8765
 cd frontend && npm run dev            # http://localhost:5173 (proxies /api and /ws to :8765; BACKEND_PORT overrides)
 ```
 Production-style (one process): `cd frontend && npm run build`, then
-`cd backend && .venv/bin/uvicorn app.main:app --port 8765`. FastAPI serves `frontend/dist` at http://localhost:8765.
+`cd backend && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8765`. FastAPI serves `frontend/dist` at
+http://localhost:8765, and at `http://<server-ip>:8765` from other machines on the network.
+
+`--host 0.0.0.0` is what makes the game reachable by IP address; the default (`127.0.0.1`) only accepts
+connections from the server itself. If it is still unreachable, open the port in the firewall
+(e.g. `sudo ufw allow 8765/tcp`). For the Vite dev server on the network use `npm run dev -- --host`.
 
 ## Tests and tools
 ```bash
