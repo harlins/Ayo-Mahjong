@@ -47,12 +47,13 @@ export function ActionBar({ bottom }: { bottom: number }) {
       <AnimatePresence>
         {chiOpen && chis.length > 1 && (
           <motion.div className="chi-picker" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+            <div className="chi-title">{t.chooseChi}</div>
             {chis.map((c, i) => {
               const tiles = [...(c.tiles ?? []), offered!].sort((a, b) => tileKind(a) - tileKind(b))
               return (
                 <button key={i} className="chi-option" onClick={() => act({ type: 'chi', tiles: c.tiles })}>
                   {tiles.map((x) => (
-                    <Tile key={x} id={x} width={34} highlight={x === offered} joker={jokers.has(tileKind(x))} />
+                    <Tile key={x} id={x} width={54} highlight={x === offered} joker={jokers.has(tileKind(x))} />
                   ))}
                 </button>
               )

@@ -54,7 +54,6 @@ export interface Winner {
   zimo: boolean
   points: number
   hand: number[]
-  streak_bonus?: number
   score: { items: ScoreItem[]; total: number; capped: boolean; instant: string | null }
 }
 
@@ -66,7 +65,7 @@ export interface HandResult {
 }
 
 export interface GameView {
-  phase: 'play' | 'claim' | 'rob' | 'ended' | 'deal'
+  phase: 'play' | 'claim' | 'rob' | 'ended' | 'deal' | 'draw'
   dealer: number
   prevalent_wind: number
   current: number
@@ -90,13 +89,17 @@ export interface HandRecord {
   lines: { from: number | null; to: number; amount: number; why: string }[]
   scores: number[]
   match_over: boolean
+  replaced?: { seat: number; old: string; new: string }[]
+  player_bankrupt?: boolean
 }
 
 export interface MatchInfo {
   scores: number[]
   game_no: number
   games_total: number | null
-  mode: 'tournament' | 'casual'
+  mode: 'tournament' | 'gambling'
+  rate: number | null
+  bankrupt: boolean
   dealer_streak: number
   over: boolean
   names: string[]
@@ -143,14 +146,19 @@ export interface Rules {
   min_points: number
   kim_discard_rule: 'locked' | 'allow_burn' | 'allow_deadhand'
   point_cap: number | null
-  discard_payout_mode: 'single' | 'split'
   allow_multiple_winners: boolean
   missed_win_lock: boolean
   kong_paid_on_draw: boolean
-  match_mode: 'tournament' | 'casual'
+  match_mode: 'tournament' | 'gambling'
   tournament_settlement: 'orama' | 'zero_sum'
   games_per_match: number
-  casual_rounds: number
-  base_stake: number
+  rate: number
   claim_timeout_s: number
+}
+
+export interface Wallet {
+  player: number
+  bots: { name: string; coins: number }[]
+  start_coins: number
+  bankrupt: boolean
 }

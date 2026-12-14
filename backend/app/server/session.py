@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import random
 import time
 import uuid
 from typing import Any
@@ -17,19 +18,43 @@ from ..engine.game import IllegalAction
 from ..engine.rules import HouseRules
 from ..engine.scoring import reference_table
 from ..engine.settlement import Match
+from .wallets import WalletStore, replace_bankrupt_bots
 
 log = logging.getLogger(__name__)
 
 HUMAN = 0
 BOT_NAMES = ["Sari", "Budi", "Wayan"]
 
+# Pacing (seconds, before the speed factor). Harder bots think and react faster.
+SPEED_FACTOR = {"slow": 1.6, "normal": 1.0, "fast": 0.5}
+THINK_S = {"easy": (1.3, 2.0), "normal": (0.9, 1.5), "hard": (0.6, 1.1)}  # before a bot discards
+REACT_S = {"easy": (1.2, 1.8), "normal": (0.7, 1.2), "hard": (0.35, 0.7)}  # before a bot calls a claim
+DISCARD_PAUSE_S = 0.8  # after any discard, before the next player draws
+
+_wallets: WalletStore | None = None
+
+
+def get_wallets() -> WalletStore:
+    global _wallets
+    path = settings.data_dir / "wallets.sqlite3"
+    if _wallets is None or _wallets.path != path:
+        _wallets = WalletStore(path)
+    return _wallets
+
+
+class Bankrupt(Exception):
+    """The player has no coins left; they must reset the wallet first."""
+
 
 class GameSession:
     def __init__(self, rules: HouseRules, opponents: list[str], use_llm: bool,
-                 seed: int | None = None, player_name: str = "You"):
+                 seed: int | None = None, player_name: str = "You", bot_speed: str = "normal",
+                 device_id: str | None = None):
         self.id = uuid.uuid4().hex[:12]
         self.rules = rules
-        self.match = Match(rules, seed=seed)
+        self.match = Match(rules, seed=seed, auto_draw=False)
+        self.speed = SPEED_FACTOR.get(bot_speed, 1.0) * settings.bot_delay_s
+        self.rng = random.Random(seed)
         self.opponents = opponents
         self.bots: dict[int, Any] = {}
         for i, lv in enumerate(opponents):
@@ -39,6 +64,16 @@ class GameSession:
             else:
                 self.bots[seat] = HeuristicBot(lv, seed=None if seed is None else seed + seat)
         self.names = [player_name] + BOT_NAMES
+        self.device_id = device_id
+        self.wallet: dict | None = None
+        if rules.match_mode == "gambling":
+            if not device_id:
+                raise ValueError("gambling needs a device id")
+            self.wallet = get_wallets().get(device_id)
+            if self.wallet["player"] <= 0:
+                raise Bankrupt()
+            self.names = [player_name] + [b["name"] for b in self.wallet["bots"]]
+            self.match.scores = [self.wallet["player"]] + [b["coins"] for b in self.wallet["bots"]]
         self.sockets: set[WebSocket] = set()
         self.inbox: asyncio.Queue[dict] = asyncio.Queue()
         self.events_sent = 0
@@ -90,6 +125,8 @@ class GameSession:
                 "dealer_streak": self.match.dealer_streak,
                 "over": self.match.over,
                 "names": self.names,
+                "rate": self.rules.rate if self.rules.match_mode == "gambling" else None,
+                "bankrupt": bool(self.wallet is not None and self.match.scores[HUMAN] <= 0),
                 "levels": ["human"] + [
                     ("hard+llm" if isinstance(self.bots[s], LLMBot) else self.opponents[s - 1])
                     for s in (1, 2, 3)
@@ -106,6 +143,10 @@ class GameSession:
         await self.inbox.put(msg)
 
     # ------------------------------------------------------------------ main loop
+    def _delay(self, table: dict[str, tuple[float, float]], seat: int) -> float:
+        lo, hi = table.get(self.opponents[seat - 1], (0.8, 1.2))
+        return self.rng.uniform(lo, hi) * self.speed
+
     async def _run(self) -> None:
         try:
             while True:
@@ -114,6 +155,8 @@ class GameSession:
                 if g.phase == "ended":
                     if self.hand_record is None:
                         self.hand_record = self.match.finish_game()
+                        if self.wallet is not None:
+                            self._settle_wallet(self.hand_record)
                         await self.broadcast()
                     msg = await self.inbox.get()
                     if msg.get("type") == "next" and not self.match.over:
@@ -124,24 +167,22 @@ class GameSession:
                     elif msg.get("type") == "sync":
                         await self._send_full()
                     continue
-                awaiting = g.awaiting()
-                bot_seats = [s for s in awaiting if s != HUMAN and g.legal_actions(s)]
-                human_turn = HUMAN in awaiting and bool(g.legal_actions(HUMAN))
-                if g.phase == "play" and bot_seats:
-                    await asyncio.sleep(settings.bot_delay_s)
-                    await self._bot_act(bot_seats[0])
+                if g.phase == "draw":
+                    # let everyone see the discard before the next player draws
+                    await self.broadcast()
+                    await asyncio.sleep(DISCARD_PAUSE_S * self.speed)
+                    g.continue_draw()
+                    await self.broadcast()
+                    continue
+                if g.phase == "play":
+                    if g.current == HUMAN:
+                        await self._human_act(timeout=None)
+                    else:
+                        await self._bot_turn(g.current)
                     await self.broadcast()
                     continue
                 if g.phase in ("claim", "rob"):
-                    for s in bot_seats:
-                        await self._bot_act(s)
-                    if g.phase in ("claim", "rob") and HUMAN in g.awaiting():
-                        await self._human_act(timeout=self.rules.claim_timeout_s)
-                    await asyncio.sleep(0.25)
-                    await self.broadcast()
-                    continue
-                if human_turn:
-                    await self._human_act(timeout=None)
+                    await self._claim_window()
                     await self.broadcast()
                     continue
                 await asyncio.sleep(0.05)
@@ -150,26 +191,74 @@ class GameSession:
         except Exception:
             log.exception("session %s crashed", self.id)
 
+    def _settle_wallet(self, record: dict) -> None:
+        """Gambling: store the new balances; swap bankrupt bots; a bankrupt player ends the match."""
+        w = self.wallet
+        assert w is not None and self.device_id
+        sc = self.match.scores
+        w["player"] = sc[HUMAN]
+        for i in range(3):
+            w["bots"][i]["coins"] = sc[i + 1]
+        record["replaced"] = replace_bankrupt_bots(w, self.rng)
+        for r in record["replaced"]:
+            sc[r["seat"]] = w["bots"][r["seat"] - 1]["coins"]
+            self.names[r["seat"]] = r["new"]
+        if sc[HUMAN] <= 0:
+            self.match.over = True
+            record["match_over"] = True
+            record["player_bankrupt"] = True
+        get_wallets().save(self.device_id, w)
+
     async def _send_full(self) -> None:
         msg = self.snapshot(full=True)
         for ws in list(self.sockets):
             await self._send(ws, msg)
 
-    async def _bot_act(self, seat: int) -> None:
+    async def _decide(self, seat: int) -> dict:
         g = self.match.game
         assert g is not None
-        bot = self.bots[seat]
-        actions = g.legal_actions(seat)
-        action = await bot.decide(g, seat, actions)
+        return await self.bots[seat].decide(g, seat, g.legal_actions(seat))
+
+    def _submit_bot(self, seat: int, action: dict) -> None:
+        g = self.match.game
+        assert g is not None
         try:
             g.submit(seat, action)
         except IllegalAction:
             log.warning("bot %s illegal %s; using fallback", seat, action)
-            fb = HeuristicBot("normal").decide_sync(g, seat, actions)
-            g.submit(seat, fb)
-        reason = getattr(bot, "last_reason", None)
+            g.submit(seat, HeuristicBot("normal").decide_sync(g, seat, g.legal_actions(seat)))
+        reason = getattr(self.bots[seat], "last_reason", None)
         if reason:
             self.bot_notes.append({"seat": seat, "text": reason})
+
+    async def _bot_turn(self, seat: int) -> None:
+        start = time.monotonic()
+        action = await self._decide(seat)
+        wait = self._delay(THINK_S, seat) - (time.monotonic() - start)
+        if wait > 0:
+            await asyncio.sleep(wait)
+        self._submit_bot(seat, action)
+
+    async def _bot_claim(self, seat: int) -> None:
+        g = self.match.game
+        assert g is not None
+        start = time.monotonic()
+        action = await self._decide(seat)
+        if action.get("type") != "pass":
+            wait = self._delay(REACT_S, seat) - (time.monotonic() - start)
+            if wait > 0:
+                await asyncio.sleep(wait)
+        if g.phase in ("claim", "rob") and seat in g.awaiting():
+            self._submit_bot(seat, action)
+
+    async def _claim_window(self) -> None:
+        """Bots react (with a difficulty-based delay) while the human decides; priority decides."""
+        g = self.match.game
+        assert g is not None
+        tasks = [asyncio.create_task(self._bot_claim(s)) for s in g.awaiting() if s != HUMAN]
+        if HUMAN in g.awaiting():
+            tasks.append(asyncio.create_task(self._human_act(timeout=self.rules.claim_timeout_s)))
+        await asyncio.gather(*tasks)
 
     async def _human_act(self, timeout: float | None) -> None:
         g = self.match.game

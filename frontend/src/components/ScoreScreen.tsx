@@ -5,6 +5,7 @@ import { DICTS } from '../i18n'
 import { Tile } from './Tile'
 import { MeldView } from './Table'
 import { sortTiles, tileKind } from '../tiles'
+import { avatarUrl } from '../avatar'
 
 const AVATAR_COLORS = ['#3b82f6', '#e8743b', '#a855f7', '#14b8a6']
 const ORD = ['1st', '2nd', '3rd', '4th']
@@ -14,7 +15,11 @@ export function ScoreScreen() {
   const state = useStore((s) => s.state)
   const lang = useStore((s) => s.lang)
   const next = useStore((s) => s.next)
+  const rules = useStore((s) => s.rules)
   const setShowLobby = useStore((s) => s.setShowLobby)
+  const resetWallet = useStore((s) => s.resetWallet)
+  const startGame = useStore((s) => s.startGame)
+  const lastOptions = useStore((s) => s.lastOptions)
   const t = DICTS[lang]
   const [peek, setPeek] = useState(false)
   const rec = state?.hand_end
@@ -25,7 +30,7 @@ export function ScoreScreen() {
   const res = rec.result
   const matchOver = rec.match_over
   const tournament = state.match.mode === 'tournament'
-  const orama = tournament && (state.rules as { tournament_settlement?: string } | undefined)?.tournament_settlement !== 'zero_sum'
+  const orama = tournament && (rules as { tournament_settlement?: string } | null)?.tournament_settlement === 'orama'
 
   const ranking = [0, 1, 2, 3]
     .map((s) => ({ seat: s, delta: rec.deltas[s], total: rec.scores[s] }))
@@ -89,23 +94,21 @@ export function ScoreScreen() {
                     <div className="item-pts">{it.points}</div>
                   </motion.div>
                 ))}
-                {w.streak_bonus ? (
-                  <div className="score-item">
-                    <div className="item-name">
-                      <span className="en">Dealer streak</span>
-                      <span className="zh">連莊 · Lian Zhuang</span>
-                    </div>
-                    <div className="item-pts">{w.streak_bonus}</div>
-                  </div>
-                ) : null}
               </div>
               <div className="score-total">
                 <span className="total-badge">
                   {w.points} {t.points}
                 </span>
                 {w.score.capped && <small> (cap)</small>}
+                {!tournament && state.match.rate && (
+                  <span className="conversion">
+                    {w.zimo ? `Zi-Mo: 3 × ${w.points} × ${state.match.rate}` : `${t.winOnDiscard}: 3 × ${w.points} × ${state.match.rate}`}
+                    {' = '}
+                    {(3 * w.points * state.match.rate).toLocaleString()}
+                  </span>
+                )}
                 {tournament && (
-                  <span className="conversion">{w.zimo ? t.conversion.zimo : t.conversion.discard}{orama ? ' · ORAMA' : ''}</span>
+                  <span className="conversion">{w.zimo ? (orama ? t.conversion.zimo : t.conversion.zimoSplit) : (orama ? t.conversion.discard : t.conversion.discardPays)}{orama ? ' · ORAMA' : ''}</span>
                 )}
               </div>
             </div>
@@ -113,7 +116,14 @@ export function ScoreScreen() {
         })}
       </div>
       <div className="score-right">
-        {matchOver && <div className="match-over">{t.final}</div>}
+        {rec.player_bankrupt ? (
+          <div className="match-over broke">{t.bankrupt} {t.bankruptMsg}</div>
+        ) : (
+          matchOver && <div className="match-over">{t.final}</div>
+        )}
+        {(rec.replaced ?? []).map((r) => (
+          <div key={r.seat} className="replaced-note">{t.replacedBot(r.old, r.new)}</div>
+        ))}
         {ranking.map((r, i) => (
           <motion.div
             key={r.seat}
@@ -123,9 +133,11 @@ export function ScoreScreen() {
             transition={{ delay: 0.2 + i * 0.1 }}
           >
             <span className="rank-ord">{ORD[i]}</span>
-            <div className="rank-pic" style={{ background: AVATAR_COLORS[r.seat] }} />
+            <div className="rank-pic" style={{ background: AVATAR_COLORS[r.seat] }}>
+              <img className="face" src={avatarUrl(rec.replaced?.find((x) => x.seat === r.seat)?.old ?? names[r.seat])} alt={names[r.seat]} draggable={false} />
+            </div>
             <div className="rank-info">
-              <div className="rank-name">{names[r.seat]}</div>
+              <div className="rank-name">{rec.replaced?.find((x) => x.seat === r.seat)?.old ?? names[r.seat]}</div>
               <div className="rank-delta">
                 {r.delta > 0 ? '+' : ''}
                 {r.delta.toLocaleString()}
@@ -138,7 +150,17 @@ export function ScoreScreen() {
           <button className="btn ghost" onClick={() => setPeek(true)} title="Table">
             👁
           </button>
-          {matchOver ? (
+          {rec.player_bankrupt ? (
+            <button
+              className="btn primary big"
+              onClick={async () => {
+                if ((await resetWallet()) && lastOptions) await startGame(lastOptions)
+                else setShowLobby(true)
+              }}
+            >
+              {t.resetCoins(10000)}
+            </button>
+          ) : matchOver ? (
             <button className="btn primary big" onClick={() => setShowLobby(true)}>
               {t.newMatch}
             </button>

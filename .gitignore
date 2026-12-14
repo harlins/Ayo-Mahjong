@@ -12,3 +12,5 @@ node_modules/
 frontend/dist/
 *.log
 *.tsbuildinfo
+# gambling wallets
+backend/data/

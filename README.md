@@ -16,11 +16,21 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   Instant wins (8 flowers, 4 Jokers).
 - Rulebook Action Bar: the Win button shows points against the minimum, e.g. `Win (6/5)`, or is disabled as
   `Win (2/5)` when the hand is short of points.
+- Tile counting aid: on your turn, hovering a tile in your hand highlights the same tile in every discard pile
+  and exposed meld, and shows how many are in your hand, visible on the table, and still unseen.
 - Itemised scoring. The score screen shows each item in **English and Chinese** (plus the local name).
-- Settlement: official ORAMA tournament (×8 / ×6 / ×1, nobody loses points), zero-sum tournament, or casual
-  coins. A drawn hand pays nobody.
+- Settlement: official PB ORAMA 2026 conversion by default (self-drawn ×8 to the winner; discard win ×6 to the
+  winner and ×1 to the two non-discarders; nobody loses points), or an optional losers-pay tournament mode.
+  Tournament scores are points (🏆), not money. A drawn hand pays nobody.
+- **Gambling mode** (coins, endless): everyone starts with 10,000 coins. Self-drawn → each opponent pays
+  points × rate; discard win → the discarder pays 3 × points × rate. The rate is configurable; the default **50**
+  is calibrated on simulated hands (mean win 7.5 points: a typical discard loss is ~1,000 coins, a 1-in-100 hand
+  ~3,500, and a 10,000 bankroll lasts ~400 hands on median). Nobody pays more than they hold. A bankrupt bot is
+  replaced by a new bot with 10,000 coins; a bankrupt player gets a *Reset to 10,000* button.
+  Balances are kept **per device**: the browser stores a random UUID and the server keeps the wallet in SQLite
+  (`backend/data/wallets.sqlite3`, gitignored), so several people can play at once, each with their own coins.
 - House rules from rulebook §7: minimum points (0/3/5), Joker discard rule (locked / burn / dead hand), point
-  cap, payout mode, multiple winners, missed-win lock, kong pay on a draw, claim timer.
+  cap, multiple winners, missed-win lock, kong pay on a draw, claim timer.
 - AI difficulty per opponent:
   - **Easy:** shape-only play with noise; misses calls.
   - **Normal:** tile efficiency with Jokers, value-aware toward the minimum points.
@@ -29,6 +39,8 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - UI: white banner, green table, no wall drawn (saves space). Each player's discards sit in front of them and
   flowers are stacked near their seat. Animated Chi/Pong/Kong/Win call-outs. A right panel shows the Joker
   card and the pattern-points reference. ID/EN language toggle.
+- Player faces from DiceBear (`jonna-kids`), hashed from each player's name. The browser loads them from
+  api.dicebear.com, so they need internet access; the name is sent as the seed.
 
 ## Requirements
 Python 3.12+, Node 20+.
@@ -55,8 +67,10 @@ npm install
 | `LLM_MODEL` | `vllm/Qwen4-35B-A3B` | Model id as listed by `GET /v1/models` |
 | `LLM_TIMEOUT_S` | `8` | Per-move timeout; the heuristic move is used after it |
 | `LLM_DISABLE_THINKING` | `true` | Sends `chat_template_kwargs.enable_thinking=false` for fast answers |
-| `BOT_DELAY_S` | `0.7` | Pause before each bot move so you can follow the play |
+| `BOT_DELAY_S` | `1.0` | Multiplier for all bot pacing (thinking, claim reaction, pause after a discard); the lobby also has Slow / Normal / Fast |
 | `CORS_ORIGINS` | `http://localhost:5173` | Allowed browser origins |
+| `DATA_DIR` | `backend/data` | Where the gambling wallets are kept (SQLite, one row per device) |
+| `BASE_PATH` | `/mahjong` | URL prefix for the page, `/api` and `/ws` (`""` = site root). The frontend build reads the same `BASE_PATH` env var (default `/mahjong`), so set both if you change it. |
 
 `backend/.env` is gitignored. Never commit API keys.
 
@@ -64,10 +78,34 @@ npm install
 Development (two terminals):
 ```bash
 cd backend && .venv/bin/uvicorn app.main:app --reload --port 8765
-cd frontend && npm run dev            # http://localhost:5173 (proxies /api and /ws to :8765; BACKEND_PORT overrides)
+cd frontend && npm run dev            # http://localhost:5173/mahjong/ (proxies /mahjong/api and /mahjong/ws to :8765; BACKEND_PORT overrides)
 ```
 Production-style (one process): `cd frontend && npm run build`, then
-`cd backend && .venv/bin/uvicorn app.main:app --port 8765`. FastAPI serves `frontend/dist` at http://localhost:8765.
+`cd backend && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8765`. FastAPI serves the game at
+http://localhost:8765/mahjong/, and at `http://<server-ip>:8765/mahjong/` from other machines on the network
+(`/` redirects there).
+
+`--host 0.0.0.0` is what makes the game reachable by IP address; the default (`127.0.0.1`) only accepts
+connections from the server itself. If it is still unreachable, open the port in the firewall
+(e.g. `sudo ufw allow 8765/tcp`). For the Vite dev server on the network use `npm run dev -- --host`.
+
+### Behind a reverse proxy (nginx)
+Forward the same path to this server, and pass the WebSocket upgrade headers, e.g. to publish
+`https://demo.example.com/mahjong`:
+```nginx
+location /mahjong/ {
+    proxy_pass http://10.10.2.53:8765;          # no trailing slash: keeps the /mahjong prefix
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;     # WebSocket (/mahjong/ws/...)
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 3600s;                   # keep idle game sockets open
+}
+location = /mahjong { return 301 /mahjong/; }
+```
+The browser connects with `wss://` automatically when the page is served over HTTPS.
 
 ## Tests and tools
 ```bash
@@ -84,7 +122,9 @@ backend/app/
   engine/    tiles, wall, joker, hand (wildcard decomposition), scoring, rules, game (state machine), settlement (+ Match)
   ai/        heuristic.py (easy/normal/hard), llm.py (Qwen adapter with fallback)
   server/    session.py: one match = human seat 0 + 3 bots, driven over a WebSocket
-  main.py    REST: GET /api/health, GET /api/config, POST /api/games · WS: /ws/games/{id}
+  main.py    under BASE_PATH (/mahjong): REST GET /api/health, GET /api/config, POST /api/games,
+             GET /api/wallet/{device}, POST /api/wallet/{device}/reset · WS /ws/games/{id}
+  server/wallets.py  gambling wallets per device (SQLite), bankrupt-bot replacement
   sim.py     headless simulator
 frontend/src/
   components/ Table (felt, compass, ponds, flowers, avatars, your hand), ActionBar, ScoreScreen, SidePanel, Lobby, Tile (SVG)

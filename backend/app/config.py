@@ -19,9 +19,14 @@ class Settings(BaseSettings):
     llm_timeout_s: float = 8.0
     llm_disable_thinking: bool = True
 
-    bot_delay_s: float = 0.7  # pause before a bot acts, so humans can follow
+    bot_delay_s: float = 1.0  # multiplier for all bot pacing (0 = instant, used by tests)
     frontend_dist: Path = BACKEND_DIR.parent / "frontend" / "dist"
     cors_origins: str = "http://localhost:5173"
+    data_dir: Path = BACKEND_DIR / "data"  # gambling wallets (SQLite), one row per device
+    base_path: str = "/mahjong"  # URL prefix for the app, API and WebSocket ("" = site root)
+
+    def model_post_init(self, _ctx: object) -> None:
+        self.base_path = ("/" + self.base_path.strip("/")) if self.base_path.strip("/") else ""
 
 
 settings = Settings()

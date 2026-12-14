@@ -29,14 +29,14 @@ export function SidePanel() {
           <h3>{t.joker}</h3>
           <div className="joker-row">
             <div className="joker-col">
-              <Tile id={view.indicator} width={40} />
+              <Tile id={view.indicator} width={56} />
               <span>{t.indicator}</span>
             </div>
             <span className="arrow">→</span>
             <div className="joker-col">
               <div className="joker-tiles">
                 {view.joker_kinds.map((k) => (
-                  <Tile key={k} kind={k} width={view.joker_kinds.length > 1 ? 30 : 40} joker />
+                  <Tile key={k} kind={k} width={view.joker_kinds.length > 1 ? 40 : 60} joker />
                 ))}
               </div>
               <span>{view.joker_kinds.length > 1 ? `4 × ${t.joker}` : kindName(view.joker_kinds[0])}</span>

@@ -6,11 +6,28 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Gambling mode: 10,000 starting coins, Zi-Mo points × rate from each opponent, discard win 3 × points × rate
+  from the discarder; rate configurable (default 50, calibrated by simulation). Bankrupt bots are replaced, a
+  bankrupt player can reset. Wallets are stored per device UUID in SQLite (`DATA_DIR`), with
+  `GET /api/wallet/{device}` and `POST /api/wallet/{device}/reset`.
+
+### Removed
+- The casual-coins mode and its options (`base_stake`, `discard_payout_mode`, `zimo_double`,
+  `dealer_streak_bonus`, `casual_rounds`); `match_mode: "casual"` is read as `"gambling"`.
+
+### Changed
+- The game, API and WebSocket are served under `/mahjong` (`BASE_PATH`), e.g. `http://<host>:8765/mahjong/`,
+  so the app can sit behind a reverse proxy on the same path. `/` redirects there.
+- Bot pacing: difficulty-based thinking and claim-reaction times, a pause after each discard, and a
+  Slow / Normal / Fast setting; `BOT_DELAY_S` is now a multiplier (default 1.0).
+
+### Added
 - Joker Mahjong Indonesia game following the Mahjong Indonesia / PB ORAMA rulebook: 144 tiles, Joker
   indicator and sequence, flower exchange, tail draws, Chi/Pong/Kong/Win with claim priority, robbing the
   kong, instant wins, Joker discard rules and Dead Hand.
-- Itemised scoring with English + Chinese + local names, minimum points, point cap, and ORAMA / zero-sum
-  tournament and casual coin settlements.
+- Itemised scoring with English + Chinese + local names, minimum points, point cap, and settlements:
+  the official PB ORAMA 2026 non-negative conversion (default), an optional
+  losers-pay tournament mode.
 - Python FastAPI backend with WebSocket play, a headless simulator, and three AI levels (Easy, Normal, Hard).
   Hard can use a Qwen model through an OpenAI-compatible endpoint (`LLM_*` settings).
 - React + TypeScript frontend: original SVG tiles with Arabic indices, Mahjongo-style table without wall,
