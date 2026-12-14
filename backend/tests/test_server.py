@@ -110,3 +110,45 @@ def test_bankrupt_bots_are_replaced(tmp_path):
     after = client.get(f"{b}/api/wallet/{dev}").json()
     for r in rec["replaced"]:
         assert after["bots"][r["seat"] - 1] == {"name": r["new"], "coins": 10000}
+
+
+def test_game_resumes_after_refresh_and_restart(tmp_path):
+    from app.server.session import store
+    settings.bot_delay_s = 0.0
+    settings.data_dir = tmp_path
+    client = TestClient(app)
+    b = settings.base_path
+    dev = "test-device-0003"
+    assert client.get(f"{b}/api/devices/{dev}/game").status_code == 404
+    gid = client.post(f"{b}/api/games", json={"rules": {"match_mode": "gambling"}, "seed": 5,
+                                              "device_id": dev}).json()["id"]
+    with client.websocket_connect(f"{b}/ws/games/{gid}") as ws:
+        for _ in range(500):  # play until it is our turn to discard, then discard once
+            msg = ws.receive_json()
+            v = msg.get("view") if msg["type"] == "state" else None
+            if v and v["phase"] == "play" and any(a["type"] == "discard" for a in v["actions"]):
+                a = next(x for x in v["actions"] if x["type"] == "discard" and x.get("enabled", True))
+                ws.send_json({"type": "action", "action": {"type": "discard", "tile": a["tile"]}})
+                break
+        before = None
+        for _ in range(50):
+            msg = ws.receive_json()
+            if msg["type"] == "state":
+                before = msg
+                if a["tile"] not in (msg["view"]["players"][0]["hand"] or []):
+                    break
+    # "restart": forget every in-memory session
+    for s in list(store.sessions.values()):
+        if s.task:
+            s.task.cancel()
+    store.sessions.clear()
+    active = client.get(f"{b}/api/devices/{dev}/game").json()
+    assert active["id"] == gid and active["mode"] == "gambling"
+    with client.websocket_connect(f"{b}/ws/games/{gid}") as ws:
+        first = ws.receive_json()
+        assert first["full"]
+        assert a["tile"] in [d["tile"] for d in first["view"]["players"][0]["discards"]]
+        assert first["view"]["players"][0]["discards"][0]["tile"] == before["view"]["players"][0]["discards"][0]["tile"]
+    # a new game replaces the old one for this device
+    gid2 = client.post(f"{b}/api/games", json={"rules": {}, "device_id": dev}).json()["id"]
+    assert client.get(f"{b}/api/devices/{dev}/game").json()["id"] == gid2

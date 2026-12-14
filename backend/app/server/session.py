@@ -18,6 +18,7 @@ from ..engine.game import IllegalAction
 from ..engine.rules import HouseRules
 from ..engine.scoring import reference_table
 from ..engine.settlement import Match
+from .persist import SessionDB
 from .wallets import WalletStore, replace_bankrupt_bots
 
 log = logging.getLogger(__name__)
@@ -42,6 +43,17 @@ def get_wallets() -> WalletStore:
     return _wallets
 
 
+_sessions_db: SessionDB | None = None
+
+
+def get_sessions_db() -> SessionDB:
+    global _sessions_db
+    path = settings.data_dir / "sessions.sqlite3"
+    if _sessions_db is None or _sessions_db.path != path:
+        _sessions_db = SessionDB(path)
+    return _sessions_db
+
+
 class Bankrupt(Exception):
     """The player has no coins left; they must reset the wallet first."""
 
@@ -53,19 +65,15 @@ class GameSession:
         self.id = uuid.uuid4().hex[:12]
         self.rules = rules
         self.match = Match(rules, seed=seed, auto_draw=False)
-        self.speed = SPEED_FACTOR.get(bot_speed, 1.0) * settings.bot_delay_s
-        self.rng = random.Random(seed)
         self.opponents = opponents
-        self.bots: dict[int, Any] = {}
-        for i, lv in enumerate(opponents):
-            seat = i + 1
-            if lv == "hard" and use_llm and settings.llm_enabled:
-                self.bots[seat] = LLMBot(seed=None if seed is None else seed + seat)
-            else:
-                self.bots[seat] = HeuristicBot(lv, seed=None if seed is None else seed + seat)
+        self.use_llm = use_llm
+        self.bot_speed = bot_speed
+        self.seed = seed
         self.names = [player_name] + BOT_NAMES
         self.device_id = device_id
         self.wallet: dict | None = None
+        self.hand_record: dict | None = None
+        self._setup_runtime()
         if rules.match_mode == "gambling":
             if not device_id:
                 raise ValueError("gambling needs a device id")
@@ -74,14 +82,44 @@ class GameSession:
                 raise Bankrupt()
             self.names = [player_name] + [b["name"] for b in self.wallet["bots"]]
             self.match.scores = [self.wallet["player"]] + [b["coins"] for b in self.wallet["bots"]]
+        self.match.start_game()
+        self.save()
+
+    def _setup_runtime(self) -> None:
+        """Everything that is not saved: bots, sockets, queues, pacing."""
+        seed = self.seed
+        self.speed = SPEED_FACTOR.get(self.bot_speed, 1.0) * settings.bot_delay_s
+        self.rng = random.Random(seed)
+        self.bots: dict[int, Any] = {}
+        for i, lv in enumerate(self.opponents):
+            seat = i + 1
+            if lv == "hard" and self.use_llm and settings.llm_enabled:
+                self.bots[seat] = LLMBot(seed=None if seed is None else seed + seat)
+            else:
+                self.bots[seat] = HeuristicBot(lv, seed=None if seed is None else seed + seat)
         self.sockets: set[WebSocket] = set()
         self.inbox: asyncio.Queue[dict] = asyncio.Queue()
         self.events_sent = 0
         self.deadline: float | None = None
-        self.hand_record: dict | None = None
         self.bot_notes: list[dict] = []
         self.task: asyncio.Task | None = None
-        self.match.start_game()
+
+    SAVED = ("id", "rules", "match", "opponents", "use_llm", "bot_speed", "seed", "names",
+             "device_id", "wallet", "hand_record")
+
+    def save(self) -> None:
+        try:
+            get_sessions_db().save(self.id, self.device_id, {k: getattr(self, k) for k in self.SAVED})
+        except Exception:
+            log.exception("could not save session %s", self.id)
+
+    @classmethod
+    def restore(cls, state: dict) -> GameSession:
+        s = cls.__new__(cls)
+        for k in cls.SAVED:
+            setattr(s, k, state[k])
+        s._setup_runtime()
+        return s
 
     # ------------------------------------------------------------------ connection
     async def attach(self, ws: WebSocket) -> None:
@@ -100,6 +138,7 @@ class GameSession:
             self.sockets.discard(ws)
 
     async def broadcast(self) -> None:
+        self.save()
         msg = self.snapshot()
         for ws in list(self.sockets):
             await self._send(ws, msg)
@@ -210,6 +249,7 @@ class GameSession:
         get_wallets().save(self.device_id, w)
 
     async def _send_full(self) -> None:
+        self.save()
         msg = self.snapshot(full=True)
         for ws in list(self.sockets):
             await self._send(ws, msg)
@@ -289,21 +329,51 @@ class GameSession:
 
 
 class SessionStore:
+    """Sessions in memory, backed by SessionDB so they survive a refresh or a server restart."""
+
     def __init__(self) -> None:
         self.sessions: dict[str, GameSession] = {}
 
     def create(self, **kw: Any) -> GameSession:
+        device = kw.get("device_id")
+        if device:  # one running game per device: a new game replaces the old one
+            old_id = get_sessions_db().latest_for(device)
+            if old_id:
+                self._drop(old_id)
         s = GameSession(**kw)
+        self._keep(s)
+        return s
+
+    def get(self, sid: str) -> GameSession | None:
+        s = self.sessions.get(sid)
+        if s is None:
+            state = get_sessions_db().load(sid)
+            if state is not None:
+                try:
+                    s = GameSession.restore(state)
+                except Exception:
+                    log.exception("could not restore session %s", sid)
+                    return None
+                self._keep(s)
+        return s
+
+    def active_for(self, device_id: str) -> GameSession | None:
+        sid = get_sessions_db().latest_for(device_id)
+        return self.get(sid) if sid else None
+
+    def _keep(self, s: GameSession) -> None:
         self.sessions[s.id] = s
-        if len(self.sessions) > 200:
+        if len(self.sessions) > 200:  # only unloads from memory; the game stays on disk
             oldest = next(iter(self.sessions))
             old = self.sessions.pop(oldest)
             if old.task:
                 old.task.cancel()
-        return s
 
-    def get(self, sid: str) -> GameSession | None:
-        return self.sessions.get(sid)
+    def _drop(self, sid: str) -> None:
+        old = self.sessions.pop(sid, None)
+        if old and old.task:
+            old.task.cancel()
+        get_sessions_db().delete(sid)
 
 
 store = SessionStore()

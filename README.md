@@ -16,6 +16,9 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   Instant wins (8 flowers, 4 Jokers).
 - Rulebook Action Bar: the Win button shows points against the minimum, e.g. `Win (6/5)`, or is disabled as
   `Win (2/5)` when the hand is short of points.
+- **Resume**: the server keeps each device's running game (tournament or gambling) on disk, so a refresh, a
+  closed tab or a server restart picks up the same game. *＋ New game* in the top banner starts another one
+  (the unfinished hand is not scored).
 - Tile counting aid: on your turn, hovering a tile in your hand highlights the same tile in every discard pile
   and exposed meld, and shows how many are in your hand, visible on the table, and still unseen.
 - Itemised scoring. The score screen shows each item in **English and Chinese** (plus the local name).
@@ -69,7 +72,7 @@ npm install
 | `LLM_DISABLE_THINKING` | `true` | Sends `chat_template_kwargs.enable_thinking=false` for fast answers |
 | `BOT_DELAY_S` | `1.0` | Multiplier for all bot pacing (thinking, claim reaction, pause after a discard); the lobby also has Slow / Normal / Fast |
 | `CORS_ORIGINS` | `http://localhost:5173` | Allowed browser origins |
-| `DATA_DIR` | `backend/data` | Where the gambling wallets are kept (SQLite, one row per device) |
+| `DATA_DIR` | `backend/data` | Gambling wallets and running games (SQLite: `wallets.sqlite3`, `sessions.sqlite3`; games are kept 14 days) |
 | `BASE_PATH` | `/mahjong` | URL prefix for the page, `/api` and `/ws` (`""` = site root). The frontend build reads the same `BASE_PATH` env var (default `/mahjong`), so set both if you change it. |
 
 `backend/.env` is gitignored. Never commit API keys.
@@ -123,7 +126,9 @@ backend/app/
   ai/        heuristic.py (easy/normal/hard), llm.py (Qwen adapter with fallback)
   server/    session.py: one match = human seat 0 + 3 bots, driven over a WebSocket
   main.py    under BASE_PATH (/mahjong): REST GET /api/health, GET /api/config, POST /api/games,
-             GET /api/wallet/{device}, POST /api/wallet/{device}/reset · WS /ws/games/{id}
+             GET /api/devices/{device}/game (resume), GET /api/wallet/{device},
+             POST /api/wallet/{device}/reset · WS /ws/games/{id}
+  server/persist.py  running games saved to SQLite after every move
   server/wallets.py  gambling wallets per device (SQLite), bankrupt-bot replacement
   sim.py     headless simulator
 frontend/src/

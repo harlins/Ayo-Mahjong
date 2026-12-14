@@ -64,6 +64,8 @@ def new_game(req: NewGame) -> dict:
     rules = HouseRules.from_dict(req.rules)
     if rules.match_mode == "gambling" and not valid_device(req.device_id):
         raise HTTPException(400, "gambling needs a device_id")
+    if req.device_id is not None and not valid_device(req.device_id):
+        req.device_id = None
     try:
         s = store.create(rules=rules, opponents=list(req.opponents), use_llm=req.use_llm,
                          seed=req.seed, player_name=req.player_name[:20] or "You",
@@ -77,6 +79,15 @@ def _device(device_id: str) -> str:
     if not valid_device(device_id):
         raise HTTPException(400, "bad device id")
     return device_id
+
+
+@app.get(BASE + "/api/devices/{device_id}/game")
+def active_game(device_id: str) -> dict:
+    """The game this device was playing, to resume after a refresh."""
+    s = store.active_for(_device(device_id))
+    if s is None:
+        raise HTTPException(404, "no game")
+    return {"id": s.id, "mode": s.rules.match_mode, "over": s.match.over}
 
 
 @app.get(BASE + "/api/wallet/{device_id}")

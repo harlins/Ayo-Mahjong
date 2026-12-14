@@ -272,3 +272,4 @@ button { font: inherit; cursor: pointer; }
 
 /* same tile as the one hovered in your hand: the face turns yellow (see Tile.tsx) */
 .pond-tile:has(.tile.match) { z-index: 60 !important; }
+.lobby-warn { margin: -6px 0 12px; padding: 8px 12px; border-radius: 8px; background: #fff4d6; color: #7a5200; font-size: 14px; }
