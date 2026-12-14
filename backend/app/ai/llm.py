@@ -79,7 +79,8 @@ class LLMBot:
             if t == "pass":
                 opts.append(({"type": "pass"}, "Skip"))
             elif t in ("pong", "kong"):
-                gain = self.fallback.claim_gain(game, seat, {"tiles": a["tiles"][:2]})
+                gain = (1 if not a["tiles"]
+                        else self.fallback.claim_gain(game, seat, {"tiles": a["tiles"][:2]}))
                 opts.append(({"type": t}, f"{t.capitalize()} the discard (improves needed by {gain})"))
             elif t == "chi":
                 gain = self.fallback.claim_gain(game, seat, a)

@@ -294,7 +294,10 @@ class HeuristicBot:
             if a["type"] not in ("pong", "kong", "chi"):
                 continue
             if a["type"] == "kong":
-                gain = self.claim_gain(game, seat, {"tiles": a["tiles"][:2]}) if self.level != "easy" else 1
+                if not a["tiles"]:  # Pong upgraded with the discard: hand unchanged, extra draw, +3
+                    gain = 1
+                else:
+                    gain = self.claim_gain(game, seat, {"tiles": a["tiles"][:2]}) if self.level != "easy" else 1
                 score = 2.0 + gain
             else:
                 gain = self.claim_gain(game, seat, a)

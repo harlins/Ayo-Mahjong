@@ -10,6 +10,7 @@ const DEFAULT_RULES: Rules = {
   allow_multiple_winners: false,
   missed_win_lock: false,
   kong_paid_on_draw: false,
+  added_kong_from_discard: false,
   match_mode: 'tournament',
   tournament_settlement: 'orama',
   games_per_match: 8,
@@ -170,6 +171,10 @@ export function Lobby() {
             <label className="check">
               <input type="checkbox" checked={rules.kong_paid_on_draw} onChange={(e) => set('kong_paid_on_draw', e.target.checked)} />
               {t.kongOnDraw}
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={rules.added_kong_from_discard} onChange={(e) => set('added_kong_from_discard', e.target.checked)} />
+              {t.kongFromDiscard}
             </label>
           </fieldset>
         </div>
