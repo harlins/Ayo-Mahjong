@@ -94,16 +94,16 @@ function SeatFrame({ p, view, S }: { p: PlayerView; view: GameView; S: number })
   const lastDiscard = useStore((s) => s.lastDiscard)
   const r = rel(p.seat)
   const jokers = new Set(view.joker_kinds)
-  const C = S * 0.27
-  const pw = S * 0.045
+  const C = S * 0.24
+  const pw = S * 0.058
   const rows = Math.ceil(p.discards.length / 6)
-  const stride = rows > 4 ? (pw * 1.2 * 4) / rows : pw * 1.2
-  const oppW = S * 0.033
-  const flowerW = S * 0.036
+  const stride = rows > 4 ? (pw * 1.22 * 4) / rows : pw * 1.22
+  const oppW = S * 0.046
+  const flowerW = S * 0.046
   return (
     <div className="seat-frame" style={{ transform: `rotate(${-90 * r}deg)` }}>
       {/* discard pond in front of the player */}
-      <div className="pond" style={{ left: -3 * pw, top: C / 2 + 6, width: 6 * pw }}>
+      <div className="pond" style={{ left: -C / 2, top: C / 2 + 6, width: 6 * pw }}>
         {p.discards.map((d, i) => (
           <div
             key={i}
@@ -118,16 +118,16 @@ function SeatFrame({ p, view, S }: { p: PlayerView; view: GameView; S: number })
         ))}
       </div>
       {/* revealed flowers, stacked near the player's corner */}
-      <div className="flowers" style={{ left: -S * 0.4, top: S * 0.27 }}>
+      <div className="flowers" style={{ left: -S * 0.5, top: S * 0.37 }}>
         {p.flowers.map((f, i) => (
-          <div key={f} style={{ position: 'absolute', left: Math.floor(i / 4) * (flowerW + 3), top: (i % 4) * flowerW * 0.95 }}>
+          <div key={f} style={{ position: 'absolute', left: (i % 4) * flowerW, top: -Math.floor(i / 4) * flowerW * 1.45 }}>
             <Tile id={f} width={flowerW} />
           </div>
         ))}
       </div>
       {/* opponents: concealed hand (backs) and melds along their edge */}
       {r !== 0 && (
-        <div className="opp-row" style={{ top: S * 0.455 }}>
+        <div className="opp-row" style={{ top: S * 0.5 - oppW * 1.5, left: -S * 0.3 }}>
           <div className="opp-hand">
             {Array.from({ length: p.hand ? p.hand.length : p.hand_count }).map((_, i) => (
               <Tile key={i} id={p.hand ? p.hand[i] : -1} back={!p.hand} width={oppW} />
