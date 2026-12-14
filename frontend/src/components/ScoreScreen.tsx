@@ -81,6 +81,18 @@ export function ScoreScreen() {
                     <Tile id={winTile} width={40} highlight joker={jokers.has(tileKind(winTile))} />
                   </div>
                 )}
+                {view.players[w.seat].flowers.length > 0 && (
+                  <div className="win-flowers" title={t.seatFlowerHint(view.players[w.seat].wind + 1)}>
+                    <span className="win-flowers-label">
+                      {t.flower} · {t.seatNo(view.players[w.seat].wind + 1)}
+                    </span>
+                    <div className="meld">
+                      {view.players[w.seat].flowers.map((f) => (
+                        <Tile key={f} id={f} width={32} />
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
               <div className="score-items">
                 {w.score.items.map((it, i) => (
