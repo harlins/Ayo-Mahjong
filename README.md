@@ -18,10 +18,17 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   `Win (2/5)` when the hand is short of points.
 - Itemised scoring. The score screen shows each item in **English and Chinese** (plus the local name).
 - Settlement: official PB ORAMA 2026 conversion by default (self-drawn ×8 to the winner; discard win ×6 to the
-  winner and ×1 to the two non-discarders; nobody loses points), an optional losers-pay tournament mode, or
-  casual coins. A drawn hand pays nobody.
+  winner and ×1 to the two non-discarders; nobody loses points), or an optional losers-pay tournament mode.
+  Tournament scores are points (🏆), not money. A drawn hand pays nobody.
+- **Gambling mode** (coins, endless): everyone starts with 10,000 coins. Self-drawn → each opponent pays
+  points × rate; discard win → the discarder pays 3 × points × rate. The rate is configurable; the default **50**
+  is calibrated on simulated hands (mean win 7.5 points: a typical discard loss is ~1,000 coins, a 1-in-100 hand
+  ~3,500, and a 10,000 bankroll lasts ~400 hands on median). Nobody pays more than they hold. A bankrupt bot is
+  replaced by a new bot with 10,000 coins; a bankrupt player gets a *Reset to 10,000* button.
+  Balances are kept **per device**: the browser stores a random UUID and the server keeps the wallet in SQLite
+  (`backend/data/wallets.sqlite3`, gitignored), so several people can play at once, each with their own coins.
 - House rules from rulebook §7: minimum points (0/3/5), Joker discard rule (locked / burn / dead hand), point
-  cap, payout mode, multiple winners, missed-win lock, kong pay on a draw, claim timer.
+  cap, multiple winners, missed-win lock, kong pay on a draw, claim timer.
 - AI difficulty per opponent:
   - **Easy:** shape-only play with noise; misses calls.
   - **Normal:** tile efficiency with Jokers, value-aware toward the minimum points.
@@ -60,6 +67,7 @@ npm install
 | `LLM_DISABLE_THINKING` | `true` | Sends `chat_template_kwargs.enable_thinking=false` for fast answers |
 | `BOT_DELAY_S` | `1.0` | Multiplier for all bot pacing (thinking, claim reaction, pause after a discard); the lobby also has Slow / Normal / Fast |
 | `CORS_ORIGINS` | `http://localhost:5173` | Allowed browser origins |
+| `DATA_DIR` | `backend/data` | Where the gambling wallets are kept (SQLite, one row per device) |
 | `BASE_PATH` | `/mahjong` | URL prefix for the page, `/api` and `/ws` (`""` = site root). The frontend build reads the same `BASE_PATH` env var (default `/mahjong`), so set both if you change it. |
 
 `backend/.env` is gitignored. Never commit API keys.
@@ -112,7 +120,9 @@ backend/app/
   engine/    tiles, wall, joker, hand (wildcard decomposition), scoring, rules, game (state machine), settlement (+ Match)
   ai/        heuristic.py (easy/normal/hard), llm.py (Qwen adapter with fallback)
   server/    session.py: one match = human seat 0 + 3 bots, driven over a WebSocket
-  main.py    under BASE_PATH (/mahjong): REST GET /api/health, GET /api/config, POST /api/games · WS /ws/games/{id}
+  main.py    under BASE_PATH (/mahjong): REST GET /api/health, GET /api/config, POST /api/games,
+             GET /api/wallet/{device}, POST /api/wallet/{device}/reset · WS /ws/games/{id}
+  server/wallets.py  gambling wallets per device (SQLite), bankrupt-bot replacement
   sim.py     headless simulator
 frontend/src/
   components/ Table (felt, compass, ponds, flowers, avatars, your hand), ActionBar, ScoreScreen, SidePanel, Lobby, Tile (SVG)

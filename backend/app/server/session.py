@@ -18,6 +18,7 @@ from ..engine.game import IllegalAction
 from ..engine.rules import HouseRules
 from ..engine.scoring import reference_table
 from ..engine.settlement import Match
+from .wallets import WalletStore, replace_bankrupt_bots
 
 log = logging.getLogger(__name__)
 
@@ -30,10 +31,25 @@ THINK_S = {"easy": (1.3, 2.0), "normal": (0.9, 1.5), "hard": (0.6, 1.1)}  # befo
 REACT_S = {"easy": (1.2, 1.8), "normal": (0.7, 1.2), "hard": (0.35, 0.7)}  # before a bot calls a claim
 DISCARD_PAUSE_S = 0.8  # after any discard, before the next player draws
 
+_wallets: WalletStore | None = None
+
+
+def get_wallets() -> WalletStore:
+    global _wallets
+    path = settings.data_dir / "wallets.sqlite3"
+    if _wallets is None or _wallets.path != path:
+        _wallets = WalletStore(path)
+    return _wallets
+
+
+class Bankrupt(Exception):
+    """The player has no coins left; they must reset the wallet first."""
+
 
 class GameSession:
     def __init__(self, rules: HouseRules, opponents: list[str], use_llm: bool,
-                 seed: int | None = None, player_name: str = "You", bot_speed: str = "normal"):
+                 seed: int | None = None, player_name: str = "You", bot_speed: str = "normal",
+                 device_id: str | None = None):
         self.id = uuid.uuid4().hex[:12]
         self.rules = rules
         self.match = Match(rules, seed=seed, auto_draw=False)
@@ -48,6 +64,16 @@ class GameSession:
             else:
                 self.bots[seat] = HeuristicBot(lv, seed=None if seed is None else seed + seat)
         self.names = [player_name] + BOT_NAMES
+        self.device_id = device_id
+        self.wallet: dict | None = None
+        if rules.match_mode == "gambling":
+            if not device_id:
+                raise ValueError("gambling needs a device id")
+            self.wallet = get_wallets().get(device_id)
+            if self.wallet["player"] <= 0:
+                raise Bankrupt()
+            self.names = [player_name] + [b["name"] for b in self.wallet["bots"]]
+            self.match.scores = [self.wallet["player"]] + [b["coins"] for b in self.wallet["bots"]]
         self.sockets: set[WebSocket] = set()
         self.inbox: asyncio.Queue[dict] = asyncio.Queue()
         self.events_sent = 0
@@ -99,6 +125,8 @@ class GameSession:
                 "dealer_streak": self.match.dealer_streak,
                 "over": self.match.over,
                 "names": self.names,
+                "rate": self.rules.rate if self.rules.match_mode == "gambling" else None,
+                "bankrupt": bool(self.wallet is not None and self.match.scores[HUMAN] <= 0),
                 "levels": ["human"] + [
                     ("hard+llm" if isinstance(self.bots[s], LLMBot) else self.opponents[s - 1])
                     for s in (1, 2, 3)
@@ -127,6 +155,8 @@ class GameSession:
                 if g.phase == "ended":
                     if self.hand_record is None:
                         self.hand_record = self.match.finish_game()
+                        if self.wallet is not None:
+                            self._settle_wallet(self.hand_record)
                         await self.broadcast()
                     msg = await self.inbox.get()
                     if msg.get("type") == "next" and not self.match.over:
@@ -160,6 +190,24 @@ class GameSession:
             raise
         except Exception:
             log.exception("session %s crashed", self.id)
+
+    def _settle_wallet(self, record: dict) -> None:
+        """Gambling: store the new balances; swap bankrupt bots; a bankrupt player ends the match."""
+        w = self.wallet
+        assert w is not None and self.device_id
+        sc = self.match.scores
+        w["player"] = sc[HUMAN]
+        for i in range(3):
+            w["bots"][i]["coins"] = sc[i + 1]
+        record["replaced"] = replace_bankrupt_bots(w, self.rng)
+        for r in record["replaced"]:
+            sc[r["seat"]] = w["bots"][r["seat"] - 1]["coins"]
+            self.names[r["seat"]] = r["new"]
+        if sc[HUMAN] <= 0:
+            self.match.over = True
+            record["match_over"] = True
+            record["player_bankrupt"] = True
+        get_wallets().save(self.device_id, w)
 
     async def _send_full(self) -> None:
         msg = self.snapshot(full=True)

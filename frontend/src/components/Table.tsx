@@ -190,7 +190,7 @@ function Avatar({ p, view, w, h, S, cy }: { p: PlayerView; view: GameView; w: nu
         {level !== 'human' && <small> · {t.difficulty[level.replace('+llm', '')] ?? level}{level.includes('llm') ? ' AI' : ''}</small>}
       </div>
       <div className="avatar-score">
-        <span className="coin" />
+        {match.mode === 'gambling' ? <span className="coin" /> : <span className="trophy" title={t.score}>🏆</span>}
         {match.scores[p.seat].toLocaleString()}
       </div>
       {p.dead_hand && <div className="dead-hand">Dead Hand</div>}

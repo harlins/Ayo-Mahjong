@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { DICTS, type Lang } from './i18n'
-import type { Action, GameEvent, RefRow, Rules, StateMsg } from './types'
+import type { Action, GameEvent, RefRow, Rules, StateMsg, Wallet } from './types'
+import { deviceId } from './device'
 import { kindName, tileKind } from './tiles'
 
 export interface Callout {
@@ -39,6 +40,9 @@ interface Store {
   showLobby: boolean
   setShowLobby: (v: boolean) => void
   lastOptions: NewGameOptions | null
+  wallet: Wallet | null
+  loadWallet: () => Promise<void>
+  resetWallet: () => Promise<boolean>
   startGame: (opts: NewGameOptions) => Promise<void>
   send: (msg: unknown) => void
   act: (a: Partial<Action>) => void
@@ -77,12 +81,27 @@ export const useStore = create<Store>((set, get) => ({
   showLobby: true,
   setShowLobby: (v) => set({ showLobby: v }),
   lastOptions: null,
+  wallet: null,
+  loadWallet: async () => {
+    const r = await fetch(`${BASE}api/wallet/${deviceId()}`)
+    if (r.ok) set({ wallet: await r.json() })
+  },
+  resetWallet: async () => {
+    const r = await fetch(`${BASE}api/wallet/${deviceId()}/reset`, { method: 'POST' })
+    if (r.ok) set({ wallet: await r.json() })
+    return r.ok
+  },
   startGame: async (opts) => {
     const r = await fetch(`${BASE}api/games`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(opts),
+      body: JSON.stringify({ ...opts, device_id: deviceId() }),
     })
+    if (r.status === 409) {
+      await get().loadWallet()
+      set({ showLobby: true, lastOptions: opts })
+      return
+    }
     if (!r.ok) {
       set({ error: `Could not start game (${r.status})` })
       return

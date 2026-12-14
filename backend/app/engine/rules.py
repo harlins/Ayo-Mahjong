@@ -6,8 +6,7 @@ from dataclasses import asdict, dataclass, field, fields
 from typing import Any, Literal
 
 KimDiscardRule = Literal["locked", "allow_burn", "allow_deadhand"]
-PayoutMode = Literal["single", "split"]
-MatchMode = Literal["tournament", "casual"]
+MatchMode = Literal["tournament", "gambling"]
 TournamentSettlement = Literal["orama", "zero_sum"]
 
 
@@ -30,18 +29,16 @@ class HouseRules:
     min_points: int = 5  # 0 (beginner), 3 (intermediate), 5 (tournament / ORAMA)
     kim_discard_rule: KimDiscardRule = "locked"
     point_cap: int | None = None  # None = uncapped, e.g. 50 or 108
-    discard_payout_mode: PayoutMode = "single"  # casual coins only
     allow_multiple_winners: bool = False
     missed_win_lock: bool = False  # after passing a Win, no Win on that tile kind until your next turn
     kong_paid_on_draw: bool = False  # rulebook §6A pays kongs on a draw; user default: nobody pays on a draw
     match_mode: MatchMode = "tournament"
     tournament_settlement: TournamentSettlement = "orama"
     games_per_match: int = 8  # tournament: 8 games, dealer always rotates
-    casual_rounds: int = 2  # casual: number of prevailing-wind rounds (1 = East only, 2 = East+South)
-    base_stake: int = 100  # casual: coins per point
-    casual_start_coins: int = 10000
-    zimo_double: bool = False  # casual: Zi-Mo payers pay 2x
-    dealer_streak_bonus: int = 1  # casual: +points per dealer streak (Lian Zhuang)
+    # gambling: coins per point. 50 is calibrated on simulated hands against a 10,000 bankroll:
+    # a typical discard loss is ~1,000 (10%), a 1-in-100 hand ~3,500, median ~400 hands to bust.
+    rate: int = 50
+    start_coins: int = 10000  # gambling: every player and every new bot starts with this
     claim_timeout_s: float = 10.0
     values: ScoreValues = field(default_factory=ScoreValues)
 
@@ -51,11 +48,17 @@ class HouseRules:
     @classmethod
     def from_dict(cls, data: dict[str, Any] | None) -> HouseRules:
         data = dict(data or {})
+        if data.get("match_mode") == "casual":  # renamed
+            data["match_mode"] = "gambling"
         vals = data.pop("values", None) or {}
         names = {f.name for f in fields(cls)}
         rules = cls(**{k: v for k, v in data.items() if k in names})
         vnames = {f.name for f in fields(ScoreValues)}
         rules.values = ScoreValues(**{k: v for k, v in vals.items() if k in vnames})
+        if rules.match_mode not in ("tournament", "gambling"):
+            rules.match_mode = "tournament"
+        rules.rate = max(1, min(10_000, int(rules.rate)))
+        rules.start_coins = 10_000  # fixed: the wallet is shared across games
         if rules.min_points not in (0, 3, 5):
             rules.min_points = max(0, int(rules.min_points))
         return rules

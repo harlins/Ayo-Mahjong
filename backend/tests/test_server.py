@@ -41,3 +41,72 @@ def test_full_hand_over_websocket():
         assert len(hand_end["deltas"]) == 4
         # opponents' hands are hidden during play
         assert first["view"]["players"][1]["hand"] is None
+
+
+def test_gambling_wallet_flow(tmp_path):
+    settings.bot_delay_s = 0.0
+    settings.data_dir = tmp_path
+    client = TestClient(app)
+    b = settings.base_path
+    dev = "test-device-0001"
+    assert client.post(f"{b}/api/games", json={"rules": {"match_mode": "gambling"}}).status_code == 400
+    w = client.get(f"{b}/api/wallet/{dev}").json()
+    assert w["player"] == 10000 and not w["bankrupt"]
+    gid = client.post(f"{b}/api/games", json={"rules": {"match_mode": "gambling", "min_points": 0},
+                                              "use_llm": False, "seed": 3, "device_id": dev}).json()["id"]
+    with client.websocket_connect(f"{b}/ws/games/{gid}") as ws:
+        first = ws.receive_json()
+        assert first["match"]["mode"] == "gambling" and first["match"]["scores"] == [10000] * 4
+        rec = None
+        for _ in range(3000):
+            msg = ws.receive_json()
+            if msg["type"] == "state" and msg["hand_end"]:
+                rec = msg["hand_end"]
+                break
+            v = msg.get("view") if msg["type"] == "state" else None
+            if v and v["actions"]:
+                acts = v["actions"]
+                a = next((x for x in acts if x["type"] == "win" and x.get("enabled", True)), None) \
+                    or next((x for x in acts if x["type"] == "pass"), None) \
+                    or next(x for x in acts if x["type"] == "discard" and x.get("enabled", True))
+                ws.send_json({"type": "action", "action": {k: a[k] for k in ("type", "tile", "tiles") if k in a}})
+        assert rec is not None
+        assert sum(rec["deltas"]) == 0
+    w = client.get(f"{b}/api/wallet/{dev}").json()
+    assert w["player"] == rec["scores"][0]
+    assert client.post(f"{b}/api/wallet/{dev}/reset").status_code == 409  # still has coins
+
+
+def test_bankrupt_bots_are_replaced(tmp_path):
+    from app.server.session import get_wallets
+    settings.bot_delay_s = 0.0
+    settings.data_dir = tmp_path
+    client = TestClient(app)
+    b = settings.base_path
+    dev = "test-device-0002"
+    w = get_wallets().get(dev)
+    for bot in w["bots"]:
+        bot["coins"] = 1
+    get_wallets().save(dev, w)
+    rec = None
+    for seed in range(1, 15):
+        gid = client.post(f"{b}/api/games", json={"rules": {"match_mode": "gambling", "min_points": 0},
+                                                  "seed": seed, "device_id": dev}).json()["id"]
+        with client.websocket_connect(f"{b}/ws/games/{gid}") as ws:
+            for _ in range(3000):
+                msg = ws.receive_json()
+                if msg["type"] == "state" and msg["hand_end"]:
+                    rec = msg["hand_end"]
+                    break
+                v = msg.get("view") if msg["type"] == "state" else None
+                if v and v["actions"]:
+                    acts = v["actions"]
+                    a = next((x for x in acts if x["type"] == "pass"), None) \
+                        or next(x for x in acts if x["type"] == "discard" and x.get("enabled", True))
+                    ws.send_json({"type": "action", "action": {k: a[k] for k in ("type", "tile") if k in a}})
+        if rec and rec["replaced"]:
+            break
+    assert rec and rec["replaced"], "no bot went bankrupt in 14 hands"
+    after = client.get(f"{b}/api/wallet/{dev}").json()
+    for r in rec["replaced"]:
+        assert after["bots"][r["seat"] - 1] == {"name": r["new"], "coins": 10000}

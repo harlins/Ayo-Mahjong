@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { DICTS } from '../i18n'
 import type { Rules } from '../types'
@@ -7,15 +7,13 @@ const DEFAULT_RULES: Rules = {
   min_points: 5,
   kim_discard_rule: 'locked',
   point_cap: null,
-  discard_payout_mode: 'single',
   allow_multiple_winners: false,
   missed_win_lock: false,
   kong_paid_on_draw: false,
   match_mode: 'tournament',
   tournament_settlement: 'orama',
   games_per_match: 8,
-  casual_rounds: 2,
-  base_stake: 100,
+  rate: 50,
   claim_timeout_s: 10,
 }
 
@@ -35,6 +33,14 @@ export function Lobby() {
   const [rules, setRules] = useState<Rules>({ ...DEFAULT_RULES, ...(last?.rules ?? {}) } as Rules)
   const set = <K extends keyof Rules>(k: K, v: Rules[K]) => setRules((r) => ({ ...r, [k]: v }))
   const llm = !!config?.llm_available
+  const wallet = useStore((s) => s.wallet)
+  const loadWallet = useStore((s) => s.loadWallet)
+  const resetWallet = useStore((s) => s.resetWallet)
+  const gambling = rules.match_mode === 'gambling'
+  useEffect(() => {
+    if (gambling) void loadWallet()
+  }, [gambling, loadWallet])
+  const botNames = gambling && wallet ? wallet.bots.map((b) => b.name) : ['Sari', 'Budi', 'Wayan']
 
   const start = () => {
     localStorage.setItem('jmi.name', name)
@@ -53,8 +59,8 @@ export function Lobby() {
             </label>
             <fieldset>
               <legend>{t.opponents}</legend>
-              {['Sari', 'Budi', 'Wayan'].map((n, i) => (
-                <div key={n} className="opp-line">
+              {botNames.map((n, i) => (
+                <div key={i} className="opp-line">
                   <span>{n}</span>
                   <div className="seg">
                     {['easy', 'normal', 'hard'].map((lv) => (
@@ -115,7 +121,7 @@ export function Lobby() {
               {t.matchMode}
               <select value={rules.match_mode} onChange={(e) => set('match_mode', e.target.value as Rules['match_mode'])}>
                 <option value="tournament">{t.tournament}</option>
-                <option value="casual">{t.casual}</option>
+                <option value="gambling">{t.gambling}</option>
               </select>
             </label>
             {rules.match_mode === 'tournament' ? (
@@ -127,13 +133,26 @@ export function Lobby() {
                 </select>
               </label>
             ) : (
-              <label>
-                {t.payout}
-                <select value={rules.discard_payout_mode} onChange={(e) => set('discard_payout_mode', e.target.value as Rules['discard_payout_mode'])}>
-                  <option value="single">{t.single}</option>
-                  <option value="split">{t.split}</option>
-                </select>
-              </label>
+              <>
+                <label>
+                  {t.rate}
+                  <input type="number" min={1} max={10000} value={rules.rate} onChange={(e) => set('rate', Math.max(1, Number(e.target.value) || 50))} />
+                </label>
+                <div className="rate-note">
+                  <small>{t.rateHint}</small>
+                  <small>{t.rateRule(rules.rate)}</small>
+                </div>
+                {wallet && (
+                  <div className={`wallet-line${wallet.bankrupt ? ' broke' : ''}`}>
+                    <span className="coin" /> {t.yourCoins}: <b>{wallet.player.toLocaleString()}</b>
+                    {wallet.bankrupt && (
+                      <button className="btn" onClick={() => void resetWallet()}>
+                        {t.resetCoins(wallet.start_coins)}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </>
             )}
             <label>
               {t.claimTimer}
@@ -159,7 +178,7 @@ export function Lobby() {
               {t.cancel}
             </button>
           )}
-          <button className="btn primary big" onClick={start}>
+          <button className="btn primary big" onClick={start} disabled={gambling && !!wallet?.bankrupt}>
             {t.start}
           </button>
         </div>

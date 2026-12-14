@@ -14,7 +14,8 @@ from pydantic import BaseModel, Field
 from .config import settings
 from .engine.rules import HouseRules
 from .engine.scoring import reference_table
-from .server.session import store
+from .server.session import Bankrupt, get_wallets, store
+from .server.wallets import START_COINS, valid_device
 
 logging.basicConfig(level=logging.INFO)
 
@@ -37,6 +38,7 @@ class NewGame(BaseModel):
     seed: int | None = None
     player_name: str = "You"
     bot_speed: Literal["slow", "normal", "fast"] = "normal"
+    device_id: str | None = None
 
 
 @app.get(f"{BASE}/api/health")
@@ -60,10 +62,36 @@ def new_game(req: NewGame) -> dict:
     if len(req.opponents) != 3:
         raise HTTPException(400, "need exactly 3 opponents")
     rules = HouseRules.from_dict(req.rules)
-    s = store.create(rules=rules, opponents=list(req.opponents), use_llm=req.use_llm,
-                     seed=req.seed, player_name=req.player_name[:20] or "You",
-                     bot_speed=req.bot_speed)
+    if rules.match_mode == "gambling" and not valid_device(req.device_id):
+        raise HTTPException(400, "gambling needs a device_id")
+    try:
+        s = store.create(rules=rules, opponents=list(req.opponents), use_llm=req.use_llm,
+                         seed=req.seed, player_name=req.player_name[:20] or "You",
+                         bot_speed=req.bot_speed, device_id=req.device_id)
+    except Bankrupt:
+        raise HTTPException(409, "bankrupt") from None
     return {"id": s.id}
+
+
+def _device(device_id: str) -> str:
+    if not valid_device(device_id):
+        raise HTTPException(400, "bad device id")
+    return device_id
+
+
+@app.get(BASE + "/api/wallet/{device_id}")
+def wallet(device_id: str) -> dict:
+    w = get_wallets().get(_device(device_id))
+    return {**w, "start_coins": START_COINS, "bankrupt": w["player"] <= 0}
+
+
+@app.post(BASE + "/api/wallet/{device_id}/reset")
+def wallet_reset(device_id: str) -> dict:
+    try:
+        w = get_wallets().reset_player(_device(device_id))
+    except ValueError:
+        raise HTTPException(409, "you still have coins") from None
+    return {**w, "start_coins": START_COINS, "bankrupt": False}
 
 
 @app.websocket(BASE + "/ws/games/{sid}")

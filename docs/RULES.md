@@ -97,9 +97,12 @@ of either type. Instant wins score their fixed value only. An optional point cap
   by the dealer, or by the seat after the winner when the winner is the dealer). Discard → only the discarder
   pays points×6. Kongs: each opponent pays the kong points.
 
-**Casual coins** (base stake, default 1 point = 100 coins, start 10,000):
-self-drawn → each opponent pays points (×2 optional). Discard → single payer, or split (discarder 2×, others 1×).
-The dealer keeps the deal after a win or a draw (Lian Zhuang), adding +1 point per streak to a dealer win.
-Kongs: each opponent pays the kong points.
+Tournament scores are match points for ranking only; nobody pays anyone.
+
+**Gambling** (coins; rate default 50 coins per point; everyone starts with 10,000; endless):
+self-drawn → each of the 3 opponents pays points × rate. Discard → the discarder alone pays 3 × points × rate.
+Kongs of non-winners: each opponent pays the kong points × rate. Nobody pays more than they hold; at 0 coins a
+bot is replaced by a new bot with 10,000, and the player may reset to 10,000. The dealer keeps the deal after a
+win or a draw (Lian Zhuang). Wallets are stored per device (browser UUID).
 
 A winner's own kongs are already part of their hand total.

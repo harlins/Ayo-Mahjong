@@ -10,11 +10,11 @@ Tournament / ORAMA 2026 conversion (default, non-negative; per majiang.id summar
   Zi-Mo:   winner +points x 8, others +0
   Discard: winner +points x 6, the two non-discarders +points x 1 each, discarder +0
   Kongs of non-winners: +3 (exposed) / +6 (concealed) to the kong maker.
-Casual coins (zero-sum, x base_stake):
-  Zi-Mo:   each opponent pays points (x2 with zimo_double)
-  Discard: single payer (discarder pays points) or split (discarder 2x, the other two 1x)
-  Dealer streak (Lian Zhuang): a winning dealer adds dealer_streak_bonus x streak points.
-  Kongs:   each opponent pays the kong points.
+Gambling (coins, zero-sum, x rate):
+  Zi-Mo:   each of the 3 opponents pays points x rate
+  Discard: the discarder alone pays 3 x points x rate
+  Kongs:   each opponent pays the kong points x rate to the kong maker.
+  Nobody pays more than they hold: a short payer pays everything left and is bankrupt.
 Draw (wall exhausted): nobody pays, unless kong_paid_on_draw is on.
 """
 
@@ -28,17 +28,25 @@ from .rules import HouseRules
 from .scoring import kong_points
 
 
-def settle(game: Game, rules: HouseRules, dealer_streak: int = 0) -> dict[str, Any]:
+def settle(game: Game, rules: HouseRules, dealer_streak: int = 0,
+           balances: list[int] | None = None) -> dict[str, Any]:
+    """Score transfers for a finished hand. `balances` (gambling) caps what each seat can pay."""
+    del dealer_streak  # kept for call compatibility
     res = game.result
     assert res is not None
     deltas = [0, 0, 0, 0]
     lines: list[dict] = []
-    casual = rules.match_mode == "casual"
-    stake = rules.base_stake if casual else 1
-    zero_sum = casual or rules.tournament_settlement == "zero_sum"
+    gambling = rules.match_mode == "gambling"
+    rate = rules.rate if gambling else 1
+    zero_sum = gambling or rules.tournament_settlement == "zero_sum"
     winners = {w["seat"] for w in res["winners"]}
+    left = list(balances) if (gambling and balances is not None) else None
 
     def pay(frm: int | None, to: int, amount: int, why: str) -> None:
+        if frm is not None and left is not None:
+            amount = max(0, min(amount, left[frm]))
+            left[frm] -= amount
+            left[to] += amount
         if amount == 0:
             return
         deltas[to] += amount
@@ -50,15 +58,11 @@ def settle(game: Game, rules: HouseRules, dealer_streak: int = 0) -> dict[str, A
         src = res["from_seat"]
         for w in res["winners"]:
             s, pts = w["seat"], w["points"]
-            if casual and s == game.dealer and dealer_streak > 0:
-                pts += rules.dealer_streak_bonus * dealer_streak
-                w["streak_bonus"] = rules.dealer_streak_bonus * dealer_streak
             if w["zimo"]:
-                if casual:
-                    mult = 2 if rules.zimo_double else 1
+                if gambling:
                     for o in range(4):
                         if o != s:
-                            pay(o, s, pts * mult * stake, "zimo")
+                            pay(o, s, pts * rate, "zimo")
                 elif zero_sum:
                     total = pts * 8
                     share, rem = divmod(total, 3)
@@ -69,14 +73,8 @@ def settle(game: Game, rules: HouseRules, dealer_streak: int = 0) -> dict[str, A
                 else:
                     pay(None, s, pts * 8, "zimo")
             else:
-                if casual:
-                    if rules.discard_payout_mode == "split":
-                        for o in range(4):
-                            if o == s or o in winners:
-                                continue
-                            pay(o, s, pts * (2 if o == src else 1) * stake, "discard")
-                    else:
-                        pay(src, s, pts * stake, "discard")
+                if gambling:
+                    pay(src, s, 3 * pts * rate, "discard")
                 elif zero_sum:
                     pay(src, s, pts * 6, "discard")
                 else:
@@ -94,7 +92,7 @@ def settle(game: Game, rules: HouseRules, dealer_streak: int = 0) -> dict[str, A
                 if zero_sum:
                     for o in range(4):
                         if o != s:
-                            pay(o, s, kp * stake, "kong")
+                            pay(o, s, kp * rate, "kong")
                 else:
                     pay(None, s, kp, "kong")
     return {"deltas": deltas, "lines": lines}
@@ -118,8 +116,8 @@ class Match:
     auto_draw: bool = True
 
     def __post_init__(self) -> None:
-        if self.rules.match_mode == "casual":
-            self.scores = [self.rules.casual_start_coins] * 4
+        if self.rules.match_mode == "gambling" and self.scores == [0, 0, 0, 0]:
+            self.scores = [self.rules.start_coins] * 4
 
     def total_games_label(self) -> str:
         if self.rules.match_mode == "tournament":
@@ -135,7 +133,7 @@ class Match:
     def finish_game(self) -> dict[str, Any]:
         g = self.game
         assert g is not None and g.phase == "ended" and g.result is not None
-        st = settle(g, self.rules, self.dealer_streak)
+        st = settle(g, self.rules, balances=self.scores)
         for i in range(4):
             self.scores[i] += st["deltas"][i]
         record = {"game_no": self.game_no, "dealer": self.dealer,
@@ -155,6 +153,7 @@ class Match:
             self.prevalent_wind = (self.game_no // 4) % 4
             self.over = self.game_no >= self.rules.games_per_match
             return
+        # gambling: endless; the dealer keeps the seat after winning or a draw (Lian Zhuang)
         dealer_won = any(w["seat"] == g.dealer for w in res["winners"])
         if dealer_won or res["type"] == "draw":
             self.dealer_streak += 1
@@ -162,6 +161,4 @@ class Match:
         self.dealer_streak = 0
         self.dealer = (self.dealer + 1) % 4
         if self.dealer == self.first_dealer:
-            self.prevalent_wind += 1
-            if self.prevalent_wind >= self.rules.casual_rounds:
-                self.over = True
+            self.prevalent_wind = (self.prevalent_wind + 1) % 4
