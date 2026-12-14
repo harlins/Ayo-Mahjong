@@ -30,6 +30,8 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - UI: white banner, green table, no wall drawn (saves space). Each player's discards sit in front of them and
   flowers are stacked near their seat. Animated Chi/Pong/Kong/Win call-outs. A right panel shows the Joker
   card and the pattern-points reference. ID/EN language toggle.
+- Player faces from DiceBear (`jonna-kids`), hashed from each player's name. The browser loads them from
+  api.dicebear.com, so they need internet access; the name is sent as the seed.
 
 ## Requirements
 Python 3.12+, Node 20+.

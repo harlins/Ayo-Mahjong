@@ -5,6 +5,7 @@ import { DICTS } from '../i18n'
 import { Tile } from './Tile'
 import { MeldView } from './Table'
 import { sortTiles, tileKind } from '../tiles'
+import { avatarUrl } from '../avatar'
 
 const AVATAR_COLORS = ['#3b82f6', '#e8743b', '#a855f7', '#14b8a6']
 const ORD = ['1st', '2nd', '3rd', '4th']
@@ -14,6 +15,7 @@ export function ScoreScreen() {
   const state = useStore((s) => s.state)
   const lang = useStore((s) => s.lang)
   const next = useStore((s) => s.next)
+  const rules = useStore((s) => s.rules)
   const setShowLobby = useStore((s) => s.setShowLobby)
   const t = DICTS[lang]
   const [peek, setPeek] = useState(false)
@@ -25,7 +27,7 @@ export function ScoreScreen() {
   const res = rec.result
   const matchOver = rec.match_over
   const tournament = state.match.mode === 'tournament'
-  const orama = tournament && (state.rules as { tournament_settlement?: string } | undefined)?.tournament_settlement !== 'zero_sum'
+  const orama = tournament && (rules as { tournament_settlement?: string } | null)?.tournament_settlement === 'orama'
 
   const ranking = [0, 1, 2, 3]
     .map((s) => ({ seat: s, delta: rec.deltas[s], total: rec.scores[s] }))
@@ -105,7 +107,7 @@ export function ScoreScreen() {
                 </span>
                 {w.score.capped && <small> (cap)</small>}
                 {tournament && (
-                  <span className="conversion">{w.zimo ? t.conversion.zimo : t.conversion.discard}{orama ? ' · ORAMA' : ''}</span>
+                  <span className="conversion">{w.zimo ? (orama ? t.conversion.zimo : t.conversion.zimoSplit) : (orama ? t.conversion.discard : t.conversion.discardPays)}{orama ? ' · ORAMA' : ''}</span>
                 )}
               </div>
             </div>
@@ -123,7 +125,9 @@ export function ScoreScreen() {
             transition={{ delay: 0.2 + i * 0.1 }}
           >
             <span className="rank-ord">{ORD[i]}</span>
-            <div className="rank-pic" style={{ background: AVATAR_COLORS[r.seat] }} />
+            <div className="rank-pic" style={{ background: AVATAR_COLORS[r.seat] }}>
+              <img className="face" src={avatarUrl(names[r.seat])} alt={names[r.seat]} draggable={false} />
+            </div>
             <div className="rank-info">
               <div className="rank-name">{names[r.seat]}</div>
               <div className="rank-delta">

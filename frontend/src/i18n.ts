@@ -82,7 +82,12 @@ const en = {
     win: 'Winning conditions',
     patterns: 'Main patterns',
   } as Record<string, string>,
-  conversion: { zimo: 'Self-drawn ×8', discard: 'Discard ×6' },
+  conversion: {
+    zimo: 'Self-drawn ×8',
+    discard: 'Discard ×6',
+    zimoSplit: 'Self-drawn ×8, split by the 3 opponents',
+    discardPays: 'Discard ×6, paid by the discarder',
+  },
 }
 
 type Dict = typeof en
@@ -161,7 +166,12 @@ const id: Dict = {
     win: 'Kondisi menang',
     patterns: 'Kombinasi utama',
   },
-  conversion: { zimo: 'Tarikan sendiri ×8', discard: 'Buangan ×6' },
+  conversion: {
+    zimo: 'Tarikan sendiri ×8',
+    discard: 'Buangan ×6',
+    zimoSplit: 'Zi-Mo ×8, dibagi 3 lawan',
+    discardPays: 'Buangan ×6, dibayar pembuang',
+  },
 }
 
 export const DICTS: Record<Lang, Dict> = { en, id }

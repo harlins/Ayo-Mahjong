@@ -5,6 +5,7 @@ import { DICTS } from '../i18n'
 import { Tile } from './Tile'
 import { ActionBar } from './ActionBar'
 import { tileKind, WIND_EN, WIND_ZH } from '../tiles'
+import { avatarUrl } from '../avatar'
 import type { Action, GameView, Meld, PlayerView } from '../types'
 
 const HUMAN = 0
@@ -178,10 +179,7 @@ function Avatar({ p, view, w, h, S, cy }: { p: PlayerView; view: GameView; w: nu
   return (
     <div className={`avatar${active ? ' active' : ''}`} style={pos} data-seat={p.seat}>
       <div className="avatar-pic" style={{ background: AVATAR_COLORS[p.seat] }}>
-        <svg viewBox="0 0 40 40" width="100%" height="100%">
-          <circle cx="20" cy="15" r="8" fill="rgba(255,255,255,.9)" />
-          <path d="M6 38 a14 12 0 0 1 28 0 z" fill="rgba(255,255,255,.9)" />
-        </svg>
+        <img className="face" src={avatarUrl(name)} alt={name} draggable={false} />
         <span className="avatar-wind">{WIND_ZH[p.wind]}</span>
         {p.seat === view.dealer && <span className="dealer-chip" title={t.dealer}>D</span>}
       </div>
