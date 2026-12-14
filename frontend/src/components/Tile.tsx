@@ -75,7 +75,7 @@ function Bamboo({ n }: { n: number }) {
         return (
           <g key={i}>
             <rect x={x - 3.4} y={y - h / 2} width={6.8} height={h} rx={3.2} fill={c} />
-            <rect x={x - 3.4} y={y - 0.9} width={6.8} height={1.8} fill="#fbf7ea" opacity={0.85} />
+            <rect x={x - 3.4} y={y - 0.9} width={6.8} height={1.8} fill="#ffffff" opacity={0.7} />
           </g>
         )
       })}
@@ -231,7 +231,7 @@ export const Tile = memo(function Tile({
         ) : (
           <>
             <rect x={1} y={7} width={58} height={78} rx={7} fill="#1f9a45" />
-            <rect x={1} y={1} width={58} height={78} rx={7} fill="#fbf7ea" stroke="#d8d0b8" strokeWidth={1.2} />
+            <rect x={1} y={1} width={58} height={78} rx={7} fill={match ? '#ffe14d' : '#fbf7ea'} stroke={match ? '#e0a800' : '#d8d0b8'} strokeWidth={1.2} />
             <Face kind={k} />
             {joker && (
               <g>
