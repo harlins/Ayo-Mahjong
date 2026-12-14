@@ -1,8 +1,18 @@
 import { create } from 'zustand'
 import { DICTS, type Lang } from './i18n'
-import type { Action, GameEvent, RefRow, Rules, StateMsg, Wallet } from './types'
+import type { Action, GameEvent, Meld, RefRow, Rules, StateMsg, Wallet } from './types'
 import { deviceId } from './device'
 import { kindName, tileKind } from './tiles'
+
+/** A bot's fresh Chi/Pong/Kong, shown big in the Joker card for a few seconds (and glowing on the table). */
+export interface Spotlight {
+  id: number
+  seat: number
+  meldIndex: number
+  meld: Meld
+  type: string
+  fromSeat: number | null
+}
 
 export interface Callout {
   id: number
@@ -35,6 +45,7 @@ interface Store {
   connected: boolean
   error: string | null
   callouts: Callout[]
+  spotlight: Spotlight | null
   lastDiscard: number | null
   log: LogLine[]
   showLobby: boolean
@@ -87,6 +98,7 @@ export const useStore = create<Store>((set, get) => ({
   connected: false,
   error: null,
   callouts: [],
+  spotlight: null,
   lastDiscard: null,
   log: [],
   showLobby: false, // shown after resume() finds no running game
@@ -122,7 +134,7 @@ export const useStore = create<Store>((set, get) => ({
     const { id } = await r.json()
     ws?.close()
     localStorage.setItem('jmi.lastOptions', JSON.stringify(opts))
-    set({ gameId: id, state: null, log: [], callouts: [], showLobby: false, lastOptions: opts, error: null })
+    set({ gameId: id, state: null, log: [], callouts: [], spotlight: null, showLobby: false, lastOptions: opts, error: null })
     connect(id)
   },
   resume: async () => {
@@ -131,7 +143,7 @@ export const useStore = create<Store>((set, get) => ({
       const r = await fetch(`${BASE}api/devices/${deviceId()}/game`)
       if (r.ok) {
         const { id } = await r.json()
-        set({ gameId: id, state: null, log: [], callouts: [], showLobby: false })
+        set({ gameId: id, state: null, log: [], callouts: [], spotlight: null, showLobby: false })
         connect(id)
         return
       }
@@ -196,18 +208,29 @@ function handleEvents(st: StateMsg) {
   const callouts: Callout[] = []
   const lines: LogLine[] = []
   const add = (text: string) => lines.push({ id: seq++, text })
+  // bots only (your own melds are already big); kind -1 = the meld just made (the last one), else the kong
+  // of that kind (an added kong upgrades an older pong in place)
+  let spotlight: Spotlight | null = null
+  const spot = (seat: number, kind: number, type: string, fromSeat: number | null) => {
+    if (seat === 0) return
+    const melds = st.view.players[seat]?.melds ?? []
+    const i = kind < 0 ? melds.length - 1 : melds.findIndex((m) => m.type === 'kong' && m.kind === kind)
+    if (i >= 0) spotlight = { id: seq++, seat, meldIndex: i, meld: melds[i], type, fromSeat: fromSeat ?? melds[i].from_seat }
+  }
   for (const e of st.events as GameEvent[]) {
     const who = e.seat !== undefined ? names[e.seat] : ''
     switch (e.e) {
       case 'claim': {
         const key = CALL_EVENTS[e.type ?? '']
         if (key) callouts.push({ id: seq++, seat: e.seat!, text: String(t[key]) })
+        if (key) spot(e.seat!, -1, e.type!, e.from_seat ?? null)
         add(`${who}: ${String(t[key] ?? e.type)} ${e.tile !== undefined ? kindName(tileKind(e.tile)) : ''}`)
         break
       }
       case 'kong':
         if (e.kong !== undefined) {
           callouts.push({ id: seq++, seat: e.seat!, text: t.kong })
+          spot(e.seat!, e.kind ?? -1, e.kong === 'concealed' ? 'concealed' : 'kong', null)
           add(`${who}: ${t.kong} (${e.kong}) ${e.kind !== undefined ? kindName(e.kind) : ''}`)
         }
         break
@@ -225,6 +248,11 @@ function handleEvents(st: StateMsg) {
         add(t.draw)
         break
     }
+  }
+  if (spotlight) {
+    const sp: Spotlight = spotlight
+    useStore.setState({ spotlight: sp })
+    setTimeout(() => useStore.setState((s) => (s.spotlight?.id === sp.id ? { spotlight: null } : {})), 3500)
   }
   for (const n of st.notes ?? []) add(`🤖 ${names[n.seat]}: ${n.text}`)
   if (callouts.length || lines.length) {

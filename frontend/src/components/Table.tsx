@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { useStore } from '../store'
+import { useStore, type Spotlight } from '../store'
 import { DICTS } from '../i18n'
 import { Tile } from './Tile'
 import { ActionBar } from './ActionBar'
@@ -30,6 +30,7 @@ export function Table() {
   const state = useStore((s) => s.state)
   const wrap = useRef<HTMLDivElement>(null)
   const { w, h } = useSize(wrap)
+  const spotlight = useStore((s) => s.spotlight)
   if (!state) return <div className="table-wrap" ref={wrap} />
   const view = state.view
   const handW = Math.max(30, Math.min(64, (w - 40) / 19.5))
@@ -41,11 +42,17 @@ export function Table() {
     <div className="table-wrap" ref={wrap}>
       <div className="felt" />
       {/* portrait only (CSS): the side panel is below the table, so keep the Joker in view here */}
-      <div className="mini-joker">
-        <span>Joker</span>
-        {view.joker_kinds.map((k) => (
-          <Tile key={k} kind={k} width={view.joker_kinds.length > 1 ? 26 : 38} joker />
-        ))}
+      <div className={`mini-joker${spotlight ? ' spotlit' : ''}`}>
+        {spotlight ? (
+          <SpotlightView sp={spotlight} />
+        ) : (
+          <>
+            <span>Joker</span>
+            {view.joker_kinds.map((k) => (
+              <Tile key={k} kind={k} width={view.joker_kinds.length > 1 ? 26 : 38} joker />
+            ))}
+          </>
+        )}
       </div>
       <div className="plane" style={{ width: S, height: S, left: w / 2 - S / 2, top: cy - S / 2 }}>
         <div className="plane-inner">
@@ -102,6 +109,7 @@ function Compass({ view, S }: { view: GameView; S: number }) {
 function SeatFrame({ p, view, S }: { p: PlayerView; view: GameView; S: number }) {
   const lastDiscard = useStore((s) => s.lastDiscard)
   const hoverKind = useStore((s) => s.hoverKind)
+  const spotlight = useStore((s) => s.spotlight)
   const r = rel(p.seat)
   const jokers = new Set(view.joker_kinds)
   const C = S * 0.24
@@ -149,7 +157,7 @@ function SeatFrame({ p, view, S }: { p: PlayerView; view: GameView; S: number })
           </div>
           <div className="opp-melds">
             {p.melds.map((m, i) => (
-              <MeldView key={i} m={m} width={meldW} jokers={jokers} />
+              <MeldView key={i} m={m} width={meldW} jokers={jokers} fresh={spotlight?.seat === p.seat && spotlight.meldIndex === i} />
             ))}
           </div>
         </div>
@@ -158,14 +166,35 @@ function SeatFrame({ p, view, S }: { p: PlayerView; view: GameView; S: number })
   )
 }
 
-export function MeldView({ m, width, jokers }: { m: Meld; width: number; jokers?: Set<number> }) {
+export function MeldView({ m, width, jokers, fresh }: { m: Meld; width: number; jokers?: Set<number>; fresh?: boolean }) {
   const hoverKind = useStore((s) => s.hoverKind)
   return (
-    <div className="meld">
+    <div className={`meld${fresh ? ' meld-fresh' : ''}`}>
       {m.tiles.map((t, i) => {
         const back = t < 0 || (m.concealed && m.type === 'kong' && (i === 1 || i === 2) && t < 0)
         return <Tile key={i} id={t} back={back} width={width} match={t >= 0 && hoverKind === tileKind(t)} joker={t >= 0 && jokers?.has(tileKind(t))} />
       })}
+    </div>
+  )
+}
+
+/** A bot's fresh Chi/Pong/Kong, big enough to read: who, what, from whom, and the tiles. */
+export function SpotlightView({ sp, big }: { sp: Spotlight; big?: boolean }) {
+  const state = useStore((s) => s.state)
+  const lang = useStore((s) => s.lang)
+  const t = DICTS[lang]
+  if (!state) return null
+  const names = state.match.names
+  const jokers = new Set(state.view.joker_kinds)
+  const label = sp.type === 'chi' ? t.chi : sp.type === 'pong' ? t.pong : t.kong
+  return (
+    <div className={`spotlight${big ? ' big' : ''}`} key={sp.id}>
+      <div className="spotlight-head">
+        <b>{names[sp.seat]}</b> · <span className="spotlight-type">{label}</span>
+        {sp.type === 'concealed' && <small> ({t.concealedKong})</small>}
+        {sp.fromSeat !== null && sp.fromSeat !== sp.seat && <small> {t.claimedFrom(names[sp.fromSeat])}</small>}
+      </div>
+      <MeldView m={sp.meld} width={big ? (sp.meld.tiles.length > 3 ? 52 : 62) : 34} jokers={jokers} />
     </div>
   )
 }
