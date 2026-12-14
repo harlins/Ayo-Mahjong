@@ -30,10 +30,9 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - **Auto-update of open pages**: on (re)connect the server names its frontend bundle; a tab still running an
   older build (left open across a deploy and server restart) reloads itself. `index.html` is served with
   `Cache-Control: no-cache`.
-- **Points forecast** (side panel): "Your points now" counts what your hand already scores (flowers, Jokers,
-  honour pongs, kongs; green once it reaches the minimum). Rows already scored and patterns your hand can still
-  make are highlighted and moved to the top of their section. One tile from a win, it lists each winning tile
-  with its points. Computed on the server from your own tiles and public info only (`app/engine/forecast.py`).
+- **Your points now** (side panel): what your hand already scores (flowers, Jokers, honour pongs, kongs),
+  green once it reaches the minimum; those rows are highlighted in the list. Computed on the server from your
+  own tiles and public info (`app/engine/forecast.py`).
 - Tile counting aid: on your turn, hovering a tile in your hand highlights the same tile in every discard pile
   and exposed meld, and shows how many are in your hand, visible on the table, and still unseen. On touch
   screens, press and hold the tile instead (a short tap still discards; lifting after a hold does not).

@@ -167,11 +167,9 @@ export interface Wallet {
   bankrupt: boolean
 }
 
-/** Your own hand's points so far, the patterns it can still make, and (one tile away) each winning tile's score. */
+/** What your own hand already scores. */
 export interface Forecast {
   now: number
   items: { key: string; points: number }[]
-  patterns: { key: string; points: number }[]
-  waits: { kind: number; points: number }[]
   min_points: number
 }

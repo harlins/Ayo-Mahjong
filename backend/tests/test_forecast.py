@@ -32,20 +32,3 @@ def test_now_counts_flowers_jokers_and_honour_pongs():
     assert keys["no_joker"] == 2 and keys["red_dragon"] == 2 and keys["red_flower"] == 1
     assert f["now"] == sum(keys.values())
 
-
-def test_flush_patterns_and_waits():
-    # one suit only, one tile from a win: Full Flush is on track and each winning tile has its points
-    g = _game_with(["1P", "2P", "3P", "4P", "5P", "6P", "7P", "8P", "9P", "2P", "2P", "5P", "5P"])
-    f = forecast(g, 0)
-    pats = {p["key"] for p in f["patterns"]}
-    assert "full_flush" in pats and "half_flush" not in pats and "all_honors" not in pats
-    waits = {w["kind"]: w["points"] for w in f["waits"]}
-    assert K["2P"] in waits and K["5P"] in waits and all(v >= 30 for v in waits.values())
-
-
-def test_mixed_suits_have_no_flush_and_no_waits():
-    g = _game_with(["1M", "5M", "9M", "2P", "6P", "9P", "3S", "7S", "E", "S", "W", "N", "RD"])
-    f = forecast(g, 0)
-    pats = {p["key"] for p in f["patterns"]}
-    assert not pats & {"full_flush", "half_flush", "all_honors", "all_pongs", "all_chows"}
-    assert f["waits"] == []
