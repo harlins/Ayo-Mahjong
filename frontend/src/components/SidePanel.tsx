@@ -4,6 +4,7 @@ import { DICTS } from '../i18n'
 import { Tile } from './Tile'
 import { OfferView, offerOf, SpotlightView } from './Table'
 import { kindName } from '../tiles'
+import type { RefRow } from '../types'
 
 const SECTIONS = ['patterns', 'win', 'sets', 'jokers', 'flowers']
 
@@ -39,6 +40,17 @@ export function SidePanel() {
       </>
     )
   }
+  const row = (r: RefRow, on?: number) => (
+    <div key={r.key} className={`ref-row${on !== undefined ? ' active' : ''}`}>
+      <div className="ref-name">
+        <span className="en">{r.en}</span>
+        <span className="zh">
+          {r.zh} · {r.local}
+        </span>
+      </div>
+      <div className="ref-pts">{r.section === 'patterns' ? jokerCols(r.points) : on !== undefined ? `+${on}` : r.points}</div>
+    </div>
+  )
   const minPoints = Number((rules as { min_points?: number } | null)?.min_points ?? 5)
 
   return (
@@ -84,41 +96,26 @@ export function SidePanel() {
               <span>{t.pointsNow}</span>
               <b className={fc.now >= fc.min_points ? 'ok' : ''}>{fc.now}</b>
             </div>
-            {/* where the number comes from (those rows can be far down the list) */}
-            <div className="forecast-items">
-              {fc.items
-                .filter((x) => x.points > 0)
-                .map((x) => (
-                  <span key={x.key}>
-                    {reference.find((r) => r.key === x.key)?.en ?? x.key} <b>+{x.points}</b>
-                  </span>
-                ))}
-            </div>
           </div>
         )}
         <div className="ref-scroll">
+          {/* everything your hand already scores, from every section, first */}
+          {active.size > 0 && (
+            <div className="ref-section mine">
+              <div className="ref-section-title">{t.scoredNow}</div>
+              {reference
+                .filter((r) => active.has(r.key))
+                .sort((a, b) => SECTIONS.indexOf(a.section) - SECTIONS.indexOf(b.section))
+                .map((r) => row(r, active.get(r.key)))}
+            </div>
+          )}
           {SECTIONS.map((sec) => (
             <div key={sec} className="ref-section">
               <div className="ref-section-title">
                 {t.sections[sec]}
                 {sec === 'patterns' && <small> ({jokerCols(t.withWithout)})</small>}
               </div>
-              {reference
-                .filter((r) => r.section === sec)
-                // rows your hand already scores go to the top of their section, highlighted with their points
-                .map((r, i) => ({ r, i, on: active.get(r.key) }))
-                .sort((a, b) => Number(b.on !== undefined) - Number(a.on !== undefined) || a.i - b.i)
-                .map(({ r, on }) => (
-                  <div key={r.key} className={`ref-row${on !== undefined ? ' active' : ''}`}>
-                    <div className="ref-name">
-                      <span className="en">{r.en}</span>
-                      <span className="zh">
-                        {r.zh} · {r.local}
-                      </span>
-                    </div>
-                    <div className="ref-pts">{sec === 'patterns' ? jokerCols(r.points) : on !== undefined ? `+${on}` : r.points}</div>
-                  </div>
-                ))}
+              {reference.filter((r) => r.section === sec && !active.has(r.key)).map((r) => row(r))}
             </div>
           ))}
         </div>

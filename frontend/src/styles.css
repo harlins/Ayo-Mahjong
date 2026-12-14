@@ -345,6 +345,4 @@ button { font: inherit; cursor: pointer; }
 .hand-tile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .col-on { color: #fff; background: rgba(255, 214, 74, .35); border-radius: 4px; padding: 0 3px; font-weight: 800; }
 .col-off { opacity: .45; font-weight: 500; }
-.forecast-items { display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: 12px; }
-.forecast-items span { background: rgba(255, 214, 74, .16); border-radius: 6px; padding: 1px 7px; }
-.forecast-items b { color: #ffe27a; }
+.ref-section.mine .ref-section-title { color: var(--gold); font-weight: 800; }
