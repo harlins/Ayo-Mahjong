@@ -154,10 +154,13 @@ export function Lobby() {
               <input type="checkbox" checked={rules.missed_win_lock} onChange={(e) => set('missed_win_lock', e.target.checked)} />
               {t.missedLock}
             </label>
-            <label className="check">
-              <input type="checkbox" checked={rules.kong_paid_on_draw} onChange={(e) => set('kong_paid_on_draw', e.target.checked)} />
-              {t.kongOnDraw}
-            </label>
+            {/* gambling never pays Kong points, so this option only applies to tournaments */}
+            {rules.match_mode === 'tournament' && (
+              <label className="check">
+                <input type="checkbox" checked={rules.kong_paid_on_draw} onChange={(e) => set('kong_paid_on_draw', e.target.checked)} />
+                {t.kongOnDraw}
+              </label>
+            )}
             <label className="check">
               <input type="checkbox" checked={rules.added_kong_from_discard} onChange={(e) => set('added_kong_from_discard', e.target.checked)} />
               {t.kongFromDiscard}
