@@ -134,6 +134,7 @@ export interface StateMsg {
   view: GameView
   events: GameEvent[]
   full: boolean
+  forecast?: Forecast | null
   build?: string | null
   notes: { seat: number; text: string }[]
   deadline_ms: number | null
@@ -164,4 +165,13 @@ export interface Wallet {
   bots: { name: string; coins: number }[]
   start_coins: number
   bankrupt: boolean
+}
+
+/** Your own hand's points so far, the patterns it can still make, and (one tile away) each winning tile's score. */
+export interface Forecast {
+  now: number
+  items: { key: string; points: number }[]
+  patterns: { key: string; points: number }[]
+  waits: { kind: number; points: number }[]
+  min_points: number
 }

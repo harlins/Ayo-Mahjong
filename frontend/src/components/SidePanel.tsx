@@ -22,6 +22,11 @@ export function SidePanel() {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight })
   }, [log.length])
   const view = state?.view
+  const fc = state?.forecast ?? null
+  // key -> points for this hand: items already scored, then patterns still possible
+  const active = new Map<string, number>()
+  for (const x of fc?.items ?? []) active.set(x.key, x.points)
+  for (const x of fc?.patterns ?? []) active.set(x.key, x.points)
   const minPoints = Number((rules as { min_points?: number } | null)?.min_points ?? 5)
 
   return (
@@ -61,6 +66,26 @@ export function SidePanel() {
             {t.minNeeded}: {minPoints}
           </span>
         </h3>
+        {fc && (
+          <div className="forecast">
+            <div className="forecast-now">
+              <span>{t.pointsNow}</span>
+              <b className={fc.now >= fc.min_points ? 'ok' : ''}>{fc.now}</b>
+            </div>
+            {fc.waits.length > 0 && (
+              <div className="forecast-waits">
+                <span>{t.ifWin}:</span>
+                {fc.waits.map((w) => (
+                  <span key={w.kind} className={`wait${w.points >= fc.min_points ? ' ok' : ''}`}>
+                    <Tile kind={w.kind} width={22} />
+                    <b>{w.points}</b>
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="forecast-note">{t.onTrack}</div>
+          </div>
+        )}
         <div className="ref-scroll">
           {SECTIONS.map((sec) => (
             <div key={sec} className="ref-section">
@@ -70,15 +95,18 @@ export function SidePanel() {
               </div>
               {reference
                 .filter((r) => r.section === sec)
-                .map((r) => (
-                  <div key={r.key} className="ref-row">
+                // rows your hand already scores or can still make go first, highlighted
+                .map((r, i) => ({ r, i, on: active.get(r.key) }))
+                .sort((a, b) => Number(b.on !== undefined) - Number(a.on !== undefined) || a.i - b.i)
+                .map(({ r, on }) => (
+                  <div key={r.key} className={`ref-row${on !== undefined ? ' active' : ''}`}>
                     <div className="ref-name">
                       <span className="en">{r.en}</span>
                       <span className="zh">
                         {r.zh} · {r.local}
                       </span>
                     </div>
-                    <div className="ref-pts">{r.points}</div>
+                    <div className="ref-pts">{on !== undefined ? `+${on}` : r.points}</div>
                   </div>
                 ))}
             </div>
