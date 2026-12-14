@@ -299,3 +299,25 @@ def test_weakest_win_still_scores_one_point():
     assert r.total == 1 and [(i.key, i.points) for i in r.items] == [("joker", 1)]
     ctx = WinContext(hand("456S 789S 22M"), 0, melds, [K["BF3"]], 0, 0, zimo=False)  # same, no Joker
     assert score_win(ctx, HouseRules(min_points=0)).total == 2
+
+
+def test_instant_win_comes_first_and_stops():
+    """4 concealed Jokers win 30 flat, even when the same tiles as a normal hand would score more."""
+    for seed in range(200):
+        g = Game(HouseRules(), seed=seed)
+        jk = next(iter(g.jokers))
+        if len(g.jokers) != 1 or jk >= 27 or g.phase != "play":
+            continue
+        suit = (jk // 9 + 1) % 3  # a suit that is not the Joker's
+        seat = g.current
+        p = g.players[seat]
+        jokers = [t for t in range(jk * 4, jk * 4 + 4)]
+        plain = [(suit * 9 + r) * 4 + 1 for r in range(9)] + [(suit * 9 + 4) * 4 + 2]  # 1-9 + a 5
+        p.hand, p.flowers = jokers + plain, []
+        normal = score_win(WinContext([tile_kind(t) for t in plain], 4, [], [], 0, 0, zimo=True), HouseRules())
+        assert normal.total > 30  # Full Flush + Joker items: the normal scoring would beat 30
+        res = g.evaluate_win(seat, None)
+        assert res.instant == "four_jokers" and res.total == 30
+        assert [(i.key, i.points) for i in res.items] == [("four_jokers", 30)]
+        return
+    raise AssertionError("no seed with a number-tile Joker")

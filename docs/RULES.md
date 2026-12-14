@@ -46,7 +46,9 @@ Characters (Wan), Dots (Tong), Bamboo (Tiao) 1–9 ×4; winds E S W N ×4; drago
 
 ## Winning
 - 4 sets + 1 pair, or Seven Pairs (concealed only; 4 identical tiles may count as two pairs).
-- Instant wins on your own turn: **8 flowers**, or **4 Jokers** in hand.
+- Instant wins on your own turn: **8 flowers**, or **4 Jokers** in hand. They are checked first, in that
+  order (8 flowers = 20, else 4 Jokers = 30); the fixed value is the whole score and the hand is never also
+  scored as a normal hand, even if that would be worth more. No minimum points apply.
 - The Win button is shown whenever the hand is complete. It is enabled only if points ≥ `min_points`
   (0 / 3 / 5, default 5 = ORAMA). Otherwise it is disabled with the ratio, e.g. "Win (2/5) — Not enough points".
 - Heavenly Hand: the dealer wins on the initial 14 tiles. Earthly Hand: a non-dealer wins on the dealer's first
