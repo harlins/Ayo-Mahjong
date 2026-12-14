@@ -178,3 +178,42 @@ def test_new_gambling_game_resets_coins(tmp_path):
     assert r.status_code == 200
     w = client.get(f"{b}/api/wallet/{dev}").json()
     assert w["player"] == 10000 and all(x["coins"] == 10000 for x in w["bots"])
+
+
+def test_disabled_win_does_not_hold_the_claim_window(tmp_path):
+    """A greyed-out Win (not enough points) is not a decision: pass at once, no countdown on the bots' turn."""
+    import asyncio
+
+    from app.engine.rules import HouseRules
+    from app.server.session import HUMAN, GameSession
+    settings.data_dir = tmp_path
+
+    class FakeGame:
+        def __init__(self, options):
+            self.options, self.submitted = options, []
+
+        def awaiting(self):
+            return [HUMAN]
+
+        def legal_actions(self, seat):
+            return self.options
+
+        def submit(self, seat, action):
+            self.submitted.append(action)
+
+    s = GameSession(HouseRules(), ["normal"] * 3, use_llm=False, seed=1)
+    waited = []
+
+    async def human_act(timeout):
+        waited.append(timeout)
+
+    s._human_act = human_act
+    disabled = FakeGame([{"type": "win", "points": 2, "min_points": 5, "enabled": False}, {"type": "pass"}])
+    s.match.game = disabled
+    asyncio.run(s._claim_window())
+    assert disabled.submitted == [{"type": "pass"}] and waited == []
+
+    enabled = FakeGame([{"type": "pong", "tiles": [1, 2]}, {"type": "pass"}])
+    s.match.game = enabled
+    asyncio.run(s._claim_window())
+    assert enabled.submitted == [] and len(waited) == 1
