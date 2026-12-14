@@ -16,6 +16,8 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   Instant wins (8 flowers, 4 Jokers).
 - Rulebook Action Bar: the Win button shows points against the minimum, e.g. `Win (6/5)`, or is disabled as
   `Win (2/5)` when the hand is short of points.
+- Tile counting aid: on your turn, hovering a tile in your hand highlights the same tile in every discard pile
+  and exposed meld, and shows how many are in your hand, visible on the table, and still unseen.
 - Itemised scoring. The score screen shows each item in **English and Chinese** (plus the local name).
 - Settlement: official PB ORAMA 2026 conversion by default (self-drawn ×8 to the winner; discard win ×6 to the
   winner and ×1 to the two non-discarders; nobody loses points), or an optional losers-pay tournament mode.

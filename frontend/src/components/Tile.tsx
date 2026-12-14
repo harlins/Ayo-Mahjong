@@ -198,6 +198,7 @@ export interface TileProps {
   locked?: boolean
   selected?: boolean
   highlight?: boolean
+  match?: boolean
   dim?: boolean
   onClick?: () => void
   title?: string
@@ -205,14 +206,14 @@ export interface TileProps {
 }
 
 export const Tile = memo(function Tile({
-  id, kind, width = 40, back, joker, locked, selected, highlight, dim, onClick, title, className,
+  id, kind, width = 40, back, joker, locked, selected, highlight, match, dim, onClick, title, className,
 }: TileProps) {
   const k = kind ?? (id !== undefined && id >= 0 ? tileKind(id) : -1)
   const showBack = back || k < 0
   const h = (width * 80) / 60
   return (
     <div
-      className={`tile${selected ? ' selected' : ''}${joker ? ' joker' : ''}${highlight ? ' highlight' : ''}${dim ? ' dim' : ''}${onClick ? ' clickable' : ''}${className ? ' ' + className : ''}`}
+      className={`tile${selected ? ' selected' : ''}${joker ? ' joker' : ''}${highlight ? ' highlight' : ''}${match ? ' match' : ''}${dim ? ' dim' : ''}${onClick ? ' clickable' : ''}${className ? ' ' + className : ''}`}
       style={{ width, height: h + width * 0.1 }}
       onClick={onClick}
       title={title}

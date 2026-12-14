@@ -41,6 +41,8 @@ interface Store {
   setShowLobby: (v: boolean) => void
   lastOptions: NewGameOptions | null
   wallet: Wallet | null
+  hoverKind: number | null
+  setHoverKind: (k: number | null) => void
   loadWallet: () => Promise<void>
   resetWallet: () => Promise<boolean>
   startGame: (opts: NewGameOptions) => Promise<void>
@@ -82,6 +84,8 @@ export const useStore = create<Store>((set, get) => ({
   setShowLobby: (v) => set({ showLobby: v }),
   lastOptions: null,
   wallet: null,
+  hoverKind: null,
+  setHoverKind: (k) => set({ hoverKind: k }),
   loadWallet: async () => {
     const r = await fetch(`${BASE}api/wallet/${deviceId()}`)
     if (r.ok) set({ wallet: await r.json() })

@@ -1,10 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../store'
 import { DICTS } from '../i18n'
 import { Tile } from './Tile'
 import { ActionBar } from './ActionBar'
-import { tileKind, WIND_EN, WIND_ZH } from '../tiles'
+import { kindName, tileKind, WIND_EN, WIND_ZH } from '../tiles'
 import { avatarUrl } from '../avatar'
 import type { Action, GameView, Meld, PlayerView } from '../types'
 
@@ -93,6 +93,7 @@ function Compass({ view, S }: { view: GameView; S: number }) {
 // ---------------------------------------------------------------- one seat (rotated frame)
 function SeatFrame({ p, view, S }: { p: PlayerView; view: GameView; S: number }) {
   const lastDiscard = useStore((s) => s.lastDiscard)
+  const hoverKind = useStore((s) => s.hoverKind)
   const r = rel(p.seat)
   const jokers = new Set(view.joker_kinds)
   const C = S * 0.24
@@ -113,7 +114,7 @@ function SeatFrame({ p, view, S }: { p: PlayerView; view: GameView; S: number })
             className="pond-tile"
             style={{ left: (i % COLS) * pw, top: Math.floor(i / COLS) * stride, zIndex: 10 + Math.floor(i / COLS) }}
           >
-            <Tile id={d.tile} width={pw} dim={d.claimed} joker={jokers.has(tileKind(d.tile))} className={d.burned ? 'burned' : ''} />
+            <Tile id={d.tile} width={pw} dim={d.claimed && hoverKind !== tileKind(d.tile)} match={!d.claimed && hoverKind === tileKind(d.tile)} joker={jokers.has(tileKind(d.tile))} className={d.burned ? 'burned' : ''} />
             {d.tile === lastDiscard && !d.claimed && i === p.discards.length - 1 && (
               <motion.div className="last-marker" initial={{ y: -6 }} animate={{ y: [0, -5, 0] }} transition={{ repeat: Infinity, duration: 1.2 }} />
             )}
@@ -148,11 +149,12 @@ function SeatFrame({ p, view, S }: { p: PlayerView; view: GameView; S: number })
 }
 
 export function MeldView({ m, width, jokers }: { m: Meld; width: number; jokers?: Set<number> }) {
+  const hoverKind = useStore((s) => s.hoverKind)
   return (
     <div className="meld">
       {m.tiles.map((t, i) => {
         const back = t < 0 || (m.concealed && m.type === 'kong' && (i === 1 || i === 2) && t < 0)
-        return <Tile key={i} id={t} back={back} width={width} joker={t >= 0 && jokers?.has(tileKind(t))} />
+        return <Tile key={i} id={t} back={back} width={width} match={t >= 0 && hoverKind === tileKind(t)} joker={t >= 0 && jokers?.has(tileKind(t))} />
       })}
     </div>
   )
@@ -234,6 +236,8 @@ function HumanHand({ view, tileW, barH }: { view: GameView; tileW: number; barH:
   const t = DICTS[lang]
   const [confirm, setConfirm] = useState<number | null>(null)
   const [hint, setHint] = useState<string | null>(null)
+  const hoverKind = useStore((s) => s.hoverKind)
+  const setHoverKind = useStore((s) => s.setHoverKind)
   const me = view.players[HUMAN]
   const jokers = new Set(view.joker_kinds)
   const myTurn = view.phase === 'play' && view.current === HUMAN && view.awaiting.includes(HUMAN)
@@ -260,10 +264,33 @@ function HumanHand({ view, tileW, barH }: { view: GameView; tileW: number; barH:
     act({ type: 'discard', tile })
   }
 
+  // hovering a hand tile on your turn highlights the same tile everywhere and counts what is left
+  useEffect(() => {
+    if (!myTurn && hoverKind !== null) setHoverKind(null)
+  }, [myTurn, hoverKind, setHoverKind])
+  let count: { hand: number; seen: number; left: number } | null = null
+  if (myTurn && hoverKind !== null) {
+    let seen = 0
+    for (const p of view.players) {
+      for (const d of p.discards) if (!d.claimed && tileKind(d.tile) === hoverKind) seen++
+      for (const m of p.melds) for (const x of m.tiles) if (x >= 0 && tileKind(x) === hoverKind) seen++
+    }
+    if (tileKind(view.indicator) === hoverKind) seen++
+    const inHand = hand.filter((x) => tileKind(x) === hoverKind).length
+    const total = hoverKind >= 34 ? 1 : 4
+    count = { hand: inHand, seen, left: Math.max(0, total - inHand - seen) }
+  }
+
   const renderTile = (tile: number) => {
     const a = discardMap.get(tile)
     return (
-      <motion.div key={tile} layout transition={{ duration: 0.18 }}>
+      <motion.div
+        key={tile}
+        layout
+        transition={{ duration: 0.18 }}
+        onMouseEnter={myTurn ? () => setHoverKind(tileKind(tile)) : undefined}
+        onMouseLeave={() => setHoverKind(null)}
+      >
         <Tile
           id={tile}
           width={tileW}
@@ -287,7 +314,11 @@ function HumanHand({ view, tileW, barH }: { view: GameView; tileW: number; barH:
           <MeldView key={i} m={m} width={tileW * 0.9} jokers={jokers} />
         ))}
       </div>
-      {myTurn && <div className="turn-hint">{hint ?? t.yourTurn}</div>}
+      {myTurn && (
+        <div className="turn-hint">
+          {hint ?? (count && hoverKind !== null ? t.tileCount(kindName(hoverKind), count.hand, count.seen, count.left) : t.yourTurn)}
+        </div>
+      )}
       {confirm !== null && (
         <div className="modal-backdrop">
           <div className="modal small">
