@@ -1,0 +1,92 @@
+import { useEffect, useRef, useState } from 'react'
+import { useStore } from '../store'
+import { DICTS } from '../i18n'
+import { Tile } from './Tile'
+import { kindName } from '../tiles'
+
+const SECTIONS = ['patterns', 'win', 'sets', 'jokers', 'flowers']
+
+/** Right panel: Joker card on top, the pattern-points reference, then the game log. */
+export function SidePanel() {
+  const state = useStore((s) => s.state)
+  const reference = useStore((s) => s.reference)
+  const rules = useStore((s) => s.rules)
+  const log = useStore((s) => s.log)
+  const lang = useStore((s) => s.lang)
+  const t = DICTS[lang]
+  const [logOpen, setLogOpen] = useState(true)
+  const logRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    logRef.current?.scrollTo({ top: logRef.current.scrollHeight })
+  }, [log.length])
+  const view = state?.view
+  const minPoints = Number((rules as { min_points?: number } | null)?.min_points ?? 5)
+
+  return (
+    <aside className="side-panel">
+      {view && (
+        <section className="card joker-card">
+          <h3>{t.joker}</h3>
+          <div className="joker-row">
+            <div className="joker-col">
+              <Tile id={view.indicator} width={40} />
+              <span>{t.indicator}</span>
+            </div>
+            <span className="arrow">→</span>
+            <div className="joker-col">
+              <div className="joker-tiles">
+                {view.joker_kinds.map((k) => (
+                  <Tile key={k} kind={k} width={view.joker_kinds.length > 1 ? 30 : 40} joker />
+                ))}
+              </div>
+              <span>{view.joker_kinds.length > 1 ? `4 × ${t.joker}` : kindName(view.joker_kinds[0])}</span>
+            </div>
+          </div>
+        </section>
+      )}
+      <section className="card ref-card">
+        <h3>
+          {t.pointsRef}
+          <span className="min-badge">
+            {t.minNeeded}: {minPoints}
+          </span>
+        </h3>
+        <div className="ref-scroll">
+          {SECTIONS.map((sec) => (
+            <div key={sec} className="ref-section">
+              <div className="ref-section-title">
+                {t.sections[sec]}
+                {sec === 'patterns' && <small> ({t.withWithout})</small>}
+              </div>
+              {reference
+                .filter((r) => r.section === sec)
+                .map((r) => (
+                  <div key={r.key} className="ref-row">
+                    <div className="ref-name">
+                      <span className="en">{r.en}</span>
+                      <span className="zh">
+                        {r.zh} · {r.local}
+                      </span>
+                    </div>
+                    <div className="ref-pts">{r.points}</div>
+                  </div>
+                ))}
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className={`card log-card${logOpen ? '' : ' closed'}`}>
+        <h3 onClick={() => setLogOpen((v) => !v)} className="clickable">
+          {t.log} <span>{logOpen ? '▾' : '▸'}</span>
+        </h3>
+        {logOpen && (
+          <div className="log" ref={logRef}>
+            {log.map((l) => (
+              <div key={l.id}>{l.text}</div>
+            ))}
+          </div>
+        )}
+      </section>
+    </aside>
+  )
+}

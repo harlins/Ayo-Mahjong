@@ -1,0 +1,181 @@
+import { create } from 'zustand'
+import { DICTS, type Lang } from './i18n'
+import type { Action, GameEvent, RefRow, Rules, StateMsg } from './types'
+import { kindName, tileKind } from './tiles'
+
+export interface Callout {
+  id: number
+  seat: number
+  text: string
+}
+
+export interface LogLine {
+  id: number
+  text: string
+}
+
+export interface NewGameOptions {
+  rules: Partial<Rules>
+  opponents: string[]
+  use_llm: boolean
+  player_name: string
+}
+
+interface Store {
+  lang: Lang
+  setLang: (l: Lang) => void
+  config: { llm_available: boolean; llm_model: string | null; defaults: Rules; reference: RefRow[] } | null
+  loadConfig: () => Promise<void>
+  gameId: string | null
+  state: StateMsg | null
+  reference: RefRow[]
+  rules: Record<string, unknown> | null
+  connected: boolean
+  error: string | null
+  callouts: Callout[]
+  lastDiscard: number | null
+  log: LogLine[]
+  showLobby: boolean
+  setShowLobby: (v: boolean) => void
+  lastOptions: NewGameOptions | null
+  startGame: (opts: NewGameOptions) => Promise<void>
+  send: (msg: unknown) => void
+  act: (a: Partial<Action>) => void
+  next: () => void
+}
+
+let ws: WebSocket | null = null
+let seq = 1
+
+const CALL_EVENTS: Record<string, keyof typeof DICTS.en> = { chi: 'chi', pong: 'pong', kong: 'kong' }
+
+export const useStore = create<Store>((set, get) => ({
+  lang: (localStorage.getItem('jmi.lang') as Lang) || 'id',
+  setLang: (l) => {
+    localStorage.setItem('jmi.lang', l)
+    set({ lang: l })
+  },
+  config: null,
+  loadConfig: async () => {
+    const r = await fetch('/api/config')
+    const c = await r.json()
+    set({ config: c, reference: get().reference.length ? get().reference : c.reference })
+  },
+  gameId: null,
+  state: null,
+  reference: [],
+  rules: null,
+  connected: false,
+  error: null,
+  callouts: [],
+  lastDiscard: null,
+  log: [],
+  showLobby: true,
+  setShowLobby: (v) => set({ showLobby: v }),
+  lastOptions: null,
+  startGame: async (opts) => {
+    const r = await fetch('/api/games', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(opts),
+    })
+    if (!r.ok) {
+      set({ error: `Could not start game (${r.status})` })
+      return
+    }
+    const { id } = await r.json()
+    ws?.close()
+    set({ gameId: id, state: null, log: [], callouts: [], showLobby: false, lastOptions: opts, error: null })
+    connect(id)
+  },
+  send: (msg) => {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg))
+  },
+  act: (a) => get().send({ type: 'action', action: a }),
+  next: () => get().send({ type: 'next' }),
+}))
+
+function connect(id: string) {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws'
+  const sock = new WebSocket(`${proto}://${location.host}/ws/games/${id}`)
+  ws = sock
+  sock.onopen = () => useStore.setState({ connected: true })
+  sock.onclose = () => {
+    if (ws !== sock) return
+    useStore.setState({ connected: false })
+    // reconnect: the server resends the full state
+    setTimeout(() => {
+      if (ws === sock && useStore.getState().gameId === id) connect(id)
+    }, 1500)
+  }
+  sock.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data)
+    if (msg.type === 'error') {
+      useStore.setState({ error: msg.message })
+      setTimeout(() => useStore.setState({ error: null }), 2500)
+      return
+    }
+    if (msg.type !== 'state') return
+    const st = msg as StateMsg
+    const patch: Partial<Store> = { state: st }
+    if (st.reference) patch.reference = st.reference
+    if (st.full) patch.lastDiscard = st.view.pending?.tile ?? null
+    else {
+      const d = [...st.events].reverse().find((e) => e.e === 'discard' || e.e === 'claim' || e.e === 'deal')
+      if (d) patch.lastDiscard = d.e === 'discard' && !d.burned ? (d.tile ?? null) : null
+    }
+    if (st.rules) patch.rules = st.rules
+    if (!st.full) handleEvents(st)
+    else if (st.events.length) handleEvents({ ...st, events: [] })
+    useStore.setState(patch)
+  }
+}
+
+function handleEvents(st: StateMsg) {
+  const { lang } = useStore.getState()
+  const t = DICTS[lang]
+  const names = st.match.names
+  const callouts: Callout[] = []
+  const lines: LogLine[] = []
+  const add = (text: string) => lines.push({ id: seq++, text })
+  for (const e of st.events as GameEvent[]) {
+    const who = e.seat !== undefined ? names[e.seat] : ''
+    switch (e.e) {
+      case 'claim': {
+        const key = CALL_EVENTS[e.type ?? '']
+        if (key) callouts.push({ id: seq++, seat: e.seat!, text: String(t[key]) })
+        add(`${who}: ${String(t[key] ?? e.type)} ${e.tile !== undefined ? kindName(tileKind(e.tile)) : ''}`)
+        break
+      }
+      case 'kong':
+        if (e.kong !== undefined) {
+          callouts.push({ id: seq++, seat: e.seat!, text: t.kong })
+          add(`${who}: ${t.kong} (${e.kong}) ${e.kind !== undefined ? kindName(e.kind) : ''}`)
+        }
+        break
+      case 'win':
+        for (const s of e.seats ?? []) callouts.push({ id: seq++, seat: s, text: t.win + '!' })
+        add(`${(e.seats ?? []).map((s) => names[s]).join(', ')}: ${t.win}!`)
+        break
+      case 'flower':
+        add(`${who}: ${t.flower} ${e.tile !== undefined ? kindName(tileKind(e.tile)) : ''}`)
+        break
+      case 'discard':
+        if (e.burned) add(`${who}: Joker ${t.burned}`)
+        break
+      case 'draw_game':
+        add(t.draw)
+        break
+    }
+  }
+  for (const n of st.notes ?? []) add(`🤖 ${names[n.seat]}: ${n.text}`)
+  if (callouts.length || lines.length) {
+    useStore.setState((s) => ({
+      callouts: [...s.callouts, ...callouts],
+      log: [...s.log, ...lines].slice(-80),
+    }))
+    for (const c of callouts) {
+      setTimeout(() => useStore.setState((s) => ({ callouts: s.callouts.filter((x) => x.id !== c.id) })), 1600)
+    }
+  }
+}

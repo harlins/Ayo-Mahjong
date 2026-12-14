@@ -1,0 +1,154 @@
+import { useState } from 'react'
+import { motion } from 'framer-motion'
+import { useStore } from '../store'
+import { DICTS } from '../i18n'
+import { Tile } from './Tile'
+import { MeldView } from './Table'
+import { sortTiles, tileKind } from '../tiles'
+
+const AVATAR_COLORS = ['#3b82f6', '#e8743b', '#a855f7', '#14b8a6']
+const ORD = ['1st', '2nd', '3rd', '4th']
+
+/** End-of-hand screen: winning hand, itemised points (English over Chinese/local), ranking. */
+export function ScoreScreen() {
+  const state = useStore((s) => s.state)
+  const lang = useStore((s) => s.lang)
+  const next = useStore((s) => s.next)
+  const setShowLobby = useStore((s) => s.setShowLobby)
+  const t = DICTS[lang]
+  const [peek, setPeek] = useState(false)
+  const rec = state?.hand_end
+  if (!state || !rec) return null
+  const view = state.view
+  const names = state.match.names
+  const jokers = new Set(view.joker_kinds)
+  const res = rec.result
+  const matchOver = rec.match_over
+  const tournament = state.match.mode === 'tournament'
+  const orama = tournament && (state.rules as { tournament_settlement?: string } | undefined)?.tournament_settlement !== 'zero_sum'
+
+  const ranking = [0, 1, 2, 3]
+    .map((s) => ({ seat: s, delta: rec.deltas[s], total: rec.scores[s] }))
+    .sort((a, b) => (matchOver ? b.total - a.total : b.delta - a.delta))
+
+  if (peek) {
+    return (
+      <button className="peek-back btn primary" onClick={() => setPeek(false)}>
+        {t.ok}
+      </button>
+    )
+  }
+
+  return (
+    <motion.div className="score-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+      <div className="score-left">
+        {res.type === 'draw' && <div className="draw-banner">{t.draw}</div>}
+        {res.winners.map((w) => {
+          const melds = view.players[w.seat].melds
+          const concealed = sortTiles(w.hand.filter((x) => x !== res.tile || w.zimo))
+          const winTile = res.tile
+          return (
+            <div key={w.seat} className="winner-block">
+              <div className="winner-title">
+                <b>{names[w.seat]}</b> —{' '}
+                {w.zimo ? t.selfDrawn : `${t.winOnDiscard} ${res.from_seat !== null ? names[res.from_seat] : ''}`}
+              </div>
+              <div className="winner-hand">
+                {melds.map((m, i) => (
+                  <MeldView key={i} m={m} width={40} jokers={jokers} />
+                ))}
+                <div className="meld">
+                  {concealed.map((x) => (
+                      <Tile key={x} id={x} width={40} joker={jokers.has(tileKind(x))} highlight={w.zimo && x === winTile} />
+                  ))}
+                </div>
+                {!w.zimo && winTile !== null && (
+                  <div className="meld win-tile">
+                    <Tile id={winTile} width={40} highlight joker={jokers.has(tileKind(winTile))} />
+                  </div>
+                )}
+              </div>
+              <div className="score-items">
+                {w.score.items.map((it, i) => (
+                  <motion.div
+                    key={it.key}
+                    className="score-item"
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.15 + i * 0.07 }}
+                  >
+                    <div className="item-name">
+                      <span className="en">
+                        {it.en}
+                        {it.count > 1 ? ` × ${it.count}` : ''}
+                      </span>
+                      <span className="zh">
+                        {it.zh} · {it.local}
+                      </span>
+                    </div>
+                    <div className="item-pts">{it.points}</div>
+                  </motion.div>
+                ))}
+                {w.streak_bonus ? (
+                  <div className="score-item">
+                    <div className="item-name">
+                      <span className="en">Dealer streak</span>
+                      <span className="zh">連莊 · Lian Zhuang</span>
+                    </div>
+                    <div className="item-pts">{w.streak_bonus}</div>
+                  </div>
+                ) : null}
+              </div>
+              <div className="score-total">
+                <span className="total-badge">
+                  {w.points} {t.points}
+                </span>
+                {w.score.capped && <small> (cap)</small>}
+                {tournament && (
+                  <span className="conversion">{w.zimo ? t.conversion.zimo : t.conversion.discard}{orama ? ' · ORAMA' : ''}</span>
+                )}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      <div className="score-right">
+        {matchOver && <div className="match-over">{t.final}</div>}
+        {ranking.map((r, i) => (
+          <motion.div
+            key={r.seat}
+            className={`rank-row${i === 0 ? ' first' : ''}`}
+            initial={{ opacity: 0, x: 30 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.2 + i * 0.1 }}
+          >
+            <span className="rank-ord">{ORD[i]}</span>
+            <div className="rank-pic" style={{ background: AVATAR_COLORS[r.seat] }} />
+            <div className="rank-info">
+              <div className="rank-name">{names[r.seat]}</div>
+              <div className="rank-delta">
+                {r.delta > 0 ? '+' : ''}
+                {r.delta.toLocaleString()}
+              </div>
+              <div className="rank-total">Σ {r.total.toLocaleString()}</div>
+            </div>
+          </motion.div>
+        ))}
+        <div className="score-buttons">
+          <button className="btn ghost" onClick={() => setPeek(true)} title="Table">
+            👁
+          </button>
+          {matchOver ? (
+            <button className="btn primary big" onClick={() => setShowLobby(true)}>
+              {t.newMatch}
+            </button>
+          ) : (
+            <button className="btn primary big" onClick={next}>
+              {t.ok}
+            </button>
+          )}
+        </div>
+      </div>
+    </motion.div>
+  )
+}

@@ -1,0 +1,27 @@
+"""Settings from environment / backend/.env."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", extra="ignore")
+
+    llm_enabled: bool = False
+    llm_base_url: str = "http://localhost:8000/v1"
+    llm_api_key: str = "EMPTY"
+    llm_model: str = "vllm/Qwen4-35B-A3B"
+    llm_timeout_s: float = 8.0
+    llm_disable_thinking: bool = True
+
+    bot_delay_s: float = 0.7  # pause before a bot acts, so humans can follow
+    frontend_dist: Path = BACKEND_DIR.parent / "frontend" / "dist"
+    cors_origins: str = "http://localhost:5173"
+
+
+settings = Settings()

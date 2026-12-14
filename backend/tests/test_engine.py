@@ -1,0 +1,237 @@
+import random
+
+import pytest
+
+from app.engine.game import Game, IllegalAction
+from app.engine.hand import counts_from_kinds, decompositions, needed, seven_pairs
+from app.engine.joker import joker_kinds
+from app.engine.rules import HouseRules
+from app.engine.scoring import Meld, WinContext, flower_items, score_win
+from app.engine.tiles import CODE_TO_KIND as K
+from app.engine.tiles import NUM_TILES, tile_kind
+from app.engine.wall import RESERVED_TAIL, Wall
+
+
+def kinds(*codes: str) -> list[int]:
+    out = []
+    for c in codes:
+        out.append(K[c])
+    return out
+
+
+def hand(s: str) -> list[int]:
+    """'123M 456P 77S EEE' -> kinds"""
+    out = []
+    for grp in s.split():
+        if grp[-1] in "MPS" and grp[:-1].isdigit():
+            out += [K[d + grp[-1]] for d in grp[:-1]]
+        else:
+            # repeated honours: "EEE", "RDRDRD"
+            unit = grp[:2] if grp[:2] in K and grp[:2] not in ("E", "S", "W", "N") and len(grp) % 2 == 0 \
+                and grp[:2] in ("RD", "GD", "WD") else grp[0]
+            out += [K[unit]] * (len(grp) // len(unit))
+    return out
+
+
+# ------------------------------------------------------------------ jokers & wall
+def test_joker_sequence():
+    assert joker_kinds(K["3P"]) == {K["4P"]}
+    assert joker_kinds(K["9M"]) == {K["1M"]}
+    assert joker_kinds(K["N"]) == {K["E"]}
+    assert joker_kinds(K["WD"]) == {K["RD"]}
+    assert joker_kinds(K["RF2"]) == {K["BF1"], K["BF2"], K["BF3"], K["BF4"]}
+    assert joker_kinds(K["BF4"]) == {K["RF1"], K["RF2"], K["RF3"], K["RF4"]}
+
+
+def test_wall_reserve_and_indicator():
+    w = Wall(random.Random(1))
+    ind = w.indicator_tile
+    drawn = []
+    while w.can_draw():
+        drawn.append(w.draw())
+    assert w.remaining == RESERVED_TAIL
+    while w.can_draw_tail():
+        drawn.append(w.draw_tail())
+    assert ind not in drawn
+    assert sorted(drawn + [ind]) == list(range(NUM_TILES))
+
+
+# ------------------------------------------------------------------ hand analysis
+def test_needed_complete_and_ready():
+    win = hand("123M 456M 789P 111S EE")
+    assert needed(counts_from_kinds(win), 0, 4, True) == 0
+    ready = hand("123M 456M 789P 111S E")
+    assert needed(counts_from_kinds(ready), 0, 4, True) == 1
+
+
+def test_needed_with_jokers():
+    h = hand("123M 46M 789P 111S E")  # 13 tiles... gap 5M and pair
+    assert needed(counts_from_kinds(h), 1, 4, True) == 1
+    assert needed(counts_from_kinds(h), 2, 4, True) == 0 or len(h) + 2 != 14
+
+
+def test_decompositions_jokers():
+    h = hand("123M 456M 789P 11S E")  # 12 tiles + 2 jokers
+    ds = decompositions(counts_from_kinds(h), 2, 4)
+    assert ds
+    pure = decompositions(counts_from_kinds(hand("123M 456M 789P")), 5, 4)
+    assert any(any(g.type == "jpong" for g in d) for d in pure)
+
+
+def test_seven_pairs_four_of_a_kind():
+    h = hand("1111M 22P 33P 44S 55S EE")
+    assert seven_pairs(counts_from_kinds(h), 0) is not None
+
+
+# ------------------------------------------------------------------ scoring
+def ctx(k: list[int], jokers=0, melds=None, flowers=None, seat=0, prev=0, **kw):
+    return WinContext(k, jokers, melds or [], flowers if flowers is not None else [K["BF2"]],
+                      seat, prev, **kw)
+
+
+def keys(res):
+    return {i.key: i.points for i in res.items}
+
+
+def test_full_flush_all_chows_no_joker():
+    r = score_win(ctx(hand("123M 456M 789M 234M 55M")), HouseRules())
+    ks = keys(r)
+    assert ks["full_flush_chows"] == 40
+    assert "all_chows" not in ks and "full_flush" not in ks and "half_flush" not in ks
+    assert ks["no_joker"] == 2 and ks["concealed"] == 2
+
+
+def test_half_flush_with_joker_values():
+    r = score_win(ctx(hand("123M 456M 789M RDRDRD E"), jokers=1), HouseRules())
+    ks = keys(r)
+    assert ks["half_flush"] == 5  # with joker
+    assert ks["red_dragon"] == 2
+    assert ks["joker"] == 1
+
+
+def test_big_three_dragons_excludes_dragon_pongs():
+    h = hand("RD RD RD GD GD GD WD WD WD 123P 55S")
+    r = score_win(ctx(h), HouseRules())
+    ks = keys(r)
+    assert ks["big_three_dragons"] == 40
+    assert "red_dragon" not in ks
+
+
+def test_seven_pairs_excludes_concealed():
+    r = score_win(ctx(hand("11M 22M 33P 44P 55S 66S EE")), HouseRules())
+    ks = keys(r)
+    assert ks["seven_pairs"] == 20 and "concealed" not in ks
+
+
+def test_kong_points_and_open_hand():
+    melds = [Meld("kong", K["5P"], [], concealed=False), Meld("pong", K["E"], [])]
+    r = score_win(ctx(hand("123M 456M 99S"), melds=melds, seat=0, prev=0), HouseRules())
+    ks = keys(r)
+    assert ks["exposed_kong"] == 3
+    assert ks["prevalent_wind"] == 1 and ks["seat_wind"] == 1
+    assert "concealed" not in ks
+
+
+def test_joker_pair_bonus_chosen():
+    r = score_win(ctx(hand("123M 456M 789P 123S"), jokers=2), HouseRules())
+    ks = keys(r)
+    assert ks.get("joker_pair") == 10
+
+
+def test_flowers():
+    E = 0
+    it = {i.key: i.points for i in flower_items([K["RF1"], K["RF2"], K["RF3"], K["RF4"]], E)}
+    assert it == {"four_red_flowers": 7}
+    it = {i.key: i.points for i in flower_items([K["RF1"], K["BF1"]], E)}
+    assert it == {"red_flower": 1, "seat_flower": 2}
+    it = {i.key: i.points for i in flower_items([], E)}
+    assert it == {"no_flowers": 2}
+
+
+# ------------------------------------------------------------------ game flow
+def build_wall(hands: dict[int, list[str]], rest_seed=0, indicator: str = "WD") -> list[int]:
+    """Build a wall so that seats get the given hands (13 tiles; dealer 0 gets a 14th = first of
+    'draws' list)."""
+    pool = list(range(NUM_TILES))
+    def take(code):
+        k = K[code]
+        for t in pool:
+            if tile_kind(t) == k:
+                pool.remove(t)
+                return t
+        raise ValueError(code)
+    seats = {s: [take(c) for c in hands.get(s, [])] for s in range(4)}
+    ind = take(indicator)
+    rng = random.Random(rest_seed)
+    # never put flowers in fillers to keep tests deterministic
+    flowers = [t for t in pool if tile_kind(t) >= 34]
+    pool = [t for t in pool if tile_kind(t) < 34]
+    rng.shuffle(pool)
+    for s in range(4):
+        need = 14 if s == 0 else 13
+        while len(seats[s]) < need:
+            seats[s].append(pool.pop())
+    order = []
+    idx = {s: 0 for s in range(4)}
+    for _ in range(13):
+        for s in range(4):
+            order.append(seats[s][idx[s]])
+            idx[s] += 1
+    order.append(seats[0][13])
+    rest = pool + flowers
+    tiles = order + rest
+    # put indicator at its fixed position
+    pos = 2 * (72 - 9)
+    tiles.insert(pos, ind)
+    assert len(tiles) == NUM_TILES
+    return tiles
+
+
+def test_chi_options_and_priority():
+    # seat 0 discards 4M; seat 1 has 2M 3M 5M -> two chi options; seat 2 has 44M -> pong wins
+    wall = build_wall({0: ["4M"], 1: ["2M", "3M", "5M"], 2: ["4M", "4M"]})
+    g = Game(HouseRules(), wall_tiles=wall)
+    t4 = next(t for t in g.players[0].hand if tile_kind(t) == K["4M"])
+    g.submit(0, {"type": "discard", "tile": t4})
+    assert g.phase == "claim"
+    chis = [a for a in g.legal_actions(1) if a["type"] == "chi"]
+    assert len(chis) >= 2
+    assert any(a["type"] == "pong" for a in g.legal_actions(2))
+    g.submit(1, chis[0])
+    for s in g.awaiting():
+        a = next(x for x in g.legal_actions(s) if x["type"] == ("pong" if s == 2 else "pass"))
+        g.submit(s, a)
+    assert g.current == 2 and g.players[2].melds[0].type == "pong"
+
+
+def test_joker_discard_locked_and_burn():
+    wall = build_wall({0: ["RD"]}, indicator="WD")  # joker = RD
+    g = Game(HouseRules(), wall_tiles=wall)
+    jt = next(t for t in g.players[0].hand if tile_kind(t) == K["RD"])
+    with pytest.raises(IllegalAction):
+        g.submit(0, {"type": "discard", "tile": jt})
+    g2 = Game(HouseRules(kim_discard_rule="allow_deadhand"), wall_tiles=wall)
+    g2.submit(0, {"type": "discard", "tile": jt})
+    assert g2.players[0].discards[-1].burned
+    assert g2.players[0].dead_hand
+    assert g2.phase == "play" and g2.current == 1  # claims skipped
+
+
+def test_full_random_games_terminate():
+    from app.ai.heuristic import HeuristicBot
+
+    bots = [HeuristicBot(lv, seed=i) for i, lv in enumerate(["easy", "normal", "hard", "normal"])]
+    for seed in range(6):
+        g = Game(HouseRules(min_points=0), seed=seed)
+        steps = 0
+        while g.phase != "ended":
+            for s in g.awaiting():
+                acts = g.legal_actions(s)
+                if acts:
+                    g.submit(s, bots[s].decide_sync(g, s, acts))
+                    break
+            steps += 1
+            assert steps < 2000
+        total = sum(len(p.hand) + sum(len(m.tiles) for m in p.melds) + len(p.flowers)
+                    + len(p.discards) for p in g.players)
+        assert total + g.wall.remaining + 1 == NUM_TILES or g.result["type"] == "win"

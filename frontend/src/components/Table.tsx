@@ -1,0 +1,321 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { useStore } from '../store'
+import { DICTS } from '../i18n'
+import { Tile } from './Tile'
+import { ActionBar } from './ActionBar'
+import { tileKind, WIND_EN, WIND_ZH } from '../tiles'
+import type { Action, GameView, Meld, PlayerView } from '../types'
+
+const HUMAN = 0
+
+function useSize(ref: React.RefObject<HTMLDivElement | null>) {
+  const [size, setSize] = useState({ w: 1200, h: 700 })
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }))
+    ro.observe(el)
+    setSize({ w: el.clientWidth, h: el.clientHeight })
+    return () => ro.disconnect()
+  }, [ref])
+  return size
+}
+
+/** Relative position on screen: 0 bottom (you), 1 right (next), 2 top, 3 left. */
+const rel = (seat: number) => (seat - HUMAN + 4) % 4
+
+export function Table() {
+  const state = useStore((s) => s.state)
+  const wrap = useRef<HTMLDivElement>(null)
+  const { w, h } = useSize(wrap)
+  if (!state) return <div className="table-wrap" ref={wrap} />
+  const view = state.view
+  const handW = Math.max(30, Math.min(64, (w - 40) / 19.5))
+  const handBarH = handW * 1.5 + 18
+  const S = Math.max(260, Math.min(h - handBarH - 4, w * 0.62))
+  const cy = (h - handBarH) / 2
+  return (
+    <div className="table-wrap" ref={wrap}>
+      <div className="felt" />
+      <div className="plane" style={{ width: S, height: S, left: w / 2 - S / 2, top: cy - S / 2 }}>
+        <div className="plane-inner">
+          <Compass view={view} S={S} />
+          {view.players.map((p) => (
+            <SeatFrame key={p.seat} p={p} view={view} S={S} />
+          ))}
+        </div>
+      </div>
+      {view.players.map((p) => (
+        <Avatar key={p.seat} p={p} view={view} w={w} h={h} S={S} cy={cy} />
+      ))}
+      <Callouts w={w} h={h} S={S} cy={cy} />
+      <HumanHand view={view} tileW={handW} barH={handBarH} />
+      <ActionBar bottom={handBarH + 8} />
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- centre compass
+function Compass({ view, S }: { view: GameView; S: number }) {
+  const lang = useStore((s) => s.lang)
+  const match = useStore((s) => s.state!.match)
+  const t = DICTS[lang]
+  const C = S * 0.27
+  const gameLabel = match.games_total ? `${match.game_no + 1}/${match.games_total}` : `${match.game_no + 1}`
+  return (
+    <div className="compass" style={{ width: C, height: C, left: S / 2 - C / 2, top: S / 2 - C / 2 }}>
+      {view.players.map((p) => {
+        const r = rel(p.seat)
+        const active = view.current === p.seat && view.phase === 'play'
+        return (
+          <div key={p.seat} className={`compass-side r${r}${active ? ' active' : ''}`}>
+            <span className={`wind-badge${p.seat === view.dealer ? ' dealer' : ''}`}>
+              <b>{WIND_ZH[p.wind]}</b>
+              {WIND_EN[p.wind][0]}
+            </span>
+            <span className="turn-bar" />
+          </div>
+        )
+      })}
+      <div className="compass-center">
+        <div className="round">
+          {WIND_EN[view.prevalent_wind]} · {t.game} {gameLabel}
+        </div>
+        <div className="left-count">{view.live_remaining}</div>
+        <div className="left-label">{t.tilesLeft}</div>
+      </div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- one seat (rotated frame)
+function SeatFrame({ p, view, S }: { p: PlayerView; view: GameView; S: number }) {
+  const lastDiscard = useStore((s) => s.lastDiscard)
+  const r = rel(p.seat)
+  const jokers = new Set(view.joker_kinds)
+  const C = S * 0.27
+  const pw = S * 0.045
+  const rows = Math.ceil(p.discards.length / 6)
+  const stride = rows > 4 ? (pw * 1.2 * 4) / rows : pw * 1.2
+  const oppW = S * 0.033
+  const flowerW = S * 0.036
+  return (
+    <div className="seat-frame" style={{ transform: `rotate(${-90 * r}deg)` }}>
+      {/* discard pond in front of the player */}
+      <div className="pond" style={{ left: -3 * pw, top: C / 2 + 6, width: 6 * pw }}>
+        {p.discards.map((d, i) => (
+          <div
+            key={i}
+            className="pond-tile"
+            style={{ left: (i % 6) * pw, top: Math.floor(i / 6) * stride, zIndex: 10 + Math.floor(i / 6) }}
+          >
+            <Tile id={d.tile} width={pw} dim={d.claimed} joker={jokers.has(tileKind(d.tile))} className={d.burned ? 'burned' : ''} />
+            {d.tile === lastDiscard && !d.claimed && i === p.discards.length - 1 && (
+              <motion.div className="last-marker" initial={{ y: -6 }} animate={{ y: [0, -5, 0] }} transition={{ repeat: Infinity, duration: 1.2 }} />
+            )}
+          </div>
+        ))}
+      </div>
+      {/* revealed flowers, stacked near the player's corner */}
+      <div className="flowers" style={{ left: -S * 0.4, top: S * 0.27 }}>
+        {p.flowers.map((f, i) => (
+          <div key={f} style={{ position: 'absolute', left: Math.floor(i / 4) * (flowerW + 3), top: (i % 4) * flowerW * 0.95 }}>
+            <Tile id={f} width={flowerW} />
+          </div>
+        ))}
+      </div>
+      {/* opponents: concealed hand (backs) and melds along their edge */}
+      {r !== 0 && (
+        <div className="opp-row" style={{ top: S * 0.455 }}>
+          <div className="opp-hand">
+            {Array.from({ length: p.hand ? p.hand.length : p.hand_count }).map((_, i) => (
+              <Tile key={i} id={p.hand ? p.hand[i] : -1} back={!p.hand} width={oppW} />
+            ))}
+          </div>
+          <div className="opp-melds">
+            {p.melds.map((m, i) => (
+              <MeldView key={i} m={m} width={oppW} jokers={jokers} />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function MeldView({ m, width, jokers }: { m: Meld; width: number; jokers?: Set<number> }) {
+  return (
+    <div className="meld">
+      {m.tiles.map((t, i) => {
+        const back = t < 0 || (m.concealed && m.type === 'kong' && (i === 1 || i === 2) && t < 0)
+        return <Tile key={i} id={t} back={back} width={width} joker={t >= 0 && jokers?.has(tileKind(t))} />
+      })}
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- avatars
+const AVATAR_COLORS = ['#3b82f6', '#e8743b', '#a855f7', '#14b8a6']
+
+function Avatar({ p, view, w, h, S, cy }: { p: PlayerView; view: GameView; w: number; h: number; S: number; cy: number }) {
+  const match = useStore((s) => s.state!.match)
+  const lang = useStore((s) => s.lang)
+  const t = DICTS[lang]
+  const r = rel(p.seat)
+  const pos: React.CSSProperties =
+    r === 0
+      ? { left: Math.max(8, w / 2 - S / 2 - 120), top: cy + S * 0.3 }
+      : r === 1
+        ? { left: Math.min(w - 112, w / 2 + S / 2 + 16), top: cy - 50 }
+        : r === 2
+          ? { left: Math.min(w - 112, w / 2 + S * 0.32), top: Math.max(6, cy - S / 2 - 8) }
+          : { left: Math.max(8, w / 2 - S / 2 - 112), top: cy - 50 }
+  void h
+  const name = match.names[p.seat]
+  const level = match.levels[p.seat]
+  const active = view.current === p.seat && view.phase === 'play'
+  return (
+    <div className={`avatar${active ? ' active' : ''}`} style={pos} data-seat={p.seat}>
+      <div className="avatar-pic" style={{ background: AVATAR_COLORS[p.seat] }}>
+        <svg viewBox="0 0 40 40" width="100%" height="100%">
+          <circle cx="20" cy="15" r="8" fill="rgba(255,255,255,.9)" />
+          <path d="M6 38 a14 12 0 0 1 28 0 z" fill="rgba(255,255,255,.9)" />
+        </svg>
+        <span className="avatar-wind">{WIND_ZH[p.wind]}</span>
+        {p.seat === view.dealer && <span className="dealer-chip" title={t.dealer}>D</span>}
+      </div>
+      <div className="avatar-name">
+        {p.seat === HUMAN ? name || t.you : name}
+        {level !== 'human' && <small> · {t.difficulty[level.replace('+llm', '')] ?? level}{level.includes('llm') ? ' AI' : ''}</small>}
+      </div>
+      <div className="avatar-score">
+        <span className="coin" />
+        {match.scores[p.seat].toLocaleString()}
+      </div>
+      {p.dead_hand && <div className="dead-hand">Dead Hand</div>}
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- animated call texts
+function Callouts({ w, S, cy }: { w: number; h: number; S: number; cy: number }) {
+  const callouts = useStore((s) => s.callouts)
+  const posFor = (seat: number): React.CSSProperties => {
+    const r = rel(seat)
+    if (r === 0) return { left: w / 2 - 80, top: cy + S * 0.3 }
+    if (r === 1) return { left: w / 2 + S * 0.28, top: cy - 30 }
+    if (r === 2) return { left: w / 2 - 80, top: cy - S * 0.38 }
+    return { left: w / 2 - S * 0.28 - 160, top: cy - 30 }
+  }
+  return (
+    <AnimatePresence>
+      {callouts.map((c) => (
+        <motion.div
+          key={c.id}
+          className="callout"
+          style={posFor(c.seat)}
+          initial={{ scale: 0.3, opacity: 0, y: 20 }}
+          animate={{ scale: [0.3, 1.25, 1], opacity: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 1.3, y: -20 }}
+          transition={{ duration: 0.45 }}
+        >
+          {c.text}
+        </motion.div>
+      ))}
+    </AnimatePresence>
+  )
+}
+
+// ---------------------------------------------------------------- your hand
+function HumanHand({ view, tileW, barH }: { view: GameView; tileW: number; barH: number }) {
+  const lang = useStore((s) => s.lang)
+  const act = useStore((s) => s.act)
+  const t = DICTS[lang]
+  const [selected, setSelected] = useState<number | null>(null)
+  const [confirm, setConfirm] = useState<number | null>(null)
+  const [hint, setHint] = useState<string | null>(null)
+  const me = view.players[HUMAN]
+  const jokers = new Set(view.joker_kinds)
+  const myTurn = view.phase === 'play' && view.current === HUMAN && view.awaiting.includes(HUMAN)
+  const discardMap = new Map<number, Action>()
+  for (const a of view.actions) if (a.type === 'discard' && a.tile !== undefined) discardMap.set(a.tile, a)
+  useEffect(() => setSelected(null), [view.current, view.phase, me.hand?.length])
+
+  const hand = me.hand ?? []
+  const drawn = myTurn && view.drawn_tile !== null && hand.includes(view.drawn_tile) ? view.drawn_tile : null
+  const main = hand.filter((x) => x !== drawn)
+
+  const click = (tile: number) => {
+    if (!myTurn) return
+    const a = discardMap.get(tile)
+    if (!a) return
+    if (a.enabled === false) {
+      setHint(t.jokerLocked)
+      setTimeout(() => setHint(null), 1800)
+      return
+    }
+    if (selected !== tile) {
+      setSelected(tile)
+      return
+    }
+    if (a.confirm) {
+      setConfirm(tile)
+      return
+    }
+    act({ type: 'discard', tile })
+    setSelected(null)
+  }
+
+  const renderTile = (tile: number) => {
+    const a = discardMap.get(tile)
+    return (
+      <motion.div key={tile} layout transition={{ duration: 0.18 }}>
+        <Tile
+          id={tile}
+          width={tileW}
+          joker={jokers.has(tileKind(tile))}
+          locked={myTurn && a?.enabled === false}
+          selected={selected === tile}
+          onClick={myTurn ? () => click(tile) : undefined}
+        />
+      </motion.div>
+    )
+  }
+
+  return (
+    <div className="hand-bar" style={{ height: barH }}>
+      <div className="hand-tiles">
+        {main.map(renderTile)}
+        {drawn !== null && <div className="drawn-gap" style={{ width: tileW * 0.35 }} />}
+        {drawn !== null && renderTile(drawn)}
+      </div>
+      <div className="hand-melds">
+        {me.melds.map((m, i) => (
+          <MeldView key={i} m={m} width={tileW * 0.72} jokers={jokers} />
+        ))}
+      </div>
+      {myTurn && <div className="turn-hint">{hint ?? t.yourTurn}</div>}
+      {confirm !== null && (
+        <div className="modal-backdrop">
+          <div className="modal small">
+            <p>{t.confirmJoker}</p>
+            <Tile id={confirm} width={48} joker />
+            <div className="modal-buttons">
+              <button className="btn" onClick={() => setConfirm(null)}>{t.cancel}</button>
+              <button
+                className="btn primary"
+                onClick={() => {
+                  act({ type: 'discard', tile: confirm })
+                  setConfirm(null)
+                }}
+              >
+                {t.yes}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
