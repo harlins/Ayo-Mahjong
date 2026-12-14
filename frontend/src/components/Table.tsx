@@ -96,20 +96,22 @@ function SeatFrame({ p, view, S }: { p: PlayerView; view: GameView; S: number })
   const r = rel(p.seat)
   const jokers = new Set(view.joker_kinds)
   const C = S * 0.24
-  const pw = S * 0.058
-  const rows = Math.ceil(p.discards.length / 6)
-  const stride = rows > 4 ? (pw * 1.22 * 4) / rows : pw * 1.22
-  const oppW = S * 0.056
+  const pw = S * 0.07
+  const COLS = 7
+  const rows = Math.ceil(p.discards.length / COLS)
+  const stride = rows > 3 ? (pw * 1.22 * 3) / rows : pw * 1.22
+  const oppW = S * 0.05
+  const meldW = S * 0.066
   const flowerW = S * 0.046
   return (
     <div className="seat-frame" style={{ transform: `rotate(${-90 * r}deg)` }}>
       {/* discard pond in front of the player */}
-      <div className="pond" style={{ left: -C / 2, top: C / 2 + 6, width: 6 * pw }}>
+      <div className="pond" style={{ left: -C / 2, top: C / 2 + 6, width: COLS * pw }}>
         {p.discards.map((d, i) => (
           <div
             key={i}
             className="pond-tile"
-            style={{ left: (i % 6) * pw, top: Math.floor(i / 6) * stride, zIndex: 10 + Math.floor(i / 6) }}
+            style={{ left: (i % COLS) * pw, top: Math.floor(i / COLS) * stride, zIndex: 10 + Math.floor(i / COLS) }}
           >
             <Tile id={d.tile} width={pw} dim={d.claimed} joker={jokers.has(tileKind(d.tile))} className={d.burned ? 'burned' : ''} />
             {d.tile === lastDiscard && !d.claimed && i === p.discards.length - 1 && (
@@ -128,7 +130,7 @@ function SeatFrame({ p, view, S }: { p: PlayerView; view: GameView; S: number })
       </div>
       {/* opponents: concealed hand (backs) and melds along their edge */}
       {r !== 0 && (
-        <div className="opp-row" style={{ top: S * 0.5 - oppW * 1.5, left: -S * 0.37 }}>
+        <div className="opp-row" style={{ top: S * 0.5 - meldW * 1.45, left: -S * 0.4 }}>
           <div className="opp-hand">
             {Array.from({ length: p.hand ? p.hand.length : p.hand_count }).map((_, i) => (
               <Tile key={i} id={p.hand ? p.hand[i] : -1} back={!p.hand} width={oppW} />
@@ -136,7 +138,7 @@ function SeatFrame({ p, view, S }: { p: PlayerView; view: GameView; S: number })
           </div>
           <div className="opp-melds">
             {p.melds.map((m, i) => (
-              <MeldView key={i} m={m} width={oppW} jokers={jokers} />
+              <MeldView key={i} m={m} width={meldW} jokers={jokers} />
             ))}
           </div>
         </div>
@@ -282,7 +284,7 @@ function HumanHand({ view, tileW, barH }: { view: GameView; tileW: number; barH:
       </div>
       <div className="hand-melds">
         {me.melds.map((m, i) => (
-          <MeldView key={i} m={m} width={tileW * 0.72} jokers={jokers} />
+          <MeldView key={i} m={m} width={tileW * 0.9} jokers={jokers} />
         ))}
       </div>
       {myTurn && <div className="turn-hint">{hint ?? t.yourTurn}</div>}
