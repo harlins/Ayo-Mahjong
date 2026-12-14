@@ -140,4 +140,6 @@ if dist.exists():
         f = (dist / path).resolve()
         if path and f.is_file() and dist.resolve() in f.parents:
             return FileResponse(f)
-        return FileResponse(dist / "index.html")
+        # no-cache: the browser revalidates the page on every load, so a new build (new hashed bundle) is picked
+        # up by a plain refresh; the hashed /assets files themselves can stay cached
+        return FileResponse(dist / "index.html", headers={"Cache-Control": "no-cache"})

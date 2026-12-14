@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import random
+import re
 import time
 import uuid
 from dataclasses import fields
@@ -54,6 +55,17 @@ def get_sessions_db() -> SessionDB:
         _sessions_db = SessionDB(path)
     return _sessions_db
 
+
+
+def frontend_build() -> str | None:
+    """Name of the JS bundle the current frontend build loads (index-<hash>.js). A page sees it on (re)connect
+    and reloads itself if it runs another build, e.g. a tab left open across a deploy and a server restart."""
+    try:
+        html = (settings.frontend_dist / "index.html").read_text()
+    except OSError:
+        return None
+    m = re.search(r"assets/(index-[\w-]+\.js)", html)
+    return m.group(1) if m else None
 
 class GameSession:
     def __init__(self, rules: HouseRules, opponents: list[str], use_llm: bool,
@@ -156,6 +168,7 @@ class GameSession:
             "view": g.view(HUMAN),
             "events": events,
             "full": full,
+            "build": frontend_build() if full else None,
             "notes": notes,
             "deadline_ms": int(self.deadline * 1000) if self.deadline else None,
             "match": {

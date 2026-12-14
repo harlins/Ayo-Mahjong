@@ -134,6 +134,7 @@ export interface StateMsg {
   view: GameView
   events: GameEvent[]
   full: boolean
+  build?: string | null
   notes: { seat: number; text: string }[]
   deadline_ms: number | null
   match: MatchInfo

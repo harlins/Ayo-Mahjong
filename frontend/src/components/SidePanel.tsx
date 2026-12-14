@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { DICTS } from '../i18n'
 import { Tile } from './Tile'
+import { OfferView, offerOf, SpotlightView } from './Table'
 import { kindName } from '../tiles'
 
 const SECTIONS = ['patterns', 'win', 'sets', 'jokers', 'flowers']
@@ -12,6 +13,7 @@ export function SidePanel() {
   const reference = useStore((s) => s.reference)
   const rules = useStore((s) => s.rules)
   const log = useStore((s) => s.log)
+  const spotlight = useStore((s) => s.spotlight)
   const lang = useStore((s) => s.lang)
   const t = DICTS[lang]
   const [logOpen, setLogOpen] = useState(true)
@@ -25,7 +27,13 @@ export function SidePanel() {
   return (
     <aside className="side-panel">
       {view && (
-        <section className="card joker-card">
+        <section className={`card joker-card${spotlight || offerOf(view) !== null ? ' spotlit' : ''}`}>
+          {offerOf(view) !== null ? (
+            <OfferView big />
+          ) : spotlight ? (
+            <SpotlightView sp={spotlight} big />
+          ) : (
+          <>
           <h3>{t.joker}</h3>
           <div className="joker-row">
             <div className="joker-col">
@@ -42,6 +50,8 @@ export function SidePanel() {
               <span>{view.joker_kinds.length > 1 ? `4 × ${t.joker}` : kindName(view.joker_kinds[0])}</span>
             </div>
           </div>
+          </>
+          )}
         </section>
       )}
       <section className="card ref-card">

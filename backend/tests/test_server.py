@@ -217,3 +217,17 @@ def test_disabled_win_does_not_hold_the_claim_window(tmp_path):
     s.match.game = enabled
     asyncio.run(s._claim_window())
     assert enabled.submitted == [] and len(waited) == 1
+
+
+def test_full_snapshot_names_the_frontend_build(tmp_path):
+    """Open pages compare this with their own bundle and reload after a deploy."""
+    from app.server.session import frontend_build
+    (tmp_path / "index.html").write_text('<script type="module" src="/mahjong/assets/index-AbC_12-x.js"></script>')
+    old = settings.frontend_dist
+    settings.frontend_dist = tmp_path
+    try:
+        assert frontend_build() == "index-AbC_12-x.js"
+        (tmp_path / "index.html").unlink()
+        assert frontend_build() is None
+    finally:
+        settings.frontend_dist = old
