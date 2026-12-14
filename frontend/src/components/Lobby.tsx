@@ -15,6 +15,7 @@ const DEFAULT_RULES: Rules = {
   tournament_settlement: 'orama',
   games_per_match: 8,
   rate: 50,
+  gambling_kong_pay: false,
   claim_timeout_s: 10,
 }
 
@@ -144,6 +145,10 @@ export function Lobby() {
                   <small>{t.rateHint}</small>
                   <small>{t.rateRule(rules.rate)}</small>
                 </div>
+                <label className="check">
+                  <input type="checkbox" checked={rules.gambling_kong_pay} onChange={(e) => set('gambling_kong_pay', e.target.checked)} />
+                  {t.gamblingKongPay}
+                </label>
                 {wallet && (
                   <div className={`wallet-line${wallet.bankrupt ? ' broke' : ''}`}>
                     <span className="coin" /> {t.yourCoins}: <b>{wallet.player.toLocaleString()}</b>
