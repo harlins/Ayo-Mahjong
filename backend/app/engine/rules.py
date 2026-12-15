@@ -8,10 +8,10 @@ from typing import Any, Literal
 KimDiscardRule = Literal["locked", "allow_burn", "allow_deadhand"]
 MatchMode = Literal["tournament", "gambling"]
 TournamentSettlement = Literal["orama", "zero_sum"]
-# Point table. Only the community "Mahjong KIM (classic)" table exists for now; the official PB ORAMA
-# "Poin 108" table will be added as a second ruleset once the official rulebook is in hand.
-Ruleset = Literal["kim_classic"]
-RULESETS: tuple[str, ...] = ("kim_classic",)
+# Point table: the community "Mahjong KIM (classic)" table, or the official PB ORAMA "Peraturan Poin 108"
+# (Panduan Ringkas v1.0.0 Deklarasi). orama108 also fixes the table rules the rulebook sets (see apply_ruleset).
+Ruleset = Literal["kim_classic", "orama108"]
+RULESETS: tuple[str, ...] = ("kim_classic", "orama108")
 
 
 @dataclass
@@ -44,7 +44,7 @@ class HouseRules:
     kong_paid_on_draw: bool = False  # rulebook §6A pays kongs on a draw; user default: nobody pays on a draw
     match_mode: MatchMode = "tournament"
     tournament_settlement: TournamentSettlement = "orama"
-    games_per_match: int = 8  # tournament: 8 games, dealer always rotates
+    games_per_match: int = 8  # tournament: 8 games (kim_classic: the dealer always rotates)
     # gambling: coins per point. Default 100 (faster, more swing) against a 10,000 bankroll: a typical
     # discard loss is ~2,000 (20%), a 1-in-100 hand ~7,000. 50 is the slower option (~1,000 / ~3,500).
     rate: int = 100
@@ -52,6 +52,30 @@ class HouseRules:
     start_coins: int = 10000  # gambling: every player and every new bot starts with this
     claim_timeout_s: float = 10.0
     values: ScoreValues = field(default_factory=ScoreValues)
+
+    def __post_init__(self) -> None:
+        self.apply_ruleset()
+
+    def apply_ruleset(self) -> None:
+        """orama108: the rules PB ORAMA sets, so they are not house options.
+
+        - Missed Win (Etika 8): after passing a valid Win, no Win at all until your own next turn is done.
+        - Discarding a Joker (Sanksi 7): allowed, but that player cannot win this game (may still claim).
+        - Direct points (BAB X): kongs score even without winning, also on a draw.
+        - One winner per game; a Pong becomes a Kong only with your own drawn tile; no point cap.
+        """
+        if self.ruleset != "orama108":
+            return
+        self.missed_win_lock = True
+        self.kim_discard_rule = "allow_deadhand"
+        self.kong_paid_on_draw = True
+        self.allow_multiple_winners = False
+        self.added_kong_from_discard = False
+        self.point_cap = None
+
+    @property
+    def orama(self) -> bool:
+        return self.ruleset == "orama108"
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -74,4 +98,5 @@ class HouseRules:
         rules.start_coins = 10_000  # fixed: the wallet is shared across games
         if rules.min_points not in (0, 3, 5):
             rules.min_points = max(0, int(rules.min_points))
+        rules.apply_ruleset()
         return rules

@@ -13,6 +13,7 @@ export function ActionBar({ bottom }: { bottom: number }) {
   const state = useStore((s) => s.state)
   const lang = useStore((s) => s.lang)
   const act = useStore((s) => s.act)
+  const rules = useStore((s) => s.rules)
   const t = DICTS[lang]
   const [chiOpen, setChiOpen] = useState(false)
   const [now, setNow] = useState(Date.now())
@@ -34,9 +35,10 @@ export function ActionBar({ bottom }: { bottom: number }) {
   const pass = acts.find((a) => a.type === 'pass')
   const jokers = new Set(view.joker_kinds)
   const offered = view.pending?.tile
+  const orama = (rules as { ruleset?: string } | null)?.ruleset === 'orama108'
 
   const winTitle = (a: Action) =>
-    a.reason === 'dead_hand' ? t.deadHand : a.reason === 'missed_win' ? t.missedWin : a.reason ? t.notEnough : ''
+    a.reason === 'dead_hand' ? t.deadHand : a.reason === 'missed_win' ? (orama ? t.missedWin : t.missedWinTile) : a.reason ? t.notEnough : ''
   const winLabel = (a: Action) => (a.instant ? `${t.win} · ${t.instant}` : `${t.win} (${a.points}/${a.min_points})`)
 
   const total = state?.rules ? Number((state.rules as { claim_timeout_s?: number }).claim_timeout_s ?? 10) * 1000 : 10000

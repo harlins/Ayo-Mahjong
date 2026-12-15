@@ -51,7 +51,8 @@ class Player:
     flowers: list[int] = field(default_factory=list)  # tile ids
     discards: list[Discard] = field(default_factory=list)
     dead_hand: bool = False
-    locked_win_kinds: set[int] = field(default_factory=set)  # missed-win lock
+    locked_win_kinds: set[int] = field(default_factory=set)  # missed-win lock (kim_classic: per tile kind)
+    win_locked: bool = False  # orama108 missed-win lock: no Win at all until this player's own turn is done
     has_claimed: bool = False
 
 
@@ -255,7 +256,7 @@ class Game:
         reason = None
         if p.dead_hand:
             reason = "dead_hand"
-        elif extra_tile is not None and tile_kind(extra_tile) in p.locked_win_kinds:
+        elif p.win_locked or (extra_tile is not None and tile_kind(extra_tile) in p.locked_win_kinds):
             reason = "missed_win"
         elif res.instant is None and res.total < self.rules.min_points:
             reason = "not_enough_points"
@@ -399,6 +400,7 @@ class Game:
         # discard
         tile = a["tile"]
         p.hand.remove(tile)
+        p.win_locked = False  # orama108: the lock lasts until the player's own turn is completed
         burned = self.is_joker(tile)
         if burned and self.rules.kim_discard_rule == "allow_deadhand":
             p.dead_hand = True
@@ -468,7 +470,10 @@ class Game:
         if a["type"] == "pass":
             for o in self.pending["options"][seat]:  # type: ignore[index]
                 if o["type"] == "win" and o.get("enabled") and self.rules.missed_win_lock:
-                    self.players[seat].locked_win_kinds.add(tile_kind(self.pending["tile"]))  # type: ignore[index]
+                    if self.rules.orama:
+                        self.players[seat].win_locked = True
+                    else:
+                        self.players[seat].locked_win_kinds.add(tile_kind(self.pending["tile"]))  # type: ignore[index]
         if len(self.responses) == len(self.pending["options"]):  # type: ignore[index]
             self._resolve()
 

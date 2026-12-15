@@ -10,6 +10,7 @@ from collections import Counter
 from typing import TYPE_CHECKING, Any
 
 from .scoring import PATTERNS, ScoreItem, flower_items
+from .scoring_orama import ORAMA_PATTERNS, orama_flower_items
 from .tiles import GREEN_DRAGON, RED_DRAGON, WHITE_DRAGON, is_honor, suit_of, tile_kind
 
 if TYPE_CHECKING:
@@ -87,6 +88,8 @@ def forecast(game: Game, seat: int) -> dict[str, Any]:
     flowers = [tile_kind(t) for t in p.flowers]
     pong_kinds = {m.kind for m in p.melds if m.type in ("pong", "kong")}
 
+    if game.rules.orama:
+        return _forecast_orama(game, seat, counts, jokers, pong_kinds)
     items = flower_items(flowers, seat_wind)
     if jokers:
         items.append(ScoreItem("joker", jokers, jokers))
@@ -102,3 +105,79 @@ def forecast(game: Game, seat: int) -> dict[str, Any]:
         "with_joker": bool(jokers),
         "min_points": game.rules.min_points,
     }
+
+
+def _forecast_orama(game: Game, seat: int, counts: Counter[int], jokers: int, pong_kinds: set[int]) -> dict[str, Any]:
+    """orama108: the same idea with the PB ORAMA items (kongs are direct points, already earned)."""
+    p = game.players[seat]
+    seat_wind = game.seat_wind(seat)
+    flowers = [tile_kind(t) for t in p.flowers]
+    have = pong_kinds | {k for k, c in counts.items() if c >= 3}
+    all_kinds = list(counts) + [m.kind for m in p.melds]
+    honors = any(is_honor(k) for k in all_kinds)
+
+    items = orama_flower_items(flowers, seat_wind)
+    if not flowers and all_kinds and not honors:
+        items.append(ScoreItem("o_clean", 2))
+    if jokers:
+        items.append(ScoreItem("o_joker", jokers, jokers))
+    elif game.rules.use_jokers:
+        items.append(ScoreItem("o_no_joker", 2))
+    if RED_DRAGON in have:
+        items.append(ScoreItem("o_red_dragon", 2))
+    others = sum(1 for k in (GREEN_DRAGON, WHITE_DRAGON) if k in have)
+    if others:
+        items.append(ScoreItem("o_other_dragon", others, others))
+    if 27 + game.prevalent_wind in have:
+        items.append(ScoreItem("o_round_wind", 1))
+    if 27 + seat_wind in have:
+        items.append(ScoreItem("o_seat_wind", 1))
+    ek = sum(1 for m in p.melds if m.type == "kong" and not m.concealed)
+    ck = sum(1 for m in p.melds if m.type == "kong" and m.concealed)
+    if ek:
+        items.append(ScoreItem("o_open_kong", 3 * ek, ek))
+    if ck:
+        items.append(ScoreItem("o_concealed_kong", 6 * ck, ck))
+
+    col = 0 if jokers else 1
+    for k in _achieved_orama(counts, jokers, p.melds, have):
+        items.append(ScoreItem(k, ORAMA_PATTERNS[k][col]))
+    # kongs are direct points: shown, but not part of what counts toward the minimum
+    return {
+        "now": sum(i.points for i in items),
+        "items": [{"key": i.key, "points": i.points} for i in items],
+        "with_joker": bool(jokers),
+        "min_points": game.rules.min_points,
+    }
+
+
+def _achieved_orama(counts: Counter[int], jokers: int, melds: list, have: set[int]) -> list[str]:
+    """ORAMA patterns the tiles held now already meet (whole-hand ones only, no guesses)."""
+    all_kinds = list(counts) + [m.kind for m in melds]
+    if not all_kinds:
+        return []
+    suits = {suit_of(k) for k in all_kinds if k < 27}
+    honors = any(is_honor(k) for k in all_kinds)
+    chow = any(m.type == "chow" for m in melds)
+    terminal = not chow and all(k >= 27 or k % 9 in (0, 8) for k in all_kinds)
+    singles = sum(1 for c in counts.values() if c == 1)
+    all_pongs = not chow and singles <= jokers
+    out: list[str] = []
+    if len(suits) == 1 and not honors:
+        out.append("o_all_flush")
+    elif len(suits) == 1:
+        out.append("o_mixed_flush")
+    elif not suits:
+        out.append("o_all_honors")
+    if suits and terminal:
+        out.append("o_mixed_terminals" if honors else "o_all_terminals")
+    big_winds = set(WINDS) <= have
+    if all_pongs and "o_all_honors" not in out and not big_winds:
+        out.append("o_all_triplets")
+    if not melds and counts and singles <= jokers and sum(counts.values()) + jokers >= 12:
+        out.append("o_seven_pairs")
+    if set(DRAGONS) <= have:
+        out.append("o_big_dragons")
+    if big_winds:
+        out.append("o_big_winds")
+    return out
