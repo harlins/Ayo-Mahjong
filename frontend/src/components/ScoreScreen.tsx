@@ -10,6 +10,9 @@ import { avatarUrl } from '../avatar'
 const AVATAR_COLORS = ['#3b82f6', '#e8743b', '#a855f7', '#14b8a6']
 const ORD = ['1st', '2nd', '3rd', '4th']
 
+/** Tile width of the winning hand, larger than the table's so it reads at a glance. */
+const HAND_W = 50
+
 /** End-of-hand screen: winning hand, itemised points (English over Chinese/local), ranking. */
 export function ScoreScreen() {
   const state = useStore((s) => s.state)
@@ -69,16 +72,16 @@ export function ScoreScreen() {
               </div>
               <div className="winner-hand">
                 {melds.map((m, i) => (
-                  <MeldView key={i} m={m} width={40} jokers={jokers} />
+                  <MeldView key={i} m={m} width={HAND_W} jokers={jokers} />
                 ))}
                 <div className="meld">
                   {concealed.map((x) => (
-                      <Tile key={x} id={x} width={40} joker={jokers.has(tileKind(x))} highlight={w.zimo && x === winTile} />
+                      <Tile key={x} id={x} width={HAND_W} joker={jokers.has(tileKind(x))} highlight={w.zimo && x === winTile} />
                   ))}
                 </div>
                 {!w.zimo && winTile !== null && (
                   <div className="meld win-tile">
-                    <Tile id={winTile} width={40} highlight joker={jokers.has(tileKind(winTile))} />
+                    <Tile id={winTile} width={HAND_W} highlight joker={jokers.has(tileKind(winTile))} />
                   </div>
                 )}
                 {view.players[w.seat].flowers.length > 0 && (
@@ -88,7 +91,7 @@ export function ScoreScreen() {
                     </span>
                     <div className="meld">
                       {view.players[w.seat].flowers.map((f) => (
-                        <Tile key={f} id={f} width={32} />
+                        <Tile key={f} id={f} width={38} />
                       ))}
                     </div>
                   </div>

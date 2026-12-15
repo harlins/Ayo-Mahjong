@@ -16,7 +16,7 @@ const DEFAULT_RULES: Rules = {
   match_mode: 'tournament',
   tournament_settlement: 'orama',
   games_per_match: 8,
-  rate: 50,
+  rate: 100,
   gambling_kong_pay: false,
   claim_timeout_s: 10,
 }
@@ -34,7 +34,12 @@ export function Lobby() {
   const [opps, setOpps] = useState<string[]>(last?.opponents ?? ['normal', 'normal', 'normal'])
   const [useLlm, setUseLlm] = useState(last?.use_llm ?? true)
   const [speed, setSpeed] = useState(last?.bot_speed ?? 'normal')
-  const [rules, setRules] = useState<Rules>({ ...DEFAULT_RULES, ...(last?.rules ?? {}) } as Rules)
+  const [rules, setRules] = useState<Rules>(() => {
+    const r = { ...DEFAULT_RULES, ...(last?.rules ?? {}) } as Rules
+    // 50 was the old default: a remembered 50 most likely was never chosen, so move it to the new 100
+    if (r.rate === 50) r.rate = DEFAULT_RULES.rate
+    return r
+  })
   const set = <K extends keyof Rules>(k: K, v: Rules[K]) => setRules((r) => ({ ...r, [k]: v }))
   const llm = !!config?.llm_available
   const botNames = ['Sari', 'Budi', 'Wayan']
@@ -151,7 +156,7 @@ export function Lobby() {
               <>
                 <label>
                   {t.rate}
-                  <input type="number" min={1} max={10000} value={rules.rate} onChange={(e) => set('rate', Math.max(1, Number(e.target.value) || 50))} />
+                  <input type="number" min={1} max={10000} value={rules.rate} onChange={(e) => set('rate', Math.max(1, Number(e.target.value) || 100))} />
                 </label>
                 <div className="rate-note">
                   <small>{t.rateHint}</small>

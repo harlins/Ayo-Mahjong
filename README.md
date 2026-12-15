@@ -52,9 +52,9 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   Tournament scores are points (🏆), not money. A drawn hand pays nobody.
 - **Gambling mode** (coins, endless): everyone starts with 10,000 coins. Self-drawn → each opponent pays
   points × rate; discard win → the discarder pays 3 × points × rate. Only the winner gains (Kongs of non-winners are
-  not paid). The rate is configurable; the default **50**
-  is calibrated on simulated hands (mean win 7.5 points: a typical discard loss is ~1,000 coins, a 1-in-100 hand
-  ~3,500, and a 10,000 bankroll lasts ~400 hands on median). Nobody pays more than they hold. A bankrupt bot is
+  not paid). The rate is configurable; the default is **100**
+  for a faster game (mean win 7.5 points: a typical discard loss is ~2,000 coins, a 1-in-100 hand ~7,000). Rate
+  50 halves those swings for a slower game. Nobody pays more than they hold. A bankrupt bot is
   replaced by a new bot with 10,000 coins; a bankrupt player gets a *Play again with 10,000* button.
   **Every new gambling game starts all four players at 10,000 coins.** Balances are kept **per device**: the browser stores a random UUID and the server keeps the wallet in SQLite
   (`backend/data/wallets.sqlite3`, gitignored), so several people can play at once, each with their own coins.

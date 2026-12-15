@@ -114,7 +114,7 @@ of either type. Instant wins score their fixed value only. An optional point cap
 
 Tournament scores are match points for ranking only; nobody pays anyone.
 
-**Gambling** (coins; rate default 50 coins per point; everyone starts with 10,000; endless):
+**Gambling** (coins; rate default 100 coins per point; everyone starts with 10,000; endless):
 self-drawn → each of the 3 opponents pays points × rate. Discard → the discarder alone pays 3 × points × rate.
 Only the winner gains: Kongs of non-winners are not paid. (The engine still has a `gambling_kong_pay`
 flag for API use; the lobby does not offer it.) Nobody pays more than they hold; at 0 coins a

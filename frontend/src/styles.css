@@ -211,6 +211,7 @@ button { font: inherit; cursor: pointer; }
 .score-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
 .winner-title { font-size: 18px; margin-bottom: 8px; }
 .winner-hand { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.winner-hand .meld { align-items: flex-end; }
 .win-tile { margin-left: 10px; }
 .score-items { display: flex; flex-direction: column; gap: 6px; max-width: 460px; }
 .score-item { display: flex; background: #22382b; border-radius: 6px; overflow: hidden; }

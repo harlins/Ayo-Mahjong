@@ -68,7 +68,7 @@ def test_gambling_payer_cannot_go_below_zero():
 
 def test_casual_is_renamed_gambling():
     assert HouseRules.from_dict({"match_mode": "casual"}).match_mode == "gambling"
-    assert HouseRules().rate == 50
+    assert HouseRules().rate == 100
 
 
 def test_gambling_only_winner_gains_unless_kong_pay_on():
