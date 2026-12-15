@@ -10,6 +10,9 @@ import { avatarUrl } from '../avatar'
 const AVATAR_COLORS = ['#3b82f6', '#e8743b', '#a855f7', '#14b8a6']
 const ORD = ['1st', '2nd', '3rd', '4th']
 
+/** The winning tile is drawn a little larger than the rest of the hand (40). */
+const WIN_W = 52
+
 /** End-of-hand screen: winning hand, itemised points (English over Chinese/local), ranking. */
 export function ScoreScreen() {
   const state = useStore((s) => s.state)
@@ -73,12 +76,12 @@ export function ScoreScreen() {
                 ))}
                 <div className="meld">
                   {concealed.map((x) => (
-                      <Tile key={x} id={x} width={40} joker={jokers.has(tileKind(x))} highlight={w.zimo && x === winTile} />
+                      <Tile key={x} id={x} width={w.zimo && x === winTile ? WIN_W : 40} joker={jokers.has(tileKind(x))} highlight={w.zimo && x === winTile} />
                   ))}
                 </div>
                 {!w.zimo && winTile !== null && (
                   <div className="meld win-tile">
-                    <Tile id={winTile} width={40} highlight joker={jokers.has(tileKind(winTile))} />
+                    <Tile id={winTile} width={WIN_W} highlight joker={jokers.has(tileKind(winTile))} />
                   </div>
                 )}
                 {view.players[w.seat].flowers.length > 0 && (
