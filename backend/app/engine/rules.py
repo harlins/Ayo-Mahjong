@@ -45,9 +45,9 @@ class HouseRules:
     match_mode: MatchMode = "tournament"
     tournament_settlement: TournamentSettlement = "orama"
     games_per_match: int = 8  # tournament: 8 games, dealer always rotates
-    # gambling: coins per point. 50 is calibrated on simulated hands against a 10,000 bankroll:
-    # a typical discard loss is ~1,000 (10%), a 1-in-100 hand ~3,500, median ~400 hands to bust.
-    rate: int = 50
+    # gambling: coins per point. Default 100 (faster, more swing) against a 10,000 bankroll: a typical
+    # discard loss is ~2,000 (20%), a 1-in-100 hand ~7,000. 50 is the slower option (~1,000 / ~3,500).
+    rate: int = 100
     gambling_kong_pay: bool = False  # gambling: opponents also pay a non-winner's kong points x rate
     start_coins: int = 10000  # gambling: every player and every new bot starts with this
     claim_timeout_s: float = 10.0

@@ -15,7 +15,7 @@ All notable changes to this project are documented here. The format follows
 - Games resume after a refresh or a server restart: sessions are saved per device in SQLite
   (`GET /api/devices/{device}/game`). A *New game* button sits in the top banner.
 - Gambling mode: 10,000 starting coins, Zi-Mo points × rate from each opponent, discard win 3 × points × rate
-  from the discarder; rate configurable (default 50, calibrated by simulation). Bankrupt bots are replaced, a
+  from the discarder; rate configurable (default 100; 50 for a slower game). Bankrupt bots are replaced, a
   bankrupt player can reset. Wallets are stored per device UUID in SQLite (`DATA_DIR`), with
   `GET /api/wallet/{device}` and `POST /api/wallet/{device}/reset`.
 - Joker Mahjong Indonesia game following the Mahjong Indonesia / PB ORAMA rulebook: 144 tiles, Joker
