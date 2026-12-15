@@ -73,7 +73,8 @@ class Game:
         self.dealer = dealer
         self.prevalent_wind = prevalent_wind
         self.wall = Wall(self.rng, wall_tiles)
-        self.jokers = joker_kinds(self.wall.indicator_kind)
+        # no-Joker game: the indicator stays face down in the wall as a dead tile
+        self.jokers = joker_kinds(self.wall.indicator_kind) if self.rules.use_jokers else frozenset()
         self.players = [Player(s) for s in range(4)]
         self.events: list[dict[str, Any]] = []
         self.phase = "deal"
@@ -122,7 +123,8 @@ class Game:
             for s in range(4):
                 self.players[(self.dealer + s) % 4].hand.append(self.wall.draw())
         self.players[self.dealer].hand.append(self.wall.draw())
-        self._emit("deal", dealer=self.dealer, indicator=self.wall.indicator_tile)
+        self._emit("deal", dealer=self.dealer,
+                   indicator=self.wall.indicator_tile if self.rules.use_jokers else None)
         # initial flower exchange, dealer first, counter-clockwise, repeat until none left
         changed = True
         while changed:
@@ -631,7 +633,7 @@ class Game:
             "prevalent_wind": self.prevalent_wind,
             "current": self.current,
             "live_remaining": self.wall.live_remaining,
-            "indicator": self.wall.indicator_tile,
+            "indicator": self.wall.indicator_tile if self.rules.use_jokers else None,
             "joker_kinds": sorted(self.jokers),
             "players": players,
             "pending": pend,

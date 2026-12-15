@@ -5,6 +5,7 @@ import type { Rules } from '../types'
 
 const DEFAULT_RULES: Rules = {
   ruleset: 'kim_classic',
+  use_jokers: true,
   min_points: 5,
   kim_discard_rule: 'locked',
   point_cap: null,
@@ -107,13 +108,22 @@ export function Lobby() {
               </select>
             </label>
             <label>
-              {t.jokerDiscard}
-              <select value={rules.kim_discard_rule} onChange={(e) => set('kim_discard_rule', e.target.value as Rules['kim_discard_rule'])}>
-                {Object.entries(t.jokerOpts).map(([k, v]) => (
-                  <option key={k} value={k}>{v}</option>
-                ))}
+              {t.jokerMode}
+              <select value={rules.use_jokers ? 'on' : 'off'} onChange={(e) => set('use_jokers', e.target.value === 'on')}>
+                <option value="on">{t.jokerModes.on}</option>
+                <option value="off">{t.jokerModes.off}</option>
               </select>
             </label>
+            {rules.use_jokers && (
+              <label>
+                {t.jokerDiscard}
+                <select value={rules.kim_discard_rule} onChange={(e) => set('kim_discard_rule', e.target.value as Rules['kim_discard_rule'])}>
+                  {Object.entries(t.jokerOpts).map(([k, v]) => (
+                    <option key={k} value={k}>{v}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label>
               {t.pointCap}
               <select value={rules.point_cap ?? ''} onChange={(e) => set('point_cap', e.target.value ? Number(e.target.value) : null)}>

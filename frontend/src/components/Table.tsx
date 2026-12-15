@@ -31,6 +31,7 @@ export function Table() {
   const wrap = useRef<HTMLDivElement>(null)
   const { w, h } = useSize(wrap)
   const spotlight = useStore((s) => s.spotlight)
+  const t = DICTS[useStore((s) => s.lang)]
   if (!state) return <div className="table-wrap" ref={wrap} />
   const view = state.view
   const handW = Math.max(30, Math.min(64, (w - 40) / 19.5))
@@ -41,12 +42,21 @@ export function Table() {
   return (
     <div className="table-wrap" ref={wrap}>
       <div className="felt" />
+      <div className="corner-tl">
+      {/* gambling: the coin rate stays in view */}
+      {state.match.mode === 'gambling' && state.match.rate != null && (
+        <div className="rate-badge">
+          <span className="coin" /> {t.rateBadge(state.match.rate)}
+        </div>
+      )}
       {/* portrait only (CSS): the side panel is below the table, so keep the Joker in view here */}
       <div className={`mini-joker${spotlight || offerOf(view) !== null ? ' spotlit' : ''}`}>
         {offerOf(view) !== null ? (
           <OfferView />
         ) : spotlight ? (
           <SpotlightView sp={spotlight} />
+        ) : view.indicator === null ? (
+          <span>{t.noJokers}</span>
         ) : (
           <>
             <span>Joker</span>
@@ -55,6 +65,7 @@ export function Table() {
             ))}
           </>
         )}
+      </div>
       </div>
       <div className="plane" style={{ width: S, height: S, left: w / 2 - S / 2, top: cy - S / 2 }}>
         <div className="plane-inner">
@@ -134,10 +145,7 @@ function SeatFrame({ p, view, S }: { p: PlayerView; view: GameView; S: number })
             className="pond-tile"
             style={{ left: (i % COLS) * pw, top: Math.floor(i / COLS) * stride, zIndex: 10 + Math.floor(i / COLS) }}
           >
-            <Tile id={d.tile} width={pw} match={hoverKind === tileKind(d.tile)} joker={jokers.has(tileKind(d.tile))} className={d.burned ? 'burned' : ''} />
-            {d.tile === lastDiscard && i === pond.length - 1 && (
-              <motion.div className="last-marker" initial={{ y: -6 }} animate={{ y: [0, -5, 0] }} transition={{ repeat: Infinity, duration: 1.2 }} />
-            )}
+            <Tile id={d.tile} width={pw} match={hoverKind === tileKind(d.tile)} latest={d.tile === lastDiscard && i === pond.length - 1} joker={jokers.has(tileKind(d.tile))} className={d.burned ? 'burned' : ''} />
           </div>
         ))}
       </div>
@@ -391,7 +399,7 @@ function HumanHand({ view, tileW, barH }: { view: GameView; tileW: number; barH:
       for (const d of p.discards) if (!d.claimed && tileKind(d.tile) === hoverKind) seen++
       for (const m of p.melds) for (const x of m.tiles) if (x >= 0 && tileKind(x) === hoverKind) seen++
     }
-    if (tileKind(view.indicator) === hoverKind) seen++
+    if (view.indicator !== null && tileKind(view.indicator) === hoverKind) seen++
     const inHand = hand.filter((x) => tileKind(x) === hoverKind).length
     const total = hoverKind >= 34 ? 1 : 4
     count = { hand: inHand, seen, left: Math.max(0, total - inHand - seen) }

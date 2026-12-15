@@ -199,6 +199,8 @@ export interface TileProps {
   selected?: boolean
   highlight?: boolean
   match?: boolean
+  /** the most recent discard: light blue face (yellow `match` wins) */
+  latest?: boolean
   dim?: boolean
   onClick?: () => void
   title?: string
@@ -206,14 +208,14 @@ export interface TileProps {
 }
 
 export const Tile = memo(function Tile({
-  id, kind, width = 40, back, joker, locked, selected, highlight, match, dim, onClick, title, className,
+  id, kind, width = 40, back, joker, locked, selected, highlight, match, latest, dim, onClick, title, className,
 }: TileProps) {
   const k = kind ?? (id !== undefined && id >= 0 ? tileKind(id) : -1)
   const showBack = back || k < 0
   const h = (width * 80) / 60
   return (
     <div
-      className={`tile${selected ? ' selected' : ''}${joker ? ' joker' : ''}${highlight ? ' highlight' : ''}${match ? ' match' : ''}${dim ? ' dim' : ''}${onClick ? ' clickable' : ''}${className ? ' ' + className : ''}`}
+      className={`tile${selected ? ' selected' : ''}${joker ? ' joker' : ''}${highlight ? ' highlight' : ''}${match ? ' match' : ''}${latest ? ' latest' : ''}${dim ? ' dim' : ''}${onClick ? ' clickable' : ''}${className ? ' ' + className : ''}`}
       style={{ width, height: h + width * 0.1 }}
       onClick={onClick}
       title={title}
@@ -231,7 +233,7 @@ export const Tile = memo(function Tile({
         ) : (
           <>
             <rect x={1} y={7} width={58} height={78} rx={7} fill="#1f9a45" />
-            <rect x={1} y={1} width={58} height={78} rx={7} fill={match ? '#ffe14d' : '#fbf7ea'} stroke={match ? '#e0a800' : '#d8d0b8'} strokeWidth={1.2} />
+            <rect x={1} y={1} width={58} height={78} rx={7} fill={match ? '#ffe14d' : latest ? '#a9d8ff' : '#fbf7ea'} stroke={match ? '#e0a800' : latest ? '#1c6fd1' : '#d8d0b8'} strokeWidth={latest && !match ? 2.4 : 1.2} />
             <Face kind={k} />
             {joker && (
               <g>

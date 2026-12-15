@@ -56,10 +56,11 @@ def main() -> None:
     ap.add_argument("--min-points", type=int, default=5)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--kong-from-discard", action="store_true", help="house rule: Jia Gang from a discard")
+    ap.add_argument("--no-jokers", action="store_true", help="play without Jokers")
     args = ap.parse_args()
     levels = args.levels.split(",")
     rules = HouseRules(min_points=args.min_points, games_per_match=10**9,
-                       added_kong_from_discard=args.kong_from_discard)
+                       added_kong_from_discard=args.kong_from_discard, use_jokers=not args.no_jokers)
     match = Match(rules, seed=args.seed)
     wins = Counter()
     zimo = 0

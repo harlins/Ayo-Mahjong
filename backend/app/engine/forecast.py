@@ -88,7 +88,10 @@ def forecast(game: Game, seat: int) -> dict[str, Any]:
     pong_kinds = {m.kind for m in p.melds if m.type in ("pong", "kong")}
 
     items = flower_items(flowers, seat_wind)
-    items.append(ScoreItem("joker", jokers, jokers) if jokers else ScoreItem("no_joker", 2))
+    if jokers:
+        items.append(ScoreItem("joker", jokers, jokers))
+    elif game.rules.use_jokers:
+        items.append(ScoreItem("no_joker", 2))
     items += _set_items(counts, pong_kinds, p.melds, seat_wind, game.prevalent_wind)
 
     col = 0 if jokers else 1  # pattern points: (with Joker, without Joker)
