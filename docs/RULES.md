@@ -1,6 +1,11 @@
 # Joker Mahjong Indonesia — rules as implemented
 
 Source of truth: *Rulebook & Spesifikasi Game: Mahjong Indonesia (Mahjong KIM / Standar PB ORAMA)*.
+Its point table is shown in the game as **Mahjong KIM (classic)** (`ruleset: kim_classic`). Despite the title,
+it does not match the official PB ORAMA "Peraturan Poin 108" (2026), whose table differs a lot (e.g. Half Flush
++3, Full Flush 15/25, extra patterns such as 13 Orphans and 9 Gates). The same classic values appear in
+community write-ups of "Mahjong KIM"; PB ORAMA itself was only founded in Nov 2026. A separate
+`orama108` point table will be added once the official rulebook is received.
 Where the rulebook is silent, normal Chinese / Hong Kong mahjong practice is used. Where research of the
 official PB ORAMA "Peraturan Poin 108" (2026 Championship) helped settle an ambiguity, that is noted.
 In the game UI the rulebook's "KIM" is called **Joker**, and actions are labelled Chi / Pong / Kong / Win / Skip.

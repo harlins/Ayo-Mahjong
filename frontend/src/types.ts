@@ -145,6 +145,7 @@ export interface StateMsg {
 }
 
 export interface Rules {
+  ruleset: 'kim_classic'
   min_points: number
   kim_discard_rule: 'locked' | 'allow_burn' | 'allow_deadhand'
   point_cap: number | null

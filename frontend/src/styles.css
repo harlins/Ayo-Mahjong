@@ -191,6 +191,7 @@ button { font: inherit; cursor: pointer; }
 .joker-tiles { display: flex; gap: 2px; }
 .arrow { font-size: 30px; color: var(--gold); }
 .ref-card { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ruleset-line { font-size: 11px; opacity: .75; margin: -2px 0 6px; }
 .min-badge { background: var(--gold); color: #3b2a00; border-radius: 8px; padding: 1px 8px; font-size: 11px; }
 .ref-scroll { overflow-y: auto; flex: 1; padding-right: 4px; }
 .ref-section-title { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #9fd8b0; margin: 8px 0 3px; }

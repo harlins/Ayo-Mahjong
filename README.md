@@ -1,12 +1,16 @@
 # Joker Mahjong Indonesia
 
-A web mahjong game that follows the Indonesian **Joker (KIM)** rules from the *Mahjong Indonesia / PB ORAMA*
-rulebook. You play against three AI opponents, at three difficulty levels. The Hard level can optionally use
+A web mahjong game that follows the Indonesian **Joker (KIM)** rules: the community *Mahjong KIM (classic)*
+point table, from the rulebook *Mahjong Indonesia (Mahjong KIM / Standar PB ORAMA)*. That table is not the
+official PB ORAMA "Poin 108" (2026) table; Poin 108 is planned as a second point table once the official
+rulebook is available. You play against three AI opponents, at three difficulty levels. The Hard level can optionally use
 an on-premise **Qwen** model through an OpenAI-compatible API.
 
 - Python backend (FastAPI + WebSocket) holds the authoritative game engine, scoring, settlement and the bots.
 - React + TypeScript frontend (Vite, Zustand, Framer Motion) with original SVG tiles. Every tile carries an
   Arabic index, including the characters and the flowers.
+- Point table (`ruleset` in the New game screen): only `kim_classic` — Mahjong KIM (classic) — for now.
+  "ORAMA 108" is listed but disabled until the official PB ORAMA rulebook arrives.
 - Full rules as implemented, with every interpretation: [docs/RULES.md](docs/RULES.md).
 
 ## Features
