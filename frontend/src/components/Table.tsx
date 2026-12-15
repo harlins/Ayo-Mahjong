@@ -137,10 +137,7 @@ function SeatFrame({ p, view, S }: { p: PlayerView; view: GameView; S: number })
             className="pond-tile"
             style={{ left: (i % COLS) * pw, top: Math.floor(i / COLS) * stride, zIndex: 10 + Math.floor(i / COLS) }}
           >
-            <Tile id={d.tile} width={pw} match={hoverKind === tileKind(d.tile)} joker={jokers.has(tileKind(d.tile))} className={d.burned ? 'burned' : ''} />
-            {d.tile === lastDiscard && i === pond.length - 1 && (
-              <motion.div className="last-marker" initial={{ y: -6 }} animate={{ y: [0, -5, 0] }} transition={{ repeat: Infinity, duration: 1.2 }} />
-            )}
+            <Tile id={d.tile} width={pw} match={hoverKind === tileKind(d.tile)} latest={d.tile === lastDiscard && i === pond.length - 1} joker={jokers.has(tileKind(d.tile))} className={d.burned ? 'burned' : ''} />
           </div>
         ))}
       </div>
