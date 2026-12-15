@@ -31,6 +31,9 @@ class ScoreValues:
 @dataclass
 class HouseRules:
     ruleset: Ruleset = "kim_classic"
+    # False = no wild tiles: no indicator is revealed, nothing is a Joker, patterns score their
+    # without-Joker value and the "No Joker" bonus is not given (every hand would have it).
+    use_jokers: bool = True
     min_points: int = 5  # 0 (beginner), 3 (intermediate), 5 (tournament / ORAMA)
     kim_discard_rule: KimDiscardRule = "locked"
     point_cap: int | None = None  # None = uncapped, e.g. 50 or 108

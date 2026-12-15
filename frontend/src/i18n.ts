@@ -3,7 +3,7 @@
 export type Lang = 'id' | 'en'
 
 const en = {
-  title: 'JOKER MAHJONG INDONESIA',
+  title: 'Mahjong Indonesia',
   newGame: 'New game',
   settings: 'Settings',
   endsCurrent: 'Starting a new game ends the game in progress (an unfinished hand is not scored).',
@@ -18,6 +18,10 @@ const en = {
   rulesets: { kim_classic: 'Mahjong KIM (classic)', orama108: 'ORAMA 108 — awaiting the official rulebook' } as Record<string, string>,
   minPoints: 'Minimum points to win',
   minOpts: { 0: '0 — Beginner', 3: '3 — Intermediate', 5: '5 — Tournament (ORAMA)' } as Record<number, string>,
+  jokerMode: 'Jokers',
+  jokerModes: { on: 'Play with Jokers', off: 'No Jokers (no wild tiles)' } as Record<string, string>,
+  noJokers: 'No Jokers',
+  noJokersHint: 'Every tile is itself',
   jokerDiscard: 'Discarding a Joker',
   jokerOpts: {
     locked: 'Locked (not allowed)',
@@ -135,6 +139,10 @@ const id: Dict = {
   rulesets: { kim_classic: 'Mahjong KIM (klasik)', orama108: 'ORAMA 108 — menunggu rulebook resmi' },
   minPoints: 'Poin minimum untuk menang',
   minOpts: { 0: '0 — Pemula', 3: '3 — Menengah', 5: '5 — Turnamen (ORAMA)' },
+  jokerMode: 'Joker',
+  jokerModes: { on: 'Pakai Joker', off: 'Tanpa Joker (tidak ada ubin bebas)' },
+  noJokers: 'Tanpa Joker',
+  noJokersHint: 'Semua ubin sesuai aslinya',
   jokerDiscard: 'Membuang Joker',
   jokerOpts: {
     locked: 'Dikunci (tidak boleh)',

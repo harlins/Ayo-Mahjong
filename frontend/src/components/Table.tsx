@@ -31,6 +31,7 @@ export function Table() {
   const wrap = useRef<HTMLDivElement>(null)
   const { w, h } = useSize(wrap)
   const spotlight = useStore((s) => s.spotlight)
+  const t = DICTS[useStore((s) => s.lang)]
   if (!state) return <div className="table-wrap" ref={wrap} />
   const view = state.view
   const handW = Math.max(30, Math.min(64, (w - 40) / 19.5))
@@ -47,6 +48,8 @@ export function Table() {
           <OfferView />
         ) : spotlight ? (
           <SpotlightView sp={spotlight} />
+        ) : view.indicator === null ? (
+          <span>{t.noJokers}</span>
         ) : (
           <>
             <span>Joker</span>
@@ -391,7 +394,7 @@ function HumanHand({ view, tileW, barH }: { view: GameView; tileW: number; barH:
       for (const d of p.discards) if (!d.claimed && tileKind(d.tile) === hoverKind) seen++
       for (const m of p.melds) for (const x of m.tiles) if (x >= 0 && tileKind(x) === hoverKind) seen++
     }
-    if (tileKind(view.indicator) === hoverKind) seen++
+    if (view.indicator !== null && tileKind(view.indicator) === hoverKind) seen++
     const inHand = hand.filter((x) => tileKind(x) === hoverKind).length
     const total = hoverKind >= 34 ? 1 : 4
     count = { hand: inHand, seen, left: Math.max(0, total - inHand - seen) }

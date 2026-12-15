@@ -41,6 +41,10 @@ Characters (Wan), Dots (Tong), Bamboo (Tiao) 1–9 ×4; winds E S W N ×4; drago
    replacement tile, and it cannot be robbed (the tile was a discard, so others could already Win on it).
 
 ## Jokers
+- House rule `use_jokers` (default on). Off = a game without wild tiles: the indicator stays face down in the
+  wall as a dead tile, nothing is a Joker, the Joker card shows "No Jokers", patterns score their without-Joker
+  value, and the "No Joker" +2 item is not given (every hand would have it). The Joker items and the
+  "Discarding a Joker" rule are hidden.
 - Wild **only when declaring a Win** (sets, pair, seven pairs). Never used to Chi/Pong/Kong, and never part of
   a declared Kong.
 - Discarding a Joker (`kim_discard_rule`):

@@ -199,7 +199,7 @@ def _score_groups(groups: list[Group], ctx: WinContext, rules: HouseRules, is_se
     # --- jokers
     if ctx.jokers:
         items.append(ScoreItem("joker", ctx.jokers, ctx.jokers))
-    else:
+    elif rules.use_jokers:
         items.append(ScoreItem("no_joker", 2))
     jp = sum(1 for g in groups if g.type == "jpair")
     jt = sum(1 for g in groups if g.type == "jpong")
@@ -330,6 +330,13 @@ def reference_table(rules: HouseRules) -> list[dict]:
         en, local, zh = NAMES[key]
         return {"key": key, "en": en, "local": local, "zh": zh, "points": pts, "section": section}
 
+    joker_rows = [
+        row("joker", "+1 each", "jokers"),
+        row("no_joker", "+2", "jokers"),
+        row("joker_pair", "+10", "jokers"),
+        row("joker_pong", "+20", "jokers"),
+        row("four_jokers", f"{v.four_jokers} (instant)", "jokers"),
+    ]
     rows = [
         row("red_flower", "+1 each", "flowers"),
         row("seat_flower", "+1", "flowers"),
@@ -337,11 +344,7 @@ def reference_table(rules: HouseRules) -> list[dict]:
         row("four_black_flowers", "+3", "flowers"),
         row("no_flowers", "+2", "flowers"),
         row("eight_flowers", f"{v.eight_flowers} (instant)", "flowers"),
-        row("joker", "+1 each", "jokers"),
-        row("no_joker", "+2", "jokers"),
-        row("joker_pair", "+10", "jokers"),
-        row("joker_pong", "+20", "jokers"),
-        row("four_jokers", f"{v.four_jokers} (instant)", "jokers"),
+        *(joker_rows if rules.use_jokers else []),
         row("prevalent_wind", "+1", "sets"),
         row("seat_wind", "+1", "sets"),
         row("red_dragon", "+2", "sets"),
@@ -358,7 +361,7 @@ def reference_table(rules: HouseRules) -> list[dict]:
         row("earthly", f"+{v.heavenly_earthly}", "win"),
     ]
     for key, (a, b) in PATTERNS.items():
-        rows.append(row(key, f"+{a} / +{b}", "patterns"))
+        rows.append(row(key, f"+{a} / +{b}" if rules.use_jokers else f"+{b}", "patterns"))
     return rows
 
 

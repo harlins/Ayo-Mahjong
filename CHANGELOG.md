@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Jokers on/off option (`use_jokers`): play without wild tiles; patterns then score their without-Joker value. The title is now "Mahjong Indonesia".
 - Point table setting (`ruleset`): the current table is named *Mahjong KIM (classic)* and shown in the points panel; *ORAMA 108* is listed, disabled, until the official PB ORAMA rulebook is available.
 - "Your points now" in the side panel: what your hand already scores, including patterns it already meets (moved to the top, highlighted); the applicable with/without-Joker points are bold.
 - Claim offer: while you are offered a Chi/Pong/Kong/Win, the Joker card shows the offered tile big and the set each claim would make.

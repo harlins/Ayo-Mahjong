@@ -61,6 +61,11 @@ export function SidePanel() {
             <OfferView big />
           ) : spotlight ? (
             <SpotlightView sp={spotlight} big />
+          ) : view.indicator === null ? (
+          <div className="no-jokers">
+            <h3>{t.noJokers}</h3>
+            <span>{t.noJokersHint}</span>
+          </div>
           ) : (
           <>
           <h3>{t.joker}</h3>
@@ -116,7 +121,7 @@ export function SidePanel() {
             <div key={sec} className="ref-section">
               <div className="ref-section-title">
                 {t.sections[sec]}
-                {sec === 'patterns' && <small> ({jokerCols(t.withWithout)})</small>}
+                {sec === 'patterns' && view?.indicator != null && <small> ({jokerCols(t.withWithout)})</small>}
               </div>
               {reference.filter((r) => r.section === sec && !active.has(r.key)).map((r) => row(r))}
             </div>

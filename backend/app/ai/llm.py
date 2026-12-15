@@ -88,8 +88,9 @@ class LLMBot:
         lines = [
             (f"You are seat {seat}, seat wind {WIND[game.seat_wind(seat)]}, prevalent wind "
              f"{WIND[game.prevalent_wind]}. Minimum points to win: {game.rules.min_points}."),
-            f"Joker indicator {kind_code(game.wall.indicator_kind)}; Jokers: "
-            + ", ".join(kind_code(k) for k in sorted(game.jokers)) + " (marked * in hands).",
+            (f"Joker indicator {kind_code(game.wall.indicator_kind)}; Jokers: "
+             + ", ".join(kind_code(k) for k in sorted(game.jokers)) + " (marked * in hands).")
+            if game.jokers else "No Jokers in this game: every tile is itself.",
             f"Tiles left in wall: {game.wall.live_remaining}.",
             "Your hand: " + " ".join(_tile(game, t) for t in sorted(p.hand, key=tile_kind)),
             "Your melds: " + (", ".join(f"{m.type} {kind_code(m.kind)}" for m in p.melds) or "none"),

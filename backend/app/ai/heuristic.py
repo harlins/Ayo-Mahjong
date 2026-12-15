@@ -107,7 +107,7 @@ class HeuristicBot:
             if k < NUM_PLAY_KINDS:
                 vis[k] += 1
         ik = game.wall.indicator_kind
-        if ik < NUM_PLAY_KINDS:
+        if game.jokers and ik < NUM_PLAY_KINDS:  # without Jokers the indicator stays face down
             vis[ik] += 1
         return [max(0, 4 - v) for v in vis]
 
@@ -136,8 +136,10 @@ class HeuristicBot:
                 total += unseen[k]
             counts[k] -= 1
         # drawing a joker always helps
-        jk = next(iter(game.jokers))
-        if jk < NUM_PLAY_KINDS:
+        jk = next(iter(game.jokers), None)
+        if jk is None:
+            pass
+        elif jk < NUM_PLAY_KINDS:
             total += unseen[jk]
         else:
             total += 2

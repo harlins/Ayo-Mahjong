@@ -70,7 +70,7 @@ export interface GameView {
   prevalent_wind: number
   current: number
   live_remaining: number
-  indicator: number
+  indicator: number | null
   joker_kinds: number[]
   players: PlayerView[]
   pending: { kind: string; seat: number; tile: number } | null
@@ -146,6 +146,7 @@ export interface StateMsg {
 
 export interface Rules {
   ruleset: 'kim_classic'
+  use_jokers: boolean
   min_points: number
   kim_discard_rule: 'locked' | 'allow_burn' | 'allow_deadhand'
   point_cap: number | null

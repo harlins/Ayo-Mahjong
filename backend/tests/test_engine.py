@@ -321,3 +321,28 @@ def test_instant_win_comes_first_and_stops():
         assert [(i.key, i.points) for i in res.items] == [("four_jokers", 30)]
         return
     raise AssertionError("no seed with a number-tile Joker")
+
+
+def test_no_jokers_game():
+    rules = HouseRules(use_jokers=False)
+    g = Game(rules, seed=3)
+    assert g.jokers == frozenset()
+    assert g.view(0)["indicator"] is None
+    assert all(e.get("indicator") is None for e in g.events if e["e"] == "deal")
+
+
+def test_no_jokers_scoring_drops_no_joker_bonus():
+    hand_kinds = hand("123M 456P 789S 234M 55S")
+    with_j = score_win(ctx(hand_kinds), HouseRules())
+    without = score_win(ctx(hand_kinds), HouseRules(use_jokers=False))
+    keys = {i.key for i in without.items}
+    assert "no_joker" in {i.key for i in with_j.items} and "no_joker" not in keys
+    assert with_j.total - without.total == 2
+    assert {i.key: i.points for i in without.items}["all_chows"] == 3  # without-Joker value
+
+
+def test_no_jokers_reference_table():
+    from app.engine.scoring import reference_table
+    rows = reference_table(HouseRules(use_jokers=False))
+    assert not any(r["section"] == "jokers" for r in rows)
+    assert next(r for r in rows if r["key"] == "seven_pairs")["points"] == "+20"

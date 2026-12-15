@@ -11,6 +11,9 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   Arabic index, including the characters and the flowers.
 - Point table (`ruleset` in the New game screen): only `kim_classic` — Mahjong KIM (classic) — for now.
   "ORAMA 108" is listed but disabled until the official PB ORAMA rulebook arrives.
+- Jokers on or off (`use_jokers`, New game screen). Without Jokers no indicator is revealed, nothing is wild,
+  patterns score their without-Joker value and the "No Joker" +2 bonus is dropped. The in-game title is
+  "Mahjong Indonesia".
 - Full rules as implemented, with every interpretation: [docs/RULES.md](docs/RULES.md).
 
 ## Features
