@@ -199,7 +199,7 @@ export interface TileProps {
   selected?: boolean
   highlight?: boolean
   match?: boolean
-  /** the most recent discard: light green face (yellow `match` wins) */
+  /** the most recent discard: light blue face (yellow `match` wins) */
   latest?: boolean
   dim?: boolean
   onClick?: () => void
@@ -233,7 +233,7 @@ export const Tile = memo(function Tile({
         ) : (
           <>
             <rect x={1} y={7} width={58} height={78} rx={7} fill="#1f9a45" />
-            <rect x={1} y={1} width={58} height={78} rx={7} fill={match ? '#ffe14d' : latest ? '#b8f5a0' : '#fbf7ea'} stroke={match ? '#e0a800' : latest ? '#2f9e44' : '#d8d0b8'} strokeWidth={latest && !match ? 2.4 : 1.2} />
+            <rect x={1} y={1} width={58} height={78} rx={7} fill={match ? '#ffe14d' : latest ? '#a9d8ff' : '#fbf7ea'} stroke={match ? '#e0a800' : latest ? '#1c6fd1' : '#d8d0b8'} strokeWidth={latest && !match ? 2.4 : 1.2} />
             <Face kind={k} />
             {joker && (
               <g>
