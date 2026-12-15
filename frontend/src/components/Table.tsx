@@ -42,6 +42,13 @@ export function Table() {
   return (
     <div className="table-wrap" ref={wrap}>
       <div className="felt" />
+      <div className="corner-tl">
+      {/* gambling: the coin rate stays in view */}
+      {state.match.mode === 'gambling' && state.match.rate != null && (
+        <div className="rate-badge">
+          <span className="coin" /> {t.rateBadge(state.match.rate)}
+        </div>
+      )}
       {/* portrait only (CSS): the side panel is below the table, so keep the Joker in view here */}
       <div className={`mini-joker${spotlight || offerOf(view) !== null ? ' spotlit' : ''}`}>
         {offerOf(view) !== null ? (
@@ -58,6 +65,7 @@ export function Table() {
             ))}
           </>
         )}
+      </div>
       </div>
       <div className="plane" style={{ width: S, height: S, left: w / 2 - S / 2, top: cy - S / 2 }}>
         <div className="plane-inner">
