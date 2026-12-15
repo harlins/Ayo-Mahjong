@@ -79,3 +79,9 @@ def test_gambling_only_winner_gains_unless_kong_pay_on():
     assert off["deltas"] == [-300, 900, -300, -300]
     on = settle(g, HouseRules(match_mode="gambling", rate=50, gambling_kong_pay=True), balances=[10000] * 4)
     assert on["deltas"] == [-450, 750, 150, -450]
+
+
+def test_ruleset_defaults_to_kim_classic():
+    assert HouseRules().ruleset == "kim_classic"
+    assert HouseRules.from_dict({"ruleset": "orama108"}).ruleset == "kim_classic"
+    assert HouseRules.from_dict({}).to_dict()["ruleset"] == "kim_classic"

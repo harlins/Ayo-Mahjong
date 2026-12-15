@@ -8,6 +8,10 @@ from typing import Any, Literal
 KimDiscardRule = Literal["locked", "allow_burn", "allow_deadhand"]
 MatchMode = Literal["tournament", "gambling"]
 TournamentSettlement = Literal["orama", "zero_sum"]
+# Point table. Only the community "Mahjong KIM (classic)" table exists for now; the official PB ORAMA
+# "Poin 108" table will be added as a second ruleset once the official rulebook is in hand.
+Ruleset = Literal["kim_classic"]
+RULESETS: tuple[str, ...] = ("kim_classic",)
 
 
 @dataclass
@@ -26,6 +30,7 @@ class ScoreValues:
 
 @dataclass
 class HouseRules:
+    ruleset: Ruleset = "kim_classic"
     min_points: int = 5  # 0 (beginner), 3 (intermediate), 5 (tournament / ORAMA)
     kim_discard_rule: KimDiscardRule = "locked"
     point_cap: int | None = None  # None = uncapped, e.g. 50 or 108
@@ -58,6 +63,8 @@ class HouseRules:
         rules = cls(**{k: v for k, v in data.items() if k in names})
         vnames = {f.name for f in fields(ScoreValues)}
         rules.values = ScoreValues(**{k: v for k, v in vals.items() if k in vnames})
+        if rules.ruleset not in RULESETS:
+            rules.ruleset = "kim_classic"
         if rules.match_mode not in ("tournament", "gambling"):
             rules.match_mode = "tournament"
         rules.rate = max(1, min(10_000, int(rules.rate)))

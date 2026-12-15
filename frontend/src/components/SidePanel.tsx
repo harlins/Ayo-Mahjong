@@ -90,6 +90,9 @@ export function SidePanel() {
             {t.minNeeded}: {minPoints}
           </span>
         </h3>
+        <div className="ruleset-line">
+          {t.ruleset}: {t.rulesets[(rules as { ruleset?: string } | null)?.ruleset ?? 'kim_classic'] ?? t.rulesets.kim_classic}
+        </div>
         {fc && (
           <div className="forecast">
             <div className="forecast-now">

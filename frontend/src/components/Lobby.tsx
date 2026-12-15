@@ -4,6 +4,7 @@ import { DICTS } from '../i18n'
 import type { Rules } from '../types'
 
 const DEFAULT_RULES: Rules = {
+  ruleset: 'kim_classic',
   min_points: 5,
   kim_discard_rule: 'locked',
   point_cap: null,
@@ -90,6 +91,13 @@ export function Lobby() {
           </div>
           <fieldset>
             <legend>{t.houseRules}</legend>
+            <label>
+              {t.ruleset}
+              <select value={rules.ruleset} onChange={(e) => set('ruleset', e.target.value as Rules['ruleset'])}>
+                <option value="kim_classic">{t.rulesets.kim_classic}</option>
+                <option value="orama108" disabled>{t.rulesets.orama108}</option>
+              </select>
+            </label>
             <label>
               {t.minPoints}
               <select value={rules.min_points} onChange={(e) => set('min_points', Number(e.target.value))}>
