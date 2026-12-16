@@ -23,6 +23,7 @@ export function ScoreScreen() {
   const lastOptions = useStore((s) => s.lastOptions)
   const t = DICTS[lang]
   const [peek, setPeek] = useState(false)
+  const [openSeat, setOpenSeat] = useState<number | null>(null)
   const rec = state?.hand_end
   if (!state || !rec) return null
   const view = state.view
@@ -41,6 +42,40 @@ export function ScoreScreen() {
     e.total += l.amount
     e.lines.push(l.amount)
     kongPay.set(l.to, e)
+  }
+
+  // why each seat gained or lost: one line per settlement entry, with the formula behind it
+  const rate = tournament ? 1 : (state.match.rate ?? 1)
+  const winPts = (seat: number) => res.winners.find((w) => w.seat === seat)?.points ?? res.winners[0]?.points ?? 0
+  const formula = (why: string, amount: number, winner: number) => {
+    const p = winPts(winner)
+    if (why === 'kong') return rate > 1 ? `${amount / rate} × ${rate}` : ''
+    if (tournament) return `${p} × ${why === 'zimo' ? 8 : why === 'discard' ? 6 : 1}`
+    return why === 'discard' ? `3 × ${p} × ${rate}` : `${p} × ${rate}`
+  }
+  const breakdown = (seat: number) => {
+    const out: { label: string; calc: string; amount: number }[] = []
+    for (const l of rec.lines) {
+      if (l.to !== seat && l.from !== seat) continue
+      const gain = l.to === seat
+      let label = t.why[l.why] ?? l.why
+      if (l.why === 'kong') label += ` ${t.kongKind(l.amount / rate >= 6)}`
+      if (l.from !== null) label += ` · ${gain ? t.fromWho(names[l.from]) : t.toWho(names[l.to])}`
+      out.push({ label, calc: formula(l.why, l.amount, l.why === 'defended' ? res.winners[0]?.seat ?? l.to : l.to), amount: gain ? l.amount : -l.amount })
+    }
+    // say why a seat got nothing from the win itself (a Kong line alone does not explain that)
+    if (!out.some((o) => !o.label.startsWith(t.why.kong))) {
+      const why =
+        res.type === 'draw'
+          ? t.zeroWhy.draw
+          : seat === res.from_seat
+            ? t.zeroWhy.discarder
+            : res.winners.some((w) => w.zimo)
+              ? t.zeroWhy.zimoOther
+              : t.zeroWhy.none
+      out.unshift({ label: why, calc: '', amount: 0 })
+    }
+    return out
   }
 
   const ranking = [0, 1, 2, 3]
@@ -164,7 +199,9 @@ export function ScoreScreen() {
         {ranking.map((r, i) => (
           <motion.div
             key={r.seat}
-            className={`rank-row${i === 0 ? ' first' : ''}`}
+            className={`rank-row clickable${i === 0 ? ' first' : ''}${openSeat === r.seat ? ' open' : ''}`}
+            onClick={() => setOpenSeat(openSeat === r.seat ? null : r.seat)}
+            title={t.tapForDetail}
             initial={{ opacity: 0, x: 30 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.2 + i * 0.1 }}
@@ -180,9 +217,28 @@ export function ScoreScreen() {
                 {r.delta.toLocaleString()}
               </div>
               <div className="rank-total">Σ {r.total.toLocaleString()}</div>
+              {openSeat === r.seat && (
+                <div className="rank-why">
+                  {breakdown(r.seat).map((b, k) => (
+                    <div key={k} className="why-line">
+                      <span>
+                        {b.label}
+                        {b.calc && <em> ({b.calc})</em>}
+                      </span>
+                      {b.amount !== 0 && (
+                        <b className={b.amount < 0 ? 'neg' : ''}>
+                          {b.amount > 0 ? '+' : ''}
+                          {b.amount.toLocaleString()}
+                        </b>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </motion.div>
         ))}
+        <div className="rank-hint">{t.tapForDetail}</div>
         <div className="score-buttons">
           <button className="btn ghost" onClick={() => setPeek(true)} title="Table">
             👁

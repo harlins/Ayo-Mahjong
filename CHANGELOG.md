@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows
 - Tournament setting *zero-sum* ("losers pay"): tournaments always use the official ORAMA conversion where nobody loses points. The `tournament_settlement` rule is gone; old values are ignored.
 
 ### Added
+- Score screen: click a player in the ranking to see where their points came from (win ×8/×6, not the discarder ×1, Kong, or why they got nothing).
 - Official PB ORAMA "Poin 108" point table as ruleset `orama108` (35 combinations incl. 13 Orphans and 9 Gates, Kongs as direct points also on a draw, winning dealer stays dealer, ORAMA missed-Win lock and Joker-discard rule).
 - Jokers on/off option (`use_jokers`): play without wild tiles; patterns then score their without-Joker value. The title is now "Mahjong Indonesia".
 - Point table setting (`ruleset`): the current table is named *Mahjong KIM (classic)* and shown in the points panel; the alternative is *ORAMA 108*.

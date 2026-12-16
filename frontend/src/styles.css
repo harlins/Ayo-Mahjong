@@ -233,6 +233,14 @@ button { font: inherit; cursor: pointer; }
 .rank-name { font-size: 16px; font-weight: 600; }
 .rank-delta { font-size: 30px; font-weight: 700; background: #155d34; border-radius: 6px; padding: 0 10px; }
 .rank-total { font-size: 12px; opacity: .75; margin-top: 2px; }
+.rank-row.clickable { cursor: pointer; transition: background .15s; }
+.rank-row.clickable:hover, .rank-row.open { background: #24402f; }
+.rank-why { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.15); font-size: 14px; display: flex; flex-direction: column; gap: 3px; }
+.why-line { display: flex; justify-content: space-between; gap: 12px; }
+.why-line em { font-style: normal; opacity: .7; }
+.why-line b { color: #7ee2a0; }
+.why-line b.neg { color: #ff9b9b; }
+.rank-hint { font-size: 12px; opacity: .6; text-align: center; }
 .score-buttons { margin-top: auto; display: flex; justify-content: flex-end; gap: 12px; align-items: center; }
 .peek-back { position: absolute; right: 20px; bottom: 20px; z-index: 90; }
 
