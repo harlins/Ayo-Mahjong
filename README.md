@@ -51,7 +51,8 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   screens, press and hold the tile instead (a short tap still discards; lifting after a hold does not).
 - Itemised scoring. The score screen shows each item in **English and Chinese** (plus the local name). The winning hand is
   split into the sets it was scored with (pair, Chows, Pongs). Click a
-  player in the ranking to see where their points came from (e.g. `12 × 6`, not the discarder, Kong).
+  player in the ranking to see where their points came from (e.g. `12 × 6`, not the discarder, Kong). After the
+  last tournament game, *Final result* opens an award screen: the champion and everyone's final points.
 - Tournament settlement: the official PB ORAMA conversion (self-drawn ×8 to the winner; discard win ×6 to the
   winner and ×1 to the two non-discarders; nobody loses points).
   Tournament scores are points (🏆), not money. A drawn hand pays nobody.

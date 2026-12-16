@@ -94,7 +94,8 @@ function Compass({ view, S }: { view: GameView; S: number }) {
   const match = useStore((s) => s.state!.match)
   const t = DICTS[lang]
   const C = S * 0.27
-  const gameLabel = match.games_total ? `${match.game_no + 1}/${match.games_total}` : `${match.game_no + 1}`
+  // after the last game game_no is already past the end: stay on n/n instead of showing 9/8
+  const gameLabel = match.games_total ? `${Math.min(match.game_no + 1, match.games_total)}/${match.games_total}` : `${match.game_no + 1}`
   return (
     <div className="compass" style={{ width: C, height: C, left: S / 2 - C / 2, top: S / 2 - C / 2 }}>
       {view.players.map((p) => {

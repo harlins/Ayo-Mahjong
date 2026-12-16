@@ -24,6 +24,7 @@ export function ScoreScreen() {
   const t = DICTS[lang]
   const [peek, setPeek] = useState(false)
   const [openSeat, setOpenSeat] = useState<number | null>(null)
+  const [award, setAward] = useState(false)
   const rec = state?.hand_end
   if (!state || !rec) return null
   const view = state.view
@@ -80,7 +81,11 @@ export function ScoreScreen() {
 
   const ranking = [0, 1, 2, 3]
     .map((s) => ({ seat: s, delta: rec.deltas[s], total: rec.scores[s] }))
-    .sort((a, b) => (matchOver ? b.total - a.total : b.delta - a.delta))
+    .sort((a, b) => b.delta - a.delta)
+
+  if (award) {
+    return <AwardScreen onBack={() => setAward(false)} />
+  }
 
   if (peek) {
     return (
@@ -202,9 +207,7 @@ export function ScoreScreen() {
       <div className="score-right">
         {rec.player_bankrupt ? (
           <div className="match-over broke">{t.bankrupt} {t.bankruptMsg}</div>
-        ) : (
-          matchOver && <div className="match-over">{t.final}</div>
-        )}
+        ) : null}
         {(rec.replaced ?? []).map((r) => (
           <div key={r.seat} className="replaced-note">{t.replacedBot(r.old, r.new)}</div>
         ))}
@@ -267,14 +270,83 @@ export function ScoreScreen() {
               {t.resetCoins(10000)}
             </button>
           ) : matchOver ? (
-            <button className="btn primary big" onClick={() => setShowLobby(true)}>
-              {t.newMatch}
+            <button className="btn primary big" onClick={() => setAward(true)}>
+              {t.seeFinal}
             </button>
           ) : (
             <button className="btn primary big" onClick={next}>
               {t.ok}
             </button>
           )}
+        </div>
+      </div>
+    </motion.div>
+  )
+}
+
+/** After the last game of a tournament: the champion big in the middle, every player's total beside it. */
+function AwardScreen({ onBack }: { onBack: () => void }) {
+  const state = useStore((s) => s.state)
+  const lang = useStore((s) => s.lang)
+  const setShowLobby = useStore((s) => s.setShowLobby)
+  const t = DICTS[lang]
+  if (!state?.hand_end) return null
+  const names = state.match.names
+  const scores = state.hand_end.scores
+  const order = [0, 1, 2, 3].sort((a, b) => scores[b] - scores[a] || a - b)
+  // equal totals share a place
+  const place = (seat: number) => 1 + order.filter((o) => scores[o] > scores[seat]).length
+  const champs = order.filter((s) => place(s) === 1)
+  const nameOf = (seat: number) => (seat === 0 ? names[0] || t.you : names[seat])
+  return (
+    <motion.div className="score-overlay award" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+      <div className="award-main">
+        <motion.div className="award-trophy" initial={{ scale: 0.2, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 12 }}>
+          🏆
+        </motion.div>
+        <div className="award-title">{champs.length > 1 ? t.champions : t.champion}</div>
+        <div className="award-champs">
+          {champs.map((s) => (
+            <motion.div key={s} className="award-champ" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.35 }}>
+              <div className="award-pic" style={{ background: AVATAR_COLORS[s] }}>
+                <img className="face" src={avatarUrl(names[s])} alt={names[s]} draggable={false} />
+              </div>
+              <div className="award-name">{nameOf(s)}</div>
+              <div className="award-points">
+                {scores[s].toLocaleString()} {t.points}
+              </div>
+            </motion.div>
+          ))}
+        </div>
+        {state.match.games_total && <div className="award-sub">{t.afterGames(state.match.games_total)}</div>}
+      </div>
+      <div className="score-right award-list">
+        <div className="match-over">{t.final}</div>
+        {order.map((s, i) => (
+          <motion.div
+            key={s}
+            className={`rank-row${place(s) === 1 ? ' first' : ''}`}
+            initial={{ opacity: 0, x: 30 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.5 + i * 0.12 }}
+          >
+            <span className="rank-ord">{ORD[place(s) - 1]}</span>
+            <div className="rank-pic" style={{ background: AVATAR_COLORS[s] }}>
+              <img className="face" src={avatarUrl(names[s])} alt={names[s]} draggable={false} />
+            </div>
+            <div className="rank-info">
+              <div className="rank-name">{nameOf(s)}</div>
+              <div className="rank-delta">{scores[s].toLocaleString()}</div>
+            </div>
+          </motion.div>
+        ))}
+        <div className="score-buttons">
+          <button className="btn ghost" onClick={onBack} title={t.back}>
+            ←
+          </button>
+          <button className="btn primary big" onClick={() => setShowLobby(true)}>
+            {t.newMatch}
+          </button>
         </div>
       </div>
     </motion.div>
