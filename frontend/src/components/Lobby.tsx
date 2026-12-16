@@ -42,6 +42,8 @@ export function Lobby() {
   })
   const set = <K extends keyof Rules>(k: K, v: Rules[K]) => setRules((r) => ({ ...r, [k]: v }))
   const llm = !!config?.llm_available
+  // ORAMA 108 fixes these table rules itself (the server enforces them too)
+  const orama = rules.ruleset === 'orama108'
   const botNames = ['Sari', 'Budi', 'Wayan']
 
   const start = () => {
@@ -101,9 +103,14 @@ export function Lobby() {
               {t.ruleset}
               <select value={rules.ruleset} onChange={(e) => set('ruleset', e.target.value as Rules['ruleset'])}>
                 <option value="kim_classic">{t.rulesets.kim_classic}</option>
-                <option value="orama108" disabled>{t.rulesets.orama108}</option>
+                <option value="orama108">{t.rulesets.orama108}</option>
               </select>
             </label>
+            {orama && (
+              <div className="rate-note">
+                <small>{t.oramaFixed}</small>
+              </div>
+            )}
             <label>
               {t.minPoints}
               <select value={rules.min_points} onChange={(e) => set('min_points', Number(e.target.value))}>
@@ -119,7 +126,7 @@ export function Lobby() {
                 <option value="off">{t.jokerModes.off}</option>
               </select>
             </label>
-            {rules.use_jokers && (
+            {rules.use_jokers && !orama && (
               <label>
                 {t.jokerDiscard}
                 <select value={rules.kim_discard_rule} onChange={(e) => set('kim_discard_rule', e.target.value as Rules['kim_discard_rule'])}>
@@ -129,14 +136,16 @@ export function Lobby() {
                 </select>
               </label>
             )}
-            <label>
-              {t.pointCap}
-              <select value={rules.point_cap ?? ''} onChange={(e) => set('point_cap', e.target.value ? Number(e.target.value) : null)}>
-                <option value="">{t.uncapped}</option>
-                <option value="50">50</option>
-                <option value="108">108</option>
-              </select>
-            </label>
+            {!orama && (
+              <label>
+                {t.pointCap}
+                <select value={rules.point_cap ?? ''} onChange={(e) => set('point_cap', e.target.value ? Number(e.target.value) : null)}>
+                  <option value="">{t.uncapped}</option>
+                  <option value="50">50</option>
+                  <option value="108">108</option>
+                </select>
+              </label>
+            )}
             <label>
               {t.matchMode}
               <select value={rules.match_mode} onChange={(e) => set('match_mode', e.target.value as Rules['match_mode'])}>
@@ -169,6 +178,7 @@ export function Lobby() {
               {t.claimTimer}
               <input type="number" min={3} max={60} value={rules.claim_timeout_s} onChange={(e) => set('claim_timeout_s', Number(e.target.value) || 10)} />
             </label>
+            {!orama && (<>
             <label className="check">
               <input type="checkbox" checked={rules.allow_multiple_winners} onChange={(e) => set('allow_multiple_winners', e.target.checked)} />
               {t.multiWin}
@@ -188,6 +198,7 @@ export function Lobby() {
               <input type="checkbox" checked={rules.added_kong_from_discard} onChange={(e) => set('added_kong_from_discard', e.target.checked)} />
               {t.kongFromDiscard}
             </label>
+            </>)}
           </fieldset>
         </div>
         <div className="modal-buttons">

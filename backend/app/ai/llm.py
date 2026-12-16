@@ -88,6 +88,12 @@ class LLMBot:
         lines = [
             (f"You are seat {seat}, seat wind {WIND[game.seat_wind(seat)]}, prevalent wind "
              f"{WIND[game.prevalent_wind]}. Minimum points to win: {game.rules.min_points}."),
+            ("Point table PB ORAMA 108 (replaces the summary above; with Joker / without Joker): All Sequences 2, "
+             "All Triplets 3, Mixed Flush 3, Pure Sequence 1-9 3, Small 3 Dragons 3, Seven Pairs 10/20, "
+             "All Flush 15/25, Big 3 Dragons 20/30, All Honors 20/30, each Joker +1, No Joker +2, Self-drawn +1, "
+             "Closed +1 (both: +3), red dragon pong +2, other dragon / seat / round wind pong +1, pair of 2s or 8s "
+             "+1. Kongs are paid apart and do not count toward the minimum.")
+            if game.rules.orama else "Point table: as in the rules summary.",
             (f"Joker indicator {kind_code(game.wall.indicator_kind)}; Jokers: "
              + ", ".join(kind_code(k) for k in sorted(game.jokers)) + " (marked * in hands).")
             if game.jokers else "No Jokers in this game: every tile is itself.",

@@ -57,10 +57,11 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--kong-from-discard", action="store_true", help="house rule: Jia Gang from a discard")
     ap.add_argument("--no-jokers", action="store_true", help="play without Jokers")
+    ap.add_argument("--ruleset", default="kim_classic", choices=["kim_classic", "orama108"])
     args = ap.parse_args()
     levels = args.levels.split(",")
     rules = HouseRules(min_points=args.min_points, games_per_match=10**9,
-                       added_kong_from_discard=args.kong_from_discard, use_jokers=not args.no_jokers)
+                       added_kong_from_discard=args.kong_from_discard, use_jokers=not args.no_jokers, ruleset=args.ruleset)
     match = Match(rules, seed=args.seed)
     wins = Counter()
     zimo = 0
@@ -77,7 +78,8 @@ def main() -> None:
         st = settle(g, rules)
         if g.result["type"] == "draw":
             draws += 1
-            assert sum(st["deltas"]) == 0
+            # a draw moves no score, except kong points when they are paid on a draw (orama108 direct points)
+            assert sum(st["deltas"]) == 0 or rules.kong_paid_on_draw
         for w in g.result["winners"]:
             wins[lv[w["seat"]]] += 1
             pts[lv[w["seat"]]] += w["points"]

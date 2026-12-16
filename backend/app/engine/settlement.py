@@ -83,11 +83,13 @@ def settle(game: Game, rules: HouseRules, dealer_streak: int = 0,
                     for o in range(4):
                         if o != s and o != src and o not in winners:
                             pay(None, o, pts, "defended")
-    # kong points for seats that did not win (a winner's kongs are already in their hand score)
-    kongs_paid = not gambling or rules.gambling_kong_pay
+    # kong points for seats that did not win (a winner's kongs are already in their hand score).
+    # orama108: kongs are direct points outside the hand score, so every kong maker gets them, the winner
+    # included, on a win or a draw (gambling too: each opponent pays them x rate).
+    kongs_paid = not gambling or rules.gambling_kong_pay or rules.orama
     if kongs_paid and (res["type"] == "win" or rules.kong_paid_on_draw):
         for s in range(4):
-            if s in winners:
+            if s in winners and not rules.orama:
                 continue
             for m in game.kong_melds(s):
                 kp = kong_points(m)
@@ -151,9 +153,17 @@ class Match:
         assert res is not None
         self.game_no += 1
         if self.rules.match_mode == "tournament":
-            self.dealer = (self.first_dealer + self.game_no) % 4
-            self.prevalent_wind = (self.game_no // 4) % 4
+            self.prevalent_wind = (self.game_no // 4) % 4  # games 1-4 East, 5-8 South
             self.over = self.game_no >= self.rules.games_per_match
+            if self.rules.orama:
+                # PB ORAMA BAB II: still 8 games, but a winning dealer stays dealer; after a draw it moves on
+                if any(w["seat"] == g.dealer for w in res["winners"]):
+                    self.dealer_streak += 1
+                else:
+                    self.dealer_streak = 0
+                    self.dealer = (self.dealer + 1) % 4
+                return
+            self.dealer = (self.first_dealer + self.game_no) % 4
             return
         # gambling: endless; the dealer keeps the seat after winning or a draw (Lian Zhuang)
         dealer_won = any(w["seat"] == g.dealer for w in res["winners"])

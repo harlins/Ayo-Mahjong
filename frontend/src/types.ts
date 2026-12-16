@@ -145,7 +145,7 @@ export interface StateMsg {
 }
 
 export interface Rules {
-  ruleset: 'kim_classic'
+  ruleset: 'kim_classic' | 'orama108'
   use_jokers: boolean
   min_points: number
   kim_discard_rule: 'locked' | 'allow_burn' | 'allow_deadhand'

@@ -83,5 +83,6 @@ def test_gambling_only_winner_gains_unless_kong_pay_on():
 
 def test_ruleset_defaults_to_kim_classic():
     assert HouseRules().ruleset == "kim_classic"
-    assert HouseRules.from_dict({"ruleset": "orama108"}).ruleset == "kim_classic"
+    assert HouseRules.from_dict({"ruleset": "nope"}).ruleset == "kim_classic"
+    assert HouseRules.from_dict({"ruleset": "orama108"}).ruleset == "orama108"
     assert HouseRules.from_dict({}).to_dict()["ruleset"] == "kim_classic"

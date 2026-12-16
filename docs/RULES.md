@@ -4,8 +4,8 @@ Source of truth: *Rulebook & Spesifikasi Game: Mahjong Indonesia (Mahjong KIM / 
 Its point table is shown in the game as **Mahjong KIM (classic)** (`ruleset: kim_classic`). Despite the title,
 it does not match the official PB ORAMA "Peraturan Poin 108" (2026), whose table differs a lot (e.g. Half Flush
 +3, Full Flush 15/25, extra patterns such as 13 Orphans and 9 Gates). The same classic values appear in
-community write-ups of "Mahjong KIM"; PB ORAMA itself was only founded in Nov 2026. A separate
-`orama108` point table will be added once the official rulebook is received.
+community write-ups of "Mahjong KIM"; PB ORAMA itself was only founded in Nov 2026. The official table is the
+second ruleset, `orama108`: see [ORAMA 108](#orama-108-ruleset-orama108) at the end.
 Where the rulebook is silent, normal Chinese / Hong Kong mahjong practice is used. Where research of the
 official PB ORAMA "Peraturan Poin 108" (2026 Championship) helped settle an ambiguity, that is noted.
 In the game UI the rulebook's "KIM" is called **Joker**, and actions are labelled Chi / Pong / Kong / Win / Skip.
@@ -122,3 +122,43 @@ bot is replaced by a new bot with 10,000, and the player may start again. Every 
 win or a draw (Lian Zhuang). Wallets are stored per device (browser UUID).
 
 A winner's own kongs are already part of their hand total.
+
+## ORAMA 108 (ruleset `orama108`)
+
+Source: *Panduan Ringkas Peraturan Poin 108 Permainan Majiang Sport Indonesia, PB ORAMA (dengan ilustrasi)*,
+versi 1.0.0 Deklarasi (14 pages). Code: `backend/app/engine/scoring_orama.py`. "A / B" = with Joker / without.
+
+**Main structures (#1-16):** All Sequences +2 (the pair may not be the round wind, your seat wind or a dragon),
+All Triplets +3, Mixed Flush +3, Pure Sequence (1-9 of one suit) +3, Mixed Terminals +3, Small 3 Dragons +3,
+Seven Pairs 10 / 20, All Flush 15 / 25, Big 3 Dragons 20 / 30, All Honors 20 / 30, All Terminals 20 / 30,
+Small 4 Winds 25 / 35, Big 4 Winds 30 / 40, 13 Orphans 30 / 40, 9 Gates 30 / 40, All Quads 40 / 50.
+**Win (#17-19):** Self-Drawn +1, Closed Hand +1, Pure Win from Wall +3 (self-drawn and closed; replaces both).
+**Special groups (#20-24):** red dragon triplet/quad +2, green or white +1 each, round wind +1, seat wind +1,
+pair of 2s or 8s +1. **Jokers (#25-29):** +1 each, No Joker +2, Pair of Jokers +10, Triplet of Jokers +20,
+Four Jokers +10 (instant). **Flowers (#30-35):** red +1 each, seat flower +1, 4 black +3, 4 red +7,
+8 flowers +10 (instant), no flowers and no winds/dragons in the hand +2.
+The non-stacking rules of the rulebook are applied (e.g. All Honors drops All Triplets and the honour triplets;
+Big 4 Winds drops All Triplets and the wind triplets; Seven Pairs without Joker drops No Joker and 2/8 pair).
+Kong Shang Kai Hua, Hai Di Lao Yue, Robbing the Kong, Heavenly and Earthly Hand score nothing here (not in the
+rulebook); robbing a kong is still a legal Win.
+
+**Direct points (BAB X):** concealed quad +6, open/promoted quad +3, to the kong maker whether or not they win,
+also on a draw. Interpretation: they are outside the hand total, so the winner's kongs are not ×8 / ×6 and do not
+count toward the minimum.
+
+**Score conversion (BAB IX):** self-drawn: winner points × 8, others 0. Discard: winner × 6, discarder 0, the two
+others × 1. Nobody loses points. (Zero-sum and gambling settlements still work with this table.)
+
+**Fixed table rules** (not house options under `orama108`):
+- 8 games per match; a winning dealer stays dealer (BAB II.3), after a draw or another seat's win the dealer
+  moves on. Round wind: games 1-4 East, 5-8 South (the rulebook does not say; kept from before).
+- Missed Win (Etika 8): after passing a valid Win you cannot Win at all until your own next turn is completed.
+- Discarding a Joker (Sanksi 7): allowed, then you cannot win this game, but may still Chi/Pong/Kong; the
+  discarded Joker cannot be claimed.
+- One winner per discard (nearest seat after the discarder); a Pong becomes a Kong only with your own drawn tile;
+  no point cap.
+
+Interpretations where the rulebook is silent: Pair/Triplet of Jokers "not stacked with #25" means those 2/3 Jokers
+do not also score +1 each (other Jokers do); 9 Gates is read on all 14 tiles and stacks with All Flush; time limits
+(3 s claims, 5/8 s turns) and penalties are not enforced against the human player, the claim timer stays the
+house option.

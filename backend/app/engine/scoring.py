@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 
 from .hand import Group, counts_from_kinds, decompositions, seven_pairs
 from .rules import HouseRules
+from .scoring_orama import INSTANT_POINTS, ORAMA_NAMES, orama_reference, score_win_orama
 from .tiles import (
     GREEN_DRAGON,
     RED_DRAGON,
@@ -84,7 +85,7 @@ class ScoreItem:
     count: int = 1
 
     def to_dict(self) -> dict:
-        en, local, zh = NAMES[self.key]
+        en, local, zh = NAMES.get(self.key) or ORAMA_NAMES[self.key]
         return {"key": self.key, "en": en, "local": local, "zh": zh, "points": self.points,
                 "count": self.count}
 
@@ -176,6 +177,9 @@ def is_instant_win(jokers_in_hand: int, flowers: list[int], joker_set_size: int)
 
 
 def instant_score(kind: str, rules: HouseRules) -> ScoreResult:
+    if rules.orama:
+        key = "o_eight_flowers" if kind == "eight_flowers" else "o_four_jokers"
+        return ScoreResult([ScoreItem(key, INSTANT_POINTS)], INSTANT_POINTS, [], instant=kind)
     pts = rules.values.eight_flowers if kind == "eight_flowers" else rules.values.four_jokers
     return ScoreResult([ScoreItem(kind, pts)], pts, [], instant=kind)
 
@@ -297,6 +301,8 @@ def _meld_groups(melds: list[Meld]) -> list[Group]:
 
 def score_win(ctx: WinContext, rules: HouseRules) -> ScoreResult | None:
     """Best score for a structurally complete hand, or None if the hand is not complete."""
+    if rules.orama:
+        return score_win_orama(ctx, rules)
     counts = counts_from_kinds(ctx.concealed_kinds)
     sets_needed = 4 - len(ctx.melds)
     candidates: list[tuple[list[Group], bool]] = []
@@ -319,11 +325,14 @@ def score_win(ctx: WinContext, rules: HouseRules) -> ScoreResult | None:
 
 
 def kong_points(meld: Meld) -> int:
+    """+6 concealed, +3 exposed/added (both rulesets)."""
     return 6 if meld.concealed else 3
 
 
 # Reference table for the UI side panel (English first).
 def reference_table(rules: HouseRules) -> list[dict]:
+    if rules.orama:
+        return orama_reference(rules)
     v = rules.values
 
     def row(key: str, pts: str, section: str) -> dict:

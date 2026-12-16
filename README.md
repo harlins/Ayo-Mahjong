@@ -1,16 +1,18 @@
 # Joker Mahjong Indonesia
 
 A web mahjong game that follows the Indonesian **Joker (KIM)** rules: the community *Mahjong KIM (classic)*
-point table, from the rulebook *Mahjong Indonesia (Mahjong KIM / Standar PB ORAMA)*. That table is not the
-official PB ORAMA "Poin 108" (2026) table; Poin 108 is planned as a second point table once the official
-rulebook is available. You play against three AI opponents, at three difficulty levels. The Hard level can optionally use
+point table, from the rulebook *Mahjong Indonesia (Mahjong KIM / Standar PB ORAMA)*. It also offers the
+official PB ORAMA **"Peraturan Poin 108"** (Panduan Ringkas v1.0.0 Deklarasi) as a second point table. You play against three AI opponents, at three difficulty levels. The Hard level can optionally use
 an on-premise **Qwen** model through an OpenAI-compatible API.
 
 - Python backend (FastAPI + WebSocket) holds the authoritative game engine, scoring, settlement and the bots.
 - React + TypeScript frontend (Vite, Zustand, Framer Motion) with original SVG tiles. Every tile carries an
   Arabic index, including the characters and the flowers.
-- Point table (`ruleset` in the New game screen): only `kim_classic` — Mahjong KIM (classic) — for now.
-  "ORAMA 108" is listed but disabled until the official PB ORAMA rulebook arrives.
+- Point table (`ruleset` in the New game screen): `kim_classic` — Mahjong KIM (classic, default) — or
+  `orama108` — the official PB ORAMA Poin 108: its 35 combinations (incl. 13 Orphans, 9 Gates, Small 4 Winds),
+  Kongs as direct points (also on a draw, never multiplied), a winning dealer stays dealer within the 8 games,
+  a passed Win locks every Win until your own turn is done, and a discarded Joker means you cannot win that
+  game. See [docs/RULES.md](docs/RULES.md#orama-108-ruleset-orama108).
 - Jokers on or off (`use_jokers`, New game screen). Without Jokers no indicator is revealed, nothing is wild,
   patterns score their without-Joker value and the "No Joker" +2 bonus is dropped. The in-game title is
   "Mahjong Indonesia".

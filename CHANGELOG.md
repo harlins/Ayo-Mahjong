@@ -6,8 +6,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Official PB ORAMA "Poin 108" point table as ruleset `orama108` (35 combinations incl. 13 Orphans and 9 Gates, Kongs as direct points also on a draw, winning dealer stays dealer, ORAMA missed-Win lock and Joker-discard rule).
 - Jokers on/off option (`use_jokers`): play without wild tiles; patterns then score their without-Joker value. The title is now "Mahjong Indonesia".
-- Point table setting (`ruleset`): the current table is named *Mahjong KIM (classic)* and shown in the points panel; *ORAMA 108* is listed, disabled, until the official PB ORAMA rulebook is available.
+- Point table setting (`ruleset`): the current table is named *Mahjong KIM (classic)* and shown in the points panel; the alternative is *ORAMA 108*.
 - "Your points now" in the side panel: what your hand already scores, including patterns it already meets (moved to the top, highlighted); the applicable with/without-Joker points are bold.
 - Claim offer: while you are offered a Chi/Pong/Kong/Win, the Joker card shows the offered tile big and the set each claim would make.
 - Claim spotlight: every Chi/Pong/Kong (bots' and yours) is shown big in the Joker card for a few seconds, with a glow on the new set on the table.
