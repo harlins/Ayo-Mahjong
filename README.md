@@ -8,11 +8,12 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - Python backend (FastAPI + WebSocket) holds the authoritative game engine, scoring, settlement and the bots.
 - React + TypeScript frontend (Vite, Zustand, Framer Motion) with original SVG tiles. Every tile carries an
   Arabic index, including the characters and the flowers.
-- Point table (`ruleset` in the New game screen): `kim_classic` — Mahjong KIM (classic, default) — or
-  `orama108` — the official PB ORAMA Poin 108: its 35 combinations (incl. 13 Orphans, 9 Gates, Small 4 Winds),
+- Point table (`ruleset` in the New game screen): `orama108` (default) — the official PB ORAMA Poin 108:
+  its 35 combinations (incl. 13 Orphans, 9 Gates, Small 4 Winds),
   Kongs as direct points (also on a draw, never multiplied), a winning dealer stays dealer within the 8 games,
   a passed Win locks every Win until your own turn is done, and a discarded Joker means you cannot win that
-  game. See [docs/RULES.md](docs/RULES.md#orama-108-ruleset-orama108).
+  game. See [docs/RULES.md](docs/RULES.md#orama-108-ruleset-orama108). The other table is `kim_classic`, the
+  Mahjong KIM (classic) table from the original rulebook, with its own house-rule options.
 - Jokers on or off (`use_jokers`, New game screen). Without Jokers no indicator is revealed, nothing is wild,
   patterns score their without-Joker value and the "No Joker" +2 bonus is dropped. The in-game title is
   "Mahjong Indonesia".
@@ -49,8 +50,8 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   and exposed meld, and shows how many are in your hand, visible on the table, and still unseen. On touch
   screens, press and hold the tile instead (a short tap still discards; lifting after a hold does not).
 - Itemised scoring. The score screen shows each item in **English and Chinese** (plus the local name).
-- Settlement: official PB ORAMA 2026 conversion by default (self-drawn ×8 to the winner; discard win ×6 to the
-  winner and ×1 to the two non-discarders; nobody loses points), or an optional losers-pay tournament mode.
+- Tournament settlement: the official PB ORAMA conversion (self-drawn ×8 to the winner; discard win ×6 to the
+  winner and ×1 to the two non-discarders; nobody loses points).
   Tournament scores are points (🏆), not money. A drawn hand pays nobody.
 - **Gambling mode** (coins, endless): everyone starts with 10,000 coins. Self-drawn → each opponent pays
   points × rate; discard win → the discarder pays 3 × points × rate. Only the winner gains (Kongs of non-winners are

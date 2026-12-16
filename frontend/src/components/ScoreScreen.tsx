@@ -18,7 +18,6 @@ export function ScoreScreen() {
   const state = useStore((s) => s.state)
   const lang = useStore((s) => s.lang)
   const next = useStore((s) => s.next)
-  const rules = useStore((s) => s.rules)
   const setShowLobby = useStore((s) => s.setShowLobby)
   const startGame = useStore((s) => s.startGame)
   const lastOptions = useStore((s) => s.lastOptions)
@@ -32,7 +31,7 @@ export function ScoreScreen() {
   const res = rec.result
   const matchOver = rec.match_over
   const tournament = state.match.mode === 'tournament'
-  const orama = tournament && (rules as { tournament_settlement?: string } | null)?.tournament_settlement === 'orama'
+  const orama = tournament
 
   // kong points are paid to the kong maker on top of the win; show them so the deltas add up
   const kongPay = new Map<number, { total: number; lines: number[] }>()

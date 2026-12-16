@@ -96,7 +96,7 @@ export function SidePanel() {
           </span>
         </h3>
         <div className="ruleset-line">
-          {t.ruleset}: {t.rulesets[(rules as { ruleset?: string } | null)?.ruleset ?? 'kim_classic'] ?? t.rulesets.kim_classic}
+          {t.ruleset}: {t.rulesets[(rules as { ruleset?: string } | null)?.ruleset ?? 'orama108'] ?? t.rulesets.orama108}
         </div>
         {fc && (
           <div className="forecast">

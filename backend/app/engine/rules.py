@@ -7,7 +7,6 @@ from typing import Any, Literal
 
 KimDiscardRule = Literal["locked", "allow_burn", "allow_deadhand"]
 MatchMode = Literal["tournament", "gambling"]
-TournamentSettlement = Literal["orama", "zero_sum"]
 # Point table: the community "Mahjong KIM (classic)" table, or the official PB ORAMA "Peraturan Poin 108"
 # (Panduan Ringkas v1.0.0 Deklarasi). orama108 also fixes the table rules the rulebook sets (see apply_ruleset).
 Ruleset = Literal["kim_classic", "orama108"]
@@ -30,7 +29,7 @@ class ScoreValues:
 
 @dataclass
 class HouseRules:
-    ruleset: Ruleset = "kim_classic"
+    ruleset: Ruleset = "orama108"
     # False = no wild tiles: no indicator is revealed, nothing is a Joker, patterns score their
     # without-Joker value and the "No Joker" bonus is not given (every hand would have it).
     use_jokers: bool = True
@@ -43,7 +42,6 @@ class HouseRules:
     added_kong_from_discard: bool = False
     kong_paid_on_draw: bool = False  # rulebook §6A pays kongs on a draw; user default: nobody pays on a draw
     match_mode: MatchMode = "tournament"
-    tournament_settlement: TournamentSettlement = "orama"
     games_per_match: int = 8  # tournament: 8 games (kim_classic: the dealer always rotates)
     # gambling: coins per point. Default 100 (faster, more swing) against a 10,000 bankroll: a typical
     # discard loss is ~2,000 (20%), a 1-in-100 hand ~7,000. 50 is the slower option (~1,000 / ~3,500).
@@ -91,7 +89,7 @@ class HouseRules:
         vnames = {f.name for f in fields(ScoreValues)}
         rules.values = ScoreValues(**{k: v for k, v in vals.items() if k in vnames})
         if rules.ruleset not in RULESETS:
-            rules.ruleset = "kim_classic"
+            rules.ruleset = "orama108"
         if rules.match_mode not in ("tournament", "gambling"):
             rules.match_mode = "tournament"
         rules.rate = max(1, min(10_000, int(rules.rate)))

@@ -4,7 +4,7 @@ import { DICTS } from '../i18n'
 import type { Rules } from '../types'
 
 const DEFAULT_RULES: Rules = {
-  ruleset: 'kim_classic',
+  ruleset: 'orama108',
   use_jokers: true,
   min_points: 5,
   kim_discard_rule: 'locked',
@@ -14,7 +14,6 @@ const DEFAULT_RULES: Rules = {
   kong_paid_on_draw: false,
   added_kong_from_discard: false,
   match_mode: 'tournament',
-  tournament_settlement: 'orama',
   games_per_match: 8,
   rate: 100,
   gambling_kong_pay: false,
@@ -38,6 +37,11 @@ export function Lobby() {
     const r = { ...DEFAULT_RULES, ...(last?.rules ?? {}) } as Rules
     // 50 was the old default: a remembered 50 most likely was never chosen, so move it to the new 100
     if (r.rate === 50) r.rate = DEFAULT_RULES.rate
+    // ORAMA 108 became the default: a remembered classic table was most likely never chosen, so move it once
+    if (!localStorage.getItem('jmi.orama-default')) {
+      r.ruleset = DEFAULT_RULES.ruleset
+      localStorage.setItem('jmi.orama-default', '1')
+    }
     return r
   })
   const set = <K extends keyof Rules>(k: K, v: Rules[K]) => setRules((r) => ({ ...r, [k]: v }))
@@ -153,15 +157,7 @@ export function Lobby() {
                 <option value="gambling">{t.gambling}</option>
               </select>
             </label>
-            {rules.match_mode === 'tournament' ? (
-              <label>
-                {t.settlement}
-                <select value={rules.tournament_settlement} onChange={(e) => set('tournament_settlement', e.target.value as Rules['tournament_settlement'])}>
-                  <option value="orama">{t.orama}</option>
-                  <option value="zero_sum">{t.zeroSum}</option>
-                </select>
-              </label>
-            ) : (
+            {rules.match_mode === 'gambling' && (
               <>
                 <label>
                   {t.rate}

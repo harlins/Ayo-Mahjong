@@ -1,10 +1,11 @@
 import json
 
+from classic import ClassicRules as HouseRules
+
 from app.ai import llm as llm_mod
 from app.ai.heuristic import HeuristicBot, Plan
 from app.ai.llm import LLMBot, parse_plan
 from app.engine.game import Game
-from app.engine.rules import HouseRules
 from app.engine.tiles import CODE_TO_KIND as K
 
 
