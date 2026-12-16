@@ -65,7 +65,7 @@ button { font: inherit; cursor: pointer; }
 .pond-tile .tile.dim { opacity: .35; }
 .pond-tile .tile.burned { filter: grayscale(.8) brightness(.8); }
 .pond-tile .tile.latest { filter: drop-shadow(0 0 6px rgba(70, 160, 255, .95)); }
-.flowers { position: absolute; }
+.side-flowers { position: absolute; z-index: 25; display: flex; flex-wrap: wrap; gap: 3px; }
 .opp-row { position: absolute; display: flex; gap: 8px; align-items: flex-end; white-space: nowrap; }
 .opp-hand { display: flex; }
 .opp-melds { display: flex; gap: 4px; }
