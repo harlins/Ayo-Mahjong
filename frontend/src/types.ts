@@ -155,7 +155,6 @@ export interface Rules {
   kong_paid_on_draw: boolean
   added_kong_from_discard: boolean
   match_mode: 'tournament' | 'gambling'
-  tournament_settlement: 'orama' | 'zero_sum'
   games_per_match: number
   rate: number
   gambling_kong_pay: boolean

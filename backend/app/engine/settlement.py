@@ -39,7 +39,6 @@ def settle(game: Game, rules: HouseRules, dealer_streak: int = 0,
     lines: list[dict] = []
     gambling = rules.match_mode == "gambling"
     rate = rules.rate if gambling else 1
-    zero_sum = gambling or rules.tournament_settlement == "zero_sum"
     winners = {w["seat"] for w in res["winners"]}
     left = list(balances) if (gambling and balances is not None) else None
 
@@ -64,20 +63,11 @@ def settle(game: Game, rules: HouseRules, dealer_streak: int = 0,
                     for o in range(4):
                         if o != s:
                             pay(o, s, pts * rate, "zimo")
-                elif zero_sum:
-                    total = pts * 8
-                    share, rem = divmod(total, 3)
-                    extra = game.dealer if game.dealer != s else (s + 1) % 4
-                    for o in range(4):
-                        if o != s:
-                            pay(o, s, (share + (rem if o == extra else 0)), "zimo")
                 else:
                     pay(None, s, pts * 8, "zimo")
             else:
                 if gambling:
                     pay(src, s, 3 * pts * rate, "discard")
-                elif zero_sum:
-                    pay(src, s, pts * 6, "discard")
                 else:
                     pay(None, s, pts * 6, "discard")
                     for o in range(4):
@@ -93,7 +83,7 @@ def settle(game: Game, rules: HouseRules, dealer_streak: int = 0,
                 continue
             for m in game.kong_melds(s):
                 kp = kong_points(m)
-                if zero_sum:
+                if gambling:
                     for o in range(4):
                         if o != s:
                             pay(o, s, kp * rate, "kong")

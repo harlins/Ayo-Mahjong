@@ -1,5 +1,7 @@
+from classic import ClassicRules as HouseRules
+
 from app.engine.game import Game
-from app.engine.rules import HouseRules
+from app.engine.rules import HouseRules as OfficialRules
 from app.engine.settlement import settle
 
 
@@ -15,28 +17,8 @@ def _win(seat, pts, zimo, from_seat=None):
             "winners": [{"seat": seat, "zimo": zimo, "points": pts, "hand": [], "score": {}}]}
 
 
-def test_default_is_orama():
-    assert HouseRules().tournament_settlement == "orama"
-
-
-def test_zero_sum_discard_only_discarder_pays():
-    rules = HouseRules(tournament_settlement="zero_sum")
-    st = settle(_game(_win(0, 26, False, from_seat=2)), rules)
-    assert st["deltas"] == [156, 0, -156, 0]
-
-
-def test_zero_sum_zimo_split_by_three_remainder_to_dealer():
-    rules = HouseRules(tournament_settlement="zero_sum")
-    st = settle(_game(_win(1, 5, True), dealer=0), rules)  # 40 = 14 + 13 + 13
-    assert st["deltas"][1] == 40
-    assert st["deltas"][0] == -14 and st["deltas"][2] == -13 and st["deltas"][3] == -13
-    assert sum(st["deltas"]) == 0
-    st = settle(_game(_win(0, 3, True), dealer=0), rules)  # 24 = 8 each
-    assert st["deltas"] == [24, -8, -8, -8]
-
-
 def test_orama_non_negative():
-    rules = HouseRules(tournament_settlement="orama")
+    rules = HouseRules()
     st = settle(_game(_win(0, 26, False, from_seat=2)), rules)
     assert st["deltas"] == [156, 26, 0, 26]
     st = settle(_game(_win(1, 5, True)), rules)
@@ -81,8 +63,8 @@ def test_gambling_only_winner_gains_unless_kong_pay_on():
     assert on["deltas"] == [-450, 750, 150, -450]
 
 
-def test_ruleset_defaults_to_kim_classic():
-    assert HouseRules().ruleset == "kim_classic"
-    assert HouseRules.from_dict({"ruleset": "nope"}).ruleset == "kim_classic"
-    assert HouseRules.from_dict({"ruleset": "orama108"}).ruleset == "orama108"
-    assert HouseRules.from_dict({}).to_dict()["ruleset"] == "kim_classic"
+def test_ruleset_defaults_to_orama108():
+    assert OfficialRules().ruleset == "orama108"
+    assert OfficialRules.from_dict({"ruleset": "nope"}).ruleset == "orama108"
+    assert OfficialRules.from_dict({"ruleset": "orama108"}).ruleset == "orama108"
+    assert OfficialRules.from_dict({}).to_dict()["ruleset"] == "orama108"

@@ -57,7 +57,7 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--kong-from-discard", action="store_true", help="house rule: Jia Gang from a discard")
     ap.add_argument("--no-jokers", action="store_true", help="play without Jokers")
-    ap.add_argument("--ruleset", default="kim_classic", choices=["kim_classic", "orama108"])
+    ap.add_argument("--ruleset", default="orama108", choices=["kim_classic", "orama108"])
     args = ap.parse_args()
     levels = args.levels.split(",")
     rules = HouseRules(min_points=args.min_points, games_per_match=10**9,

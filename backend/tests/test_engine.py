@@ -1,11 +1,11 @@
 import random
 
 import pytest
+from classic import ClassicRules as HouseRules
 
 from app.engine.game import Game, IllegalAction
 from app.engine.hand import counts_from_kinds, decompositions, needed, seven_pairs
 from app.engine.joker import joker_kinds
-from app.engine.rules import HouseRules
 from app.engine.scoring import Meld, WinContext, flower_items, score_win
 from app.engine.tiles import CODE_TO_KIND as K
 from app.engine.tiles import NUM_TILES, tile_kind

@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- ORAMA 108 is now the default point table; Mahjong KIM (classic) stays available in the New game screen. A remembered classic choice is moved to ORAMA 108 once.
+
+### Removed
+- Tournament setting *zero-sum* ("losers pay"): tournaments always use the official ORAMA conversion where nobody loses points. The `tournament_settlement` rule is gone; old values are ignored.
+
 ### Added
 - Official PB ORAMA "Poin 108" point table as ruleset `orama108` (35 combinations incl. 13 Orphans and 9 Gates, Kongs as direct points also on a draw, winning dealer stays dealer, ORAMA missed-Win lock and Joker-discard rule).
 - Jokers on/off option (`use_jokers`): play without wild tiles; patterns then score their without-Joker value. The title is now "Mahjong Indonesia".

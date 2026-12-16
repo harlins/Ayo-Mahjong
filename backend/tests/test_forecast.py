@@ -1,6 +1,7 @@
+from classic import ClassicRules as HouseRules
+
 from app.engine.forecast import forecast
 from app.engine.game import Game
-from app.engine.rules import HouseRules
 from app.engine.scoring import Meld
 from app.engine.tiles import CODE_TO_KIND as K
 

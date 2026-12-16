@@ -5,7 +5,7 @@ Its point table is shown in the game as **Mahjong KIM (classic)** (`ruleset: kim
 it does not match the official PB ORAMA "Peraturan Poin 108" (2026), whose table differs a lot (e.g. Half Flush
 +3, Full Flush 15/25, extra patterns such as 13 Orphans and 9 Gates). The same classic values appear in
 community write-ups of "Mahjong KIM"; PB ORAMA itself was only founded in Nov 2026. The official table is the
-second ruleset, `orama108`: see [ORAMA 108](#orama-108-ruleset-orama108) at the end.
+ruleset `orama108`, the default since Dec 2026: see [ORAMA 108](#orama-108-ruleset-orama108) at the end.
 Where the rulebook is silent, normal Chinese / Hong Kong mahjong practice is used. Where research of the
 official PB ORAMA "Peraturan Poin 108" (2026 Championship) helped settle an ambiguity, that is noted.
 In the game UI the rulebook's "KIM" is called **Joker**, and actions are labelled Chi / Pong / Kong / Win / Skip.
@@ -105,12 +105,9 @@ of either type. Instant wins score their fixed value only. An optional point cap
 
 ## Settlement
 **Tournament** (default): 8 games, the dealer always rotates, round wind East for games 1–4 and South for 5–8.
-- `orama` (default, the PB ORAMA Poin 108 2026 conversion as summarised by majiang.id; nobody loses points):
+The PB ORAMA Poin 108 conversion (BAB IX; nobody loses points):
   Self-drawn → winner +points×8, others unchanged. Discard → winner +points×6, the two non-discarders
   +points×1 each, discarder +0. Kongs of non-winners: +3 / +6 to the kong maker.
-- `zero_sum` (optional): Self-drawn → the three opponents pay points×8 in total, split evenly (remainder paid
-  by the dealer, or by the seat after the winner when the winner is the dealer). Discard → only the discarder
-  pays points×6. Kongs: each opponent pays the kong points.
 
 Tournament scores are match points for ranking only; nobody pays anyone.
 
@@ -147,7 +144,7 @@ also on a draw. Interpretation: they are outside the hand total, so the winner's
 count toward the minimum.
 
 **Score conversion (BAB IX):** self-drawn: winner points × 8, others 0. Discard: winner × 6, discarder 0, the two
-others × 1. Nobody loses points. (Zero-sum and gambling settlements still work with this table.)
+others × 1. Nobody loses points. (Gambling settlement still works with this table.)
 
 **Fixed table rules** (not house options under `orama108`):
 - 8 games per match; a winning dealer stays dealer (BAB II.3), after a draw or another seat's win the dealer
