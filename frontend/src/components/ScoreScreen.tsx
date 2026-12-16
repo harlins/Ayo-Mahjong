@@ -4,7 +4,7 @@ import { useStore } from '../store'
 import { DICTS } from '../i18n'
 import { Tile } from './Tile'
 import { MeldView } from './Table'
-import { sortTiles, tileKind } from '../tiles'
+import { groupHand, sortTiles, tileKind } from '../tiles'
 import { avatarUrl } from '../avatar'
 
 const AVATAR_COLORS = ['#3b82f6', '#e8743b', '#a855f7', '#14b8a6']
@@ -98,6 +98,8 @@ export function ScoreScreen() {
           const melds = view.players[w.seat].melds
           const concealed = sortTiles(w.hand.filter((x) => x !== res.tile || w.zimo))
           const winTile = res.tile
+          // the hand split into the sets it was scored with; the winning tile sits inside its set
+          const grouped = groupHand(w.hand, w.score.groups ?? [], jokers)
           return (
             <div key={w.seat} className="winner-block">
               <div className="winner-title">
@@ -108,12 +110,22 @@ export function ScoreScreen() {
                 {melds.map((m, i) => (
                   <MeldView key={i} m={m} width={HAND_W} jokers={jokers} />
                 ))}
-                <div className="meld">
-                  {concealed.map((x) => (
+                {grouped ? (
+                  grouped.map((set, gi) => (
+                    <div key={gi} className="meld">
+                      {set.map((x) => (
+                        <Tile key={x} id={x} width={HAND_W} joker={jokers.has(tileKind(x))} highlight={x === winTile} />
+                      ))}
+                    </div>
+                  ))
+                ) : (
+                  <div className="meld">
+                    {concealed.map((x) => (
                       <Tile key={x} id={x} width={HAND_W} joker={jokers.has(tileKind(x))} highlight={w.zimo && x === winTile} />
-                  ))}
-                </div>
-                {!w.zimo && winTile !== null && (
+                    ))}
+                  </div>
+                )}
+                {!grouped && !w.zimo && winTile !== null && (
                   <div className="meld win-tile">
                     <Tile id={winTile} width={HAND_W} highlight joker={jokers.has(tileKind(winTile))} />
                   </div>

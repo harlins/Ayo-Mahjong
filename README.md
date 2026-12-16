@@ -49,7 +49,8 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - Tile counting aid: on your turn, hovering a tile in your hand highlights the same tile in every discard pile
   and exposed meld, and shows how many are in your hand, visible on the table, and still unseen. On touch
   screens, press and hold the tile instead (a short tap still discards; lifting after a hold does not).
-- Itemised scoring. The score screen shows each item in **English and Chinese** (plus the local name). Click a
+- Itemised scoring. The score screen shows each item in **English and Chinese** (plus the local name). The winning hand is
+  split into the sets it was scored with (pair, Chows, Pongs). Click a
   player in the ranking to see where their points came from (e.g. `12 × 6`, not the discarder, Kong).
 - Tournament settlement: the official PB ORAMA conversion (self-drawn ×8 to the winner; discard win ×6 to the
   winner and ×1 to the two non-discarders; nobody loses points).

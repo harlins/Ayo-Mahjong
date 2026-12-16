@@ -54,7 +54,13 @@ export interface Winner {
   zimo: boolean
   points: number
   hand: number[]
-  score: { items: ScoreItem[]; total: number; capped: boolean; instant: string | null }
+  score: {
+    items: ScoreItem[]
+    total: number
+    capped: boolean
+    instant: string | null
+    groups?: { type: string; kind: number; jokers: number; concealed: boolean }[]
+  }
 }
 
 export interface HandResult {
