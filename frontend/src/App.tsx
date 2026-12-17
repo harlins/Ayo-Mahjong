@@ -5,7 +5,7 @@ import { Table } from './components/Table'
 import { SidePanel } from './components/SidePanel'
 import { ScoreScreen } from './components/ScoreScreen'
 import { Lobby } from './components/Lobby'
-import { InstallOffer, UpdateToast } from './components/Install'
+import { AutoUpdate, InstallOffer, OfflineLock } from './components/Install'
 
 export default function App() {
   const lang = useStore((s) => s.lang)
@@ -52,7 +52,8 @@ export default function App() {
       </main>
       {showLobby && <Lobby />}
       <InstallOffer />
-      <UpdateToast />
+      <AutoUpdate />
+      <OfflineLock />
     </div>
   )
 }

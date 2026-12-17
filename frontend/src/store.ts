@@ -6,6 +6,7 @@ import { kindName, tileKind } from './tiles'
 import { LocalSession, resetPlayerWallet, walletInfo } from './engine/session'
 import { HouseRules } from './engine/rules'
 import { referenceTable } from './engine/scoring'
+import { checkBeforeGame } from './online-guard'
 
 /** Standalone build (npm run build:standalone): the whole game runs in the browser, no server. */
 export const STANDALONE = import.meta.env.VITE_STANDALONE === '1'
@@ -140,6 +141,11 @@ export const useStore = create<Store>((set, get) => ({
     return r.ok
   },
   startGame: async (opts) => {
+    // offline limit (online-guard.ts): locked after too many games without reaching the server
+    if (!(await checkBeforeGame())) {
+      set({ showLobby: false, lastOptions: opts })
+      return
+    }
     if (STANDALONE) {
       local?.stop()
       localStorage.setItem('jmi.lastOptions', JSON.stringify(opts))

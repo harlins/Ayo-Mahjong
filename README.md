@@ -53,8 +53,15 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   **Updates in the background**: the page opens at once from the service worker's cache, while the worker
   fetches `index.html` from the server (on every open, and whenever the app comes back to the foreground).
   When it changed, it downloads every JS/CSS file of the new build first, then swaps the cached page, drops
-  the old build's files and shows "A new version is ready · Reload" (otherwise the new version shows on the
-  next open). The standalone build (`/mahjong/ts/`) therefore also starts offline after one visit; the
+  the old build's files and switches to the new version by itself at a safe moment: in the New game screen,
+  on a score screen, with no game running, or while the app is in the background, never in the middle of a
+  hand (the running game resumes after the reload).
+  **Offline limit**: every New game first tries to reach the server the app came from (a `HEAD` request for
+  the manifest, which the service worker lets through). Each failure counts (`jmi.offlineGames`); the New
+  game screen shows how many are used, and after 10 in a row the game is locked behind a "connect to the
+  internet" screen until the server answers again (retried on the device's `online` event, every 30 s and
+  with *Try again*), which resets the count. Not applied inside another page's frame. It is a client-side
+  rule: clearing the site's data resets it. The standalone build (`/mahjong/ts/`) therefore also starts offline after one visit; the
   server build still needs the server to play. The API and WebSocket are never cached.
   `index.html`, `sw.js` and `manifest.webmanifest` are served with `Cache-Control: no-cache`.
 - **Claim offer in the Joker card**: while you are offered a Chi/Pong/Kong/Win, the Joker card shows the

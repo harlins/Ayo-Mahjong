@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { DICTS } from '../i18n'
 import { markAsked, promptInstall, useInstall, useUpdateReady, wasAsked } from '../install'
+import { LIMIT, retryServer, useOfflineGames } from '../online-guard'
 
 /** Asks once, on the first visit, whether to install the game as an app (dismissed for good either way; the
  * lobby keeps an install button). */
@@ -85,18 +86,58 @@ function IosSteps({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** A new version was downloaded in the background: offer to reload now (otherwise it shows on the next open;
- * a running game resumes after the reload). */
-export function UpdateToast() {
+/** A new version was downloaded in the background: switch to it by itself, but only at a safe moment (the New
+ * game screen, a score screen, no game running; or while the app is hidden, see install.ts), never mid-hand. */
+export function AutoUpdate() {
   const ready = useUpdateReady()
-  const t = DICTS[useStore((s) => s.lang)].install
-  const [hidden, setHidden] = useState(false)
-  if (!ready || hidden) return null
+  const safe = useStore((s) => s.showLobby || !s.gameId || !!s.state?.hand_end)
+  useEffect(() => {
+    if (ready && safe) location.reload()
+  }, [ready, safe])
+  return null
+}
+
+/** After LIMIT games in a row without reaching the server the game is locked until it gets through again. */
+export function OfflineLock() {
+  const used = useOfflineGames()
+  const t = DICTS[useStore((s) => s.lang)].offline
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const locked = used >= LIMIT
+  const retry = async () => {
+    setBusy(true)
+    setFailed(!(await retryServer()))
+    setBusy(false)
+  }
+  // try by itself when the device comes back online, and every 30 s
+  useEffect(() => {
+    if (!locked) return
+    const on = () => void retryServer()
+    window.addEventListener('online', on)
+    const id = setInterval(on, 30000)
+    return () => {
+      window.removeEventListener('online', on)
+      clearInterval(id)
+    }
+  }, [locked])
+  if (!locked) return null
   return (
-    <div className="update-toast" role="status">
-      <span>{t.updateReady}</span>
-      <button className="btn primary" onClick={() => location.reload()}>{t.reload}</button>
-      <button className="btn" onClick={() => setHidden(true)} aria-label={t.later}>✕</button>
+    <div className="modal-backdrop offline-lock">
+      <div className="modal small">
+        <img src={import.meta.env.BASE_URL + 'icon-192.png'} alt="" width={64} height={64} style={{ borderRadius: 14 }} />
+        <h2>{t.title}</h2>
+        <p>{t.body(used)}</p>
+        {failed && !busy && <p className="lobby-warn">{t.failed}</p>}
+        <button className="btn primary" disabled={busy} onClick={retry}>{busy ? t.checking : t.retry}</button>
+      </div>
     </div>
   )
+}
+
+/** In the New game screen: how many offline games are used so far. */
+export function OfflineWarn() {
+  const used = useOfflineGames()
+  const t = DICTS[useStore((s) => s.lang)].offline
+  if (!used || used >= LIMIT) return null
+  return <p className="lobby-warn">{t.warn(used, LIMIT)}</p>
 }

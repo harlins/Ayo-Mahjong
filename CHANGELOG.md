@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Offline limit: after 10 games in a row started without reaching the server, the game is locked until it is
+  online again. Updates now switch over by themselves at a safe moment (no more reload prompt).
 - The app is named **Ayo Mahjong!** (banner, page title, installed app).
 - Installable as an app (PWA): manifest, icons and a service worker for both builds; an install offer on the
   first visit and an install button in the New game screen; the standalone build starts offline.

@@ -45,7 +45,7 @@ export type InstallMode = 'prompt' | 'ios' | null
 /** 'prompt': the browser can install it now; 'ios': show the Add to Home Screen steps; null: already installed
  * or not possible in this browser. */
 /** Inside another page's frame (an embed): installing would install that page, not the game. */
-const framed = () => {
+export const framed = () => {
   try {
     return window.self !== window.top
   } catch {
@@ -97,10 +97,12 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   // back in the foreground (an installed app is often resumed, not reopened): look for a new build again
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') navigator.serviceWorker.controller?.postMessage({ type: 'check-update' })
+    // nobody is looking: the safest moment of all to switch to the new version (the game resumes from storage)
+    else if (updateReady) location.reload()
   })
 }
 
-/** True once a new version is downloaded and waiting: a reload shows it. */
+/** True once a new version is downloaded and waiting: a reload shows it (App reloads at a safe moment). */
 export const useUpdateReady = () =>
   useSyncExternalStore(
     (f) => {

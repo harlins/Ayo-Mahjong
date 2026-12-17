@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { STANDALONE, useStore } from '../store'
-import { InstallButton } from './Install'
+import { InstallButton, OfflineWarn } from './Install'
 import { DICTS } from '../i18n'
 import type { Rules } from '../types'
 
@@ -110,6 +110,7 @@ export function Lobby() {
           <InstallButton />
         </div>
         {gameId && <p className="lobby-warn">{t.endsCurrent}</p>}
+        <OfflineWarn />
         <div className="lobby-grid">
           <div>
             <label>
