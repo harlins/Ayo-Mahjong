@@ -44,8 +44,17 @@ export type InstallMode = 'prompt' | 'ios' | null
 
 /** 'prompt': the browser can install it now; 'ios': show the Add to Home Screen steps; null: already installed
  * or not possible in this browser. */
+/** Inside another page's frame (an embed): installing would install that page, not the game. */
+const framed = () => {
+  try {
+    return window.self !== window.top
+  } catch {
+    return true
+  }
+}
+
 function current(): InstallMode {
-  if (installed || isStandalone()) return null
+  if (installed || isStandalone() || framed()) return null
   if (deferred) return 'prompt'
   return isIOS() ? 'ios' : null
 }
