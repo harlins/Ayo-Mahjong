@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import mimetypes
+import re
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from .config import settings
 from .engine.rules import HouseRules
@@ -88,6 +90,20 @@ def _record(app_name: str, e: StatsEvent) -> None:
 @app.post(f"{BASE}/api/stats", status_code=204)
 def stats_event(e: StatsEvent) -> None:
     _record("main", e)
+
+
+@app.post(f"{BASE}/ext/api/stats", status_code=204, include_in_schema=False)
+async def stats_event_external(request: Request) -> None:
+    """Statistics from a copy of the game hosted elsewhere (its build has VITE_STATS_URL pointing here). The
+    page sends a plain-text JSON body with fetch mode no-cors, so no CORS preflight or headers are needed; it is
+    counted under app "ext:<host of the page>"."""
+    try:
+        e = StatsEvent.model_validate(json.loads(await request.body()))
+    except (ValueError, ValidationError):
+        return
+    origin = request.headers.get("origin") or request.headers.get("referer") or ""
+    m = re.match(r"https?://([a-z0-9.-]{1,60})", origin.lower())
+    _record(f"ext:{m.group(1)}" if m else "ext", e)
 
 
 def _stats_allowed(key: str | None) -> None:

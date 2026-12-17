@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- `VITE_STATS_URL` build option and `/mahjong/ext/api/stats`: a copy of the game hosted elsewhere reports to
+  the same statistics, counted per host.
 - Tiles-left bubbles on your hand tiles (the Tiles left button): how many of each tile are still unseen.
 - Hong Kong house rule `hk_flowers_count`: flower faan count toward the minimum faan.
 - Usage statistics: install / open / new-game events with a random device id in `backend/data/stats.sqlite3`;
