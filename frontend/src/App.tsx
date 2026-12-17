@@ -30,7 +30,7 @@ export default function App() {
     <div className="app">
       <header className="top-banner">
         <div className="brand">
-          <span className="brand-tile">J</span>
+          <span className="brand-tile">M</span>
           <h1>{t.title}</h1>
         </div>
         <div className="top-actions">
