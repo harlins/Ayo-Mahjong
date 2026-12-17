@@ -163,6 +163,7 @@ npm install
 | `LLM_DISABLE_THINKING` | `true` | Sends `chat_template_kwargs.enable_thinking=false` for fast answers |
 | `BOT_DELAY_S` | `1.0` | Multiplier for all bot pacing (thinking, claim reaction, pause after a discard); the lobby also has Slow / Normal / Fast |
 | `CORS_ORIGINS` | `http://localhost:5173` | Allowed browser origins |
+| `STANDALONE_DEV_DIR` | unset | A development standalone build (another worktree's `frontend/dist-standalone`) to serve at `/mahjong/ts-dev/` |
 | `DATA_DIR` | `backend/data` | Gambling wallets and running games (SQLite: `wallets.sqlite3`, `sessions.sqlite3`; games are kept 14 days) |
 | `BASE_PATH` | `/mahjong` | URL prefix for the page, `/api` and `/ws` (`""` = site root). The frontend build reads the same `BASE_PATH` env var (default `/mahjong`), so set both if you change it. |
 
@@ -211,6 +212,20 @@ Copy `dist-standalone/` to any static web host (any folder: paths are relative).
 the running game and the gambling wallet are kept in the browser's localStorage, so a refresh resumes the game.
 When the folder exists, the FastAPI server also serves it at `/mahjong/ts/`. `npm run dev:standalone` runs
 it on the Vite dev server.
+
+### Live and development
+The TypeScript standalone build is the version that is developed from now on; the Python engine (the server
+build at `/mahjong/`) is frozen and no longer kept in step with it.
+
+- **Live**: this checkout stays on `main`. After a merge, run `scripts/deploy-live.sh`: it builds into
+  `dist.next/` and `dist-standalone.next/` and swaps them in with a rename, so players never load a half-built
+  folder (a plain `npm run build` empties `dist/` first: a page opened in those seconds gets a 404 and a white
+  screen). No server restart is needed for frontend changes.
+- **Development**: a second worktree (`git worktree add ../Mahjong-Joker-Indonesia-dev <branch>`) holds the
+  work in progress. `npm run build:dev` there builds the standalone game named "Ayo Mahjong! (dev)" into its
+  own `frontend/dist-standalone/`, which the live server serves at `/mahjong/ts-dev/` when
+  `STANDALONE_DEV_DIR` points to it. The same origin means `/ts/` and `/ts-dev/` share the browser's
+  localStorage (the running game, wallet and settings).
 
 ## Tests and tools
 ```bash

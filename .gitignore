@@ -15,3 +15,7 @@ frontend/dist-standalone/
 *.tsbuildinfo
 # gambling wallets
 backend/data/
+frontend/dist.next/
+frontend/dist.old/
+frontend/dist-standalone.next/
+frontend/dist-standalone.old/

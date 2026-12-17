@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import mimetypes
+from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
@@ -138,25 +139,35 @@ if BASE:
 
 # The standalone build (npm run build:standalone: the whole game in the browser, TypeScript engine) under
 # {BASE}/ts/. It uses relative paths, so it is plain static files; mounted before the SPA catch-all below.
+class _NoCacheHtml(StaticFiles):
+    """index.html must be revalidated, or a phone keeps the old page (and its old asset names) after a
+    deploy; the hashed assets can be cached for good."""
+
+    async def get_response(self, path, scope):  # type: ignore[no-untyped-def]
+        resp = await super().get_response(path, scope)
+        if resp.headers.get("content-type", "").startswith("text/html") or path in NO_CACHE:
+            resp.headers["Cache-Control"] = "no-cache"
+        elif path.startswith("assets/"):
+            resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return resp
+
+
+def _mount_standalone(prefix: str, directory: Path, name: str) -> None:
+    """A standalone build (static files, relative paths) under {BASE}/{prefix}/, before the SPA catch-all."""
+
+    @app.get(f"{BASE}/{prefix}", include_in_schema=False)
+    def redirect() -> RedirectResponse:
+        return RedirectResponse(f"{BASE}/{prefix}/")
+
+    app.mount(f"{BASE}/{prefix}", _NoCacheHtml(directory=directory, html=True), name=name)
+
+
 standalone = settings.frontend_dist.parent / "dist-standalone"
 if standalone.exists():
-    @app.get(BASE + "/ts", include_in_schema=False)
-    def standalone_redirect() -> RedirectResponse:
-        return RedirectResponse(f"{BASE}/ts/")
-
-    class _NoCacheHtml(StaticFiles):
-        """index.html must be revalidated, or a phone keeps the old page (and its old asset names) after a
-        deploy; the hashed assets can be cached for good."""
-
-        async def get_response(self, path, scope):  # type: ignore[no-untyped-def]
-            resp = await super().get_response(path, scope)
-            if resp.headers.get("content-type", "").startswith("text/html") or path in NO_CACHE:
-                resp.headers["Cache-Control"] = "no-cache"
-            elif path.startswith("assets/"):
-                resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
-            return resp
-
-    app.mount(f"{BASE}/ts", _NoCacheHtml(directory=standalone, html=True), name="standalone")
+    _mount_standalone("ts", standalone, "standalone")
+# work in progress from the development worktree (STANDALONE_DEV_DIR), at {BASE}/ts-dev/
+if settings.standalone_dev_dir and settings.standalone_dev_dir.exists():
+    _mount_standalone("ts-dev", settings.standalone_dev_dir, "standalone-dev")
 
 # Serve the built frontend (npm run build) when present.
 dist = settings.frontend_dist
