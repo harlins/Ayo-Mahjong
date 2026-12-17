@@ -121,7 +121,10 @@ export function SidePanel() {
           <div className="forecast">
             <div className="forecast-now">
               <span>{t.pointsNow}</span>
-              <b className={fc.now >= fc.min_points ? 'ok' : ''}>{fc.now}</b>
+              <b className={fc.now >= fc.min_points ? 'ok' : ''}>
+                {fc.now}
+                <small> / {fc.min_points}</small>
+              </b>
             </div>
           </div>
         )}

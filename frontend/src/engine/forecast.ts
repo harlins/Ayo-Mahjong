@@ -1,4 +1,4 @@
-/** "Your points now" for the side panel; a port of backend/app/engine/forecast.py. */
+/** "Points toward the minimum" (Poin syarat menang) for the side panel; a port of backend/app/engine/forecast.py. */
 
 import type { Game } from './game'
 import { PATTERNS, flowerItems } from './scoring'

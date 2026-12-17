@@ -72,7 +72,7 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - **Auto-update of open pages**: on (re)connect the server names its frontend bundle; a tab still running an
   older build (left open across a deploy and server restart) reloads itself. `index.html` is served with
   `Cache-Control: no-cache`.
-- **Your points now** (side panel): what your hand already scores (flowers, Jokers, honour pongs, kongs) plus
+- **Points toward the minimum** ("Poin syarat menang", side panel, shown as points / minimum): what your hand already scores (flowers, Jokers, honour pongs, kongs) plus
   the patterns its tiles already meet right now (e.g. every tile one suit = Full Flush; no guesses about later
   tiles). The number turns green at the minimum, and every row behind it is listed, highlighted, in a
   "Scored by your hand now" group at the top of the list. Pattern points read "with Joker / without Joker": the
