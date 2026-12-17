@@ -224,9 +224,19 @@ the running game and the gambling wallet are kept in the browser's localStorage,
 When the folder exists, the FastAPI server also serves it at `/mahjong/ts/`. `npm run dev:standalone` runs
 it on the Vite dev server.
 
+A copy on a host without this backend (cPanel, GitHub Pages…) can still report its usage statistics to the
+server, so one dashboard counts every player:
+```bash
+cd frontend && VITE_STATS_URL=https://demo.devoutsys.com/mahjong/ext/api/stats npm run build:standalone
+```
+It then posts its events there as a plain-text body in `no-cors` mode (no CORS set-up needed on the server),
+and the dashboard counts them under the app `ext:<host of the page>`. A claude.ai artifact cannot reach other
+hosts, so a copy there sends nothing.
+
 ### Usage statistics
 The app reports how many devices installed it and how often it is played. It posts a small event to
-`./api/stats` next to the page (so `/mahjong/`, `/ts/` and `/ts-dev/` are told apart): `install` (the
+`./api/stats` next to the page (so `/mahjong/`, `/ts/` and `/ts-dev/` are told apart; a copy hosted elsewhere
+posts to `/mahjong/ext/api/stats`, see the standalone build): `install` (the
 browser's `appinstalled`), `open` (each page load) and `game` (each New game, the same call as the offline-limit
 check). Each event carries the browser's random device id (`crypto.randomUUID()`, kept in localStorage as
 `jmi.device`), whether it runs as an installed app, the platform (android / ios / desktop), the table and mode of

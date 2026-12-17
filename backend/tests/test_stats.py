@@ -38,3 +38,14 @@ def test_stats_dashboard(tmp_path, monkeypatch):
     assert c.get(f"{BASE}/stats").status_code == 404
     assert c.get(f"{BASE}/api/stats/summary").status_code == 404
     assert c.get(f"{BASE}/stats?key=rahasia").status_code == 200
+
+
+def test_stats_from_a_copy_hosted_elsewhere(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    c = TestClient(app)
+    body = '{"device": "dddddddd-4444", "event": "game", "platform": "android", "ruleset": "hk", "mode": "gambling"}'
+    r = c.post(f"{BASE}/ext/api/stats", content=body, headers={"Content-Type": "text/plain", "Origin": "https://game.example.com"})
+    assert r.status_code == 204
+    assert c.post(f"{BASE}/ext/api/stats", content="not json", headers={"Content-Type": "text/plain"}).status_code == 204
+    s = get_stats().summary()
+    assert s["games"] == 1 and s["by_app"] == {"ext:game.example.com": 1}
