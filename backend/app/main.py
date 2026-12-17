@@ -138,7 +138,19 @@ if standalone.exists():
     def standalone_redirect() -> RedirectResponse:
         return RedirectResponse(f"{BASE}/ts/")
 
-    app.mount(f"{BASE}/ts", StaticFiles(directory=standalone, html=True), name="standalone")
+    class _NoCacheHtml(StaticFiles):
+        """index.html must be revalidated, or a phone keeps the old page (and its old asset names) after a
+        deploy; the hashed assets can be cached for good."""
+
+        async def get_response(self, path, scope):  # type: ignore[no-untyped-def]
+            resp = await super().get_response(path, scope)
+            if resp.headers.get("content-type", "").startswith("text/html"):
+                resp.headers["Cache-Control"] = "no-cache"
+            elif path.startswith("assets/"):
+                resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+            return resp
+
+    app.mount(f"{BASE}/ts", _NoCacheHtml(directory=standalone, html=True), name="standalone")
 
 # Serve the built frontend (npm run build) when present.
 dist = settings.frontend_dist
