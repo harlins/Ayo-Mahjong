@@ -5,6 +5,16 @@ export type Lang = 'id' | 'en'
 const en = {
   title: 'Mahjong',
   newGame: 'New game',
+  install: {
+    title: 'Install as an app?',
+    body: 'Play from your home screen in full screen, like an app. It also starts faster.',
+    button: 'Install',
+    later: 'Not now',
+    short: 'Install app',
+    iosTitle: 'Add to Home Screen',
+    iosSteps: ['Tap the Share button (□↑) in Safari', 'Choose “Add to Home Screen”', 'Tap “Add”'],
+    ok: 'OK',
+  },
   settings: 'Settings',
   endsCurrent: 'Starting a new game ends the game in progress (an unfinished hand is not scored).',
   start: 'Start game',
@@ -184,6 +194,16 @@ type Dict = typeof en
 const id: Dict = {
   ...en,
   newGame: 'Permainan baru',
+  install: {
+    title: 'Pasang sebagai aplikasi?',
+    body: 'Main langsung dari layar utama HP, layar penuh seperti aplikasi. Juga lebih cepat dibuka.',
+    button: 'Pasang',
+    later: 'Nanti saja',
+    short: 'Pasang aplikasi',
+    iosTitle: 'Tambahkan ke Layar Utama',
+    iosSteps: ['Ketuk tombol Bagikan (□↑) di Safari', 'Pilih “Tambah ke Layar Utama”', 'Ketuk “Tambah”'],
+    ok: 'OK',
+  },
   settings: 'Pengaturan',
   endsCurrent: 'Memulai permainan baru akan mengakhiri permainan yang sedang berjalan (hand yang belum selesai tidak dihitung).',
   start: 'Mulai main',

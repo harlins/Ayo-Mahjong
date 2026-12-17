@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { STANDALONE, useStore } from '../store'
+import { InstallButton } from './Install'
 import { DICTS } from '../i18n'
 import type { Rules } from '../types'
 
@@ -102,7 +103,10 @@ export function Lobby() {
   return (
     <div className="modal-backdrop">
       <div className="modal lobby">
-        <h2>{t.newGame}</h2>
+        <div className="lobby-head">
+          <h2>{t.newGame}</h2>
+          <InstallButton />
+        </div>
         {gameId && <p className="lobby-warn">{t.endsCurrent}</p>}
         <div className="lobby-grid">
           <div>

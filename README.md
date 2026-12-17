@@ -45,6 +45,14 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   (left · opposite · right), a rectangular table the full width of the screen with every pond and larger
   opponent hands, then your avatar, flowers and melds, and your hand in two rows of up to 7 tiles, kept clear
   of the rounded screen corners and the home indicator.
+- **Install as an app (PWA)**: both builds have a web app manifest, icons and a service worker
+  (`frontend/public/sw.js`), so they can be installed to the home screen and open full screen. On the first
+  visit a card offers to install it (asked once, `jmi.installAsked`); the *New game* screen keeps an install
+  button while the game is not installed yet. Chrome / Edge / Samsung Internet show their install dialog;
+  on iPhone / iPad the Share → Add to Home Screen steps are shown. The service worker loads pages from the
+  network first and falls back to the cache, so the standalone build (`/mahjong/ts/`) also starts offline
+  after one visit; the server build still needs the server to play. The API and WebSocket are never cached.
+  `index.html`, `sw.js` and `manifest.webmanifest` are served with `Cache-Control: no-cache`.
 - **Claim offer in the Joker card**: while you are offered a Chi/Pong/Kong/Win, the Joker card shows the
   offered tile big ("Sari's discard") and the set each claim would make, so you can see exactly what you would
   take; it returns to the Joker once you choose or skip.

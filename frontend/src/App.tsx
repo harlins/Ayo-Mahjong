@@ -5,6 +5,7 @@ import { Table } from './components/Table'
 import { SidePanel } from './components/SidePanel'
 import { ScoreScreen } from './components/ScoreScreen'
 import { Lobby } from './components/Lobby'
+import { InstallOffer } from './components/Install'
 
 export default function App() {
   const lang = useStore((s) => s.lang)
@@ -50,6 +51,7 @@ export default function App() {
         <SidePanel />
       </main>
       {showLobby && <Lobby />}
+      <InstallOffer />
     </div>
   )
 }

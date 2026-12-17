@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import mimetypes
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
@@ -13,6 +14,11 @@ from pydantic import BaseModel, Field
 
 from .config import settings
 from .engine.rules import HouseRules
+
+# the PWA manifest: Python's table does not know the extension
+mimetypes.add_type("application/manifest+json", ".webmanifest")
+# files that must be revalidated on every load, or an installed app keeps an old build
+NO_CACHE = {"sw.js", "manifest.webmanifest"}
 from .engine.scoring import reference_table
 from .server.session import get_wallets, store
 from .server.wallets import START_COINS, valid_device
@@ -144,7 +150,7 @@ if standalone.exists():
 
         async def get_response(self, path, scope):  # type: ignore[no-untyped-def]
             resp = await super().get_response(path, scope)
-            if resp.headers.get("content-type", "").startswith("text/html"):
+            if resp.headers.get("content-type", "").startswith("text/html") or path in NO_CACHE:
                 resp.headers["Cache-Control"] = "no-cache"
             elif path.startswith("assets/"):
                 resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
@@ -161,7 +167,7 @@ if dist.exists():
     def spa(path: str) -> FileResponse:
         f = (dist / path).resolve()
         if path and f.is_file() and dist.resolve() in f.parents:
-            return FileResponse(f)
+            return FileResponse(f, headers={"Cache-Control": "no-cache"} if path in NO_CACHE else None)
         # no-cache: the browser revalidates the page on every load, so a new build (new hashed bundle) is picked
         # up by a plain refresh; the hashed /assets files themselves can stay cached
         return FileResponse(dist / "index.html", headers={"Cache-Control": "no-cache"})
