@@ -166,13 +166,18 @@ Sources: Wikipedia *Hong Kong mahjong scoring rules* (faan values, limits, half/
 Mahjong Association practice (limit 10, 3 faan minimum), sloperama FAQ 22. Code: `backend/app/engine/scoring_hk.py`.
 
 **Faan:** Common Hand (all chows) 1, All Triplets 3, Mixed One Suit 3, All One Suit 7, Mixed Orphans 1,
-Seven Pairs 4, Small Dragons 5, Great Dragons 8, Small Winds 6, seat / prevailing wind pong 1 each, dragon pong 1
+Small Dragons 5, Great Dragons 8, Small Winds 6, seat / prevailing wind pong 1 each, dragon pong 1
 each, Self-drawn 1, Concealed Hand 1 (standard shape only), Robbing the Kong 1, Last Catch 1, Win on a Kong
-replacement 2 (replaces Self-drawn). **Flowers count:** own flower or season +1 each, all four of one set +2,
-no flowers at all +1, eight flowers is an instant limit. Small/Great Dragons replace the dragon pongs, Small
+replacement 2 (replaces Self-drawn), Win by Double Kong (槓上槓, two kong replacements in a row) 8. **Flowers
+count:** own flower or season +1 each, all four of one set +2 (instead of the own tile), no flowers at all +1.
+**House rules, off by default** (Wikipedia: "played by some variants" / "certain custom rules"): Seven Pairs
+(七對子) is a winning hand worth 4 faan (`hk_seven_pairs`); all eight flowers win at once as a limit
+(八仙過海, `hk_flower_win`). Small/Great Dragons replace the dragon pongs, Small
 Winds replaces the wind pongs.
-**Limit hands** (scored alone, then capped at the table limit): All Honors, All Terminals, Four Concealed Pungs,
-Nine Gates 10; Great Winds, All Kongs, Thirteen Orphans, Heavenly / Earthly Hand, Eight Flowers 13.
+**Limit hands** (例牌; the limit plus the winning-condition faan such as Self-drawn, never wind, dragon or flower
+faan; Concealed Hand is not added to hands concealed by definition; then capped at the table limit): All Honors, All Terminals, Four Concealed Pungs,
+Nine Gates 10; Great Winds, All Kongs, Thirteen Orphans, Heavenly / Earthly Hand (and Eight Flowers with its
+house rule) 13.
 **Options:** minimum 0 / 1 / 3 faan (default 3, flowers count toward it), limit 8 / 10 / 13 (default 10).
 **Points:** half spicy (半辣) 0-13 faan = 1, 2, 4, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384; full spicy
 (全辣) = 2^faan. **Payment (zero-sum):** self-drawn, each opponent pays half the points (rounded up); discard,

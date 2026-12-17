@@ -15,7 +15,8 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   game. See [docs/RULES.md](docs/RULES.md#orama-108-ruleset-orama108). The other table is `kim_classic`, the
   Mahjong KIM (classic) table from the original rulebook, with its own house-rule options.
 - Two international tables without Jokers: `hk`, **Hong Kong** faan scoring (minimum 0/1/3 faan, limit
-  8/10/13, half or full spicy, discarder pays all or half; flowers count), and `mcr`, **Chinese Official
+  8/10/13, half or full spicy, discarder pays all or half; flowers count; Seven Pairs and the eight-flowers win
+  are house rules, off by default), and `mcr`, **Chinese Official
   (MCR)** with all 81 fan (8 points minimum without flowers, payment 8 + points, 16 hands). The Joker card is
   hidden for both. See [docs/RULES.md](docs/RULES.md#hong-kong-ruleset-hk).
 - Gambling rate: the New game screen suggests a stake per table so one limit hand costs at most about 6,400 of

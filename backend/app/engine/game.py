@@ -84,6 +84,7 @@ class Game:
         self.drawn_tile: int | None = None
         self.from_tail = False
         self.replacement_kong = False  # the drawn tile is a Kong replacement (not a flower replacement)
+        self.kong_chain = 0  # Kong replacements in a row since the last normal draw
         self.last_tile = False
         self.discard_count = 0
         self.claims_made = False
@@ -178,6 +179,7 @@ class Game:
         p.hand.append(tile)
         self.from_tail = False
         self.replacement_kong = False
+        self.kong_chain = 0
         self.last_tile = not self.wall.can_draw()
         self._emit("draw", seat=seat)
         final = self._reveal_flowers_after_draw(seat, tile)
@@ -197,6 +199,7 @@ class Game:
         p.hand.append(tile)
         self.from_tail = True
         self.replacement_kong = True
+        self.kong_chain += 1
         self.last_tile = False
         self._emit("draw", seat=seat, replacement=True)
         final = self._reveal_flowers_after_draw(seat, tile)
@@ -222,7 +225,9 @@ class Game:
         if zimo:
             fl_kinds = [tile_kind(t) for t in p.flowers]
             instant = None
-            if len(fl_kinds) == 8 and self.rules.ruleset != "mcr":  # MCR: flowers are just 1 point each
+            # MCR: flowers are just 1 point each; Hong Kong: only with the eight-flowers house rule
+            if len(fl_kinds) == 8 and self.rules.ruleset != "mcr" and (
+                    self.rules.ruleset != "hk" or self.rules.hk_flower_win):
                 instant = "eight_flowers"
             elif jokers >= 4:
                 instant = "four_jokers"
@@ -248,6 +253,7 @@ class Game:
             win_visible=self._visible_copies(win_tile) if win_tile is not None else 0,
             last_discard=not zimo and not robbing and not self.wall.can_draw(),
             replacement_kong=zimo and self.from_tail and self.replacement_kong,
+            kong_chain=self.kong_chain if zimo and self.from_tail else 0,
         )
         # instant wins come first and stop there: 8 Flowers = 20, else 4 concealed Jokers = 30.
         # Their fixed value replaces everything; the hand is never also scored as a normal hand.
@@ -545,6 +551,7 @@ class Game:
     def _claim_set(self, seat: int, src: int, tile: int, typ: str, tiles: list[int]) -> None:
         p = self.players[seat]
         self.players[src].discards[-1].claimed = True
+        self.kong_chain = 0  # a claim starts a new turn: earlier kong replacements were someone else's
         if typ == "kong" and not tiles:  # house rule: discard added to an exposed Pong
             meld = next(m for m in p.melds if m.type == "pong" and m.kind == tile_kind(tile))
             meld.type = "kong"

@@ -67,13 +67,36 @@ def test_hk_mixed_suit_with_dragon_and_flowers():
     assert keys(r) == {"h_mixed_suit": 3, "h_dragon": 1, "h_concealed": 1, "h_seat_flower": 1}
 
 
-def test_hk_limit_hands_score_only_the_capped_limit():
-    r = win("hk", "RD RD RD GD GD GD WD WD WD E E E N", "N", zimo=True)
-    assert list(keys(r)) == ["h_all_honors"] and r.total == 10
+def test_hk_limit_hands_add_only_win_conditions():
+    # a limit hand keeps how it was won (self-drawn, concealed) but no wind / dragon / flower faan
+    r = win("hk", "RD RD RD GD GD GD WD WD WD E E E N", "N", zimo=True, flowers=[K["RF1"]])
+    assert keys(r) == {"h_all_honors": 10, "h_zimo": 1, "h_concealed": 1} and r.total == 10 and r.capped
+    cap13 = HouseRules(ruleset="hk", point_cap=13)
+    r = win("hk", "RD RD RD GD GD GD WD WD WD E E E N", "N", zimo=True, rules=cap13)
+    assert r.total == 12
+    # thirteen orphans is concealed by definition: no Concealed Hand on top
     r = win("hk", "19M 19P 19S E S W N RD GD WD", "1M", zimo=True)
-    assert list(keys(r)) == ["h_thirteen_orphans"] and r.total == 10 and r.capped
-    r = win("hk", "19M 19P 19S E S W N RD GD WD", "1M", rules=HouseRules(ruleset="hk", point_cap=13))
+    assert keys(r) == {"h_thirteen_orphans": 13, "h_zimo": 1} and r.total == 10 and r.capped
+    r = win("hk", "19M 19P 19S E S W N RD GD WD", "1M", rules=cap13)
     assert r.total == 13
+
+
+def test_hk_seven_pairs_is_a_house_rule():
+    assert win("hk", "11M 33M 55P 77P 99S 22S E", "E") is None
+    on = HouseRules(ruleset="hk", hk_seven_pairs=True)
+    assert keys(win("hk", "11M 33M 55P 77P 99S 22S E", "E", rules=on))["h_seven_pairs"] == 4
+    from app.engine.scoring_hk import hk_reference
+    assert "h_seven_pairs" not in {r["key"] for r in hk_reference(HouseRules(ruleset="hk"))}
+    assert "h_eight_flowers" not in {r["key"] for r in hk_reference(HouseRules(ruleset="hk"))}
+    assert {"h_seven_pairs", "h_eight_flowers"} <= {r["key"] for r in hk_reference(
+        HouseRules(ruleset="hk", hk_seven_pairs=True, hk_flower_win=True))}
+
+
+def test_hk_win_by_double_kong():
+    r = win("hk", "234M 567M 345P 678S 9S", "9S", zimo=True, replacement=True, kong_chain=2)
+    assert keys(r)["h_double_kong"] == 8 and "h_kong_win" not in keys(r) and "h_zimo" not in keys(r)
+    r = win("hk", "234M 567M 345P 678S 9S", "9S", zimo=True, replacement=True, kong_chain=1)
+    assert keys(r)["h_kong_win"] == 2
 
 
 def test_hk_small_dragons_include_their_pongs():

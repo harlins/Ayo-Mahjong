@@ -128,6 +128,7 @@ class WinContext:
     win_visible: int = 0  # other copies of the winning tile visible on the table (discards, exposed melds)
     last_discard: bool = False  # won on the very last discard of the hand
     replacement_kong: bool = False  # self-drawn on a Kong replacement (``replacement`` includes flowers)
+    kong_chain: int = 0  # Kong replacements drawn in a row this turn (2 = 槓上槓, Win by Double Kong)
     knitted: list[int] | None = None  # MCR: the knitted straight in this reading
 
 

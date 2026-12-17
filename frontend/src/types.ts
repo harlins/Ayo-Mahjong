@@ -169,6 +169,8 @@ export interface Rules {
   claim_timeout_s: number
   hk_spicy?: 'half' | 'full'
   hk_discard_pays?: 'all' | 'half'
+  hk_seven_pairs?: boolean
+  hk_flower_win?: boolean
 }
 
 export interface Wallet {

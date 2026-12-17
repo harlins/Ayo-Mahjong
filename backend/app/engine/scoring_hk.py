@@ -5,8 +5,11 @@ Source: the Hong Kong scoring rules as documented on Wikipedia ("Hong Kong mahjo
 
 - No Jokers. The 8 flowers/seasons are used: own flower +1, own season +1, all four of one set (一台花) +2
   (it replaces the own-tile faan of that set), no flowers at all +1. Flower faan count toward the minimum.
-- Limit hands (爆棚) score the limit and nothing else: no wind, dragon, flower or win-condition faan on top;
+- Limit hands (例牌) score the limit plus how the hand was won (self-drawn, win by kong, robbing the kong,
+  last catch; concealed only where the hand is not concealed by definition), never wind, dragon or flower faan;
   when several apply, the highest one counts. The table limit (``rules.point_cap``) caps everything.
+- Variants, house rules off by default: Seven Pairs 4 faan (``hk_seven_pairs``) and eight flowers as an instant
+  limit (``hk_flower_win``). Win by Double Kong (槓上槓, a kong replacement after a kong replacement) 8 faan.
 - Interpretations where sources differ: Small Dragons 5 / Great Dragons 8 already include their dragon pongs,
   Small Winds 6 already includes its wind pongs; Win by Kong +2 (also on a flower replacement) replaces
   Self-Drawn; "Concealed" (門前清) is awarded for any win without exposed melds (a concealed kong is fine).
@@ -57,6 +60,7 @@ HK_NAMES: dict[str, tuple[str, str, str]] = {
     "h_robbing_kong": ("Robbing the Kong", "Merebut Kong", "搶槓"),
     "h_last_catch": ("Win by Last Catch", "Ubin Terakhir", "海底撈月"),
     "h_kong_win": ("Win by Kong", "Menang dari Ubin Pengganti", "槓上開花"),
+    "h_double_kong": ("Win by Double Kong", "Menang dari Kong Beruntun", "槓上槓"),
     # limit hands
     "h_all_honors": ("All Honor Tiles", "Semua Huruf", "字一色"),
     "h_four_concealed": ("All Concealed Triplets", "Empat Trio Tertutup", "坎坎糊"),
@@ -188,7 +192,9 @@ def score_groups_hk(groups: list[Group], ctx: WinContext, rules: HouseRules, sha
     limits = _limits(groups, shape, kinds, ctx, counts)
     if limits:
         best = max(limits, key=lambda k: HK_LIMITS[k])
-        return [_item(best, HK_LIMITS[best])]
+        # concealed by definition: no Concealed Hand faan on top
+        by_definition = best in ("h_thirteen_orphans", "h_nine_gates", "h_four_concealed")
+        return [_item(best, HK_LIMITS[best])] + _win_items(ctx, shape == "std" and not by_definition)
 
     items: list[ScoreItem] = []
     suits = {suit_of(k) for k in kinds if k < 27}
@@ -228,20 +234,27 @@ def score_groups_hk(groups: list[Group], ctx: WinContext, rules: HouseRules, sha
         if dragons:
             items.append(_item("h_dragon", len(dragons), len(dragons)))
 
-    # how the hand was won
-    closed = all(m.type == "kong" and m.concealed for m in ctx.melds)
-    if ctx.replacement:
+    items += _win_items(ctx, shape == "std")
+    items += hk_flower_items(ctx.flowers, ctx.seat_wind)
+    return [i for i in items if i.key not in excluded]
+
+
+def _win_items(ctx: WinContext, concealed_counts: bool) -> list[ScoreItem]:
+    """How the hand was won (Wikipedia's winning-condition faan)."""
+    items: list[ScoreItem] = []
+    if ctx.replacement and ctx.kong_chain >= 2:
+        items.append(_item("h_double_kong", 8))  # includes Self-Drawn
+    elif ctx.replacement:
         items.append(_item("h_kong_win", 2))  # includes Self-Drawn
     elif ctx.zimo:
         items.append(_item("h_zimo", 1))
-    if closed and shape == "std":
+    if concealed_counts and all(m.type == "kong" and m.concealed for m in ctx.melds):
         items.append(_item("h_concealed", 1))
     if ctx.robbing_kong:
         items.append(_item("h_robbing_kong", 1))
     if ctx.last_tile or ctx.last_discard:
         items.append(_item("h_last_catch", 1))
-    items += hk_flower_items(ctx.flowers, ctx.seat_wind)
-    return [i for i in items if i.key not in excluded]
+    return items
 
 
 def score_win_hk(ctx: WinContext, rules: HouseRules) -> ScoreResult | None:
@@ -252,7 +265,7 @@ def score_win_hk(ctx: WinContext, rules: HouseRules) -> ScoreResult | None:
     for d in decompositions(counts, 0, 4 - len(ctx.melds)):
         candidates.append((list(d) + _meld_groups(ctx.melds), "std"))
     if not ctx.melds:
-        sp = seven_pairs(counts, 0)
+        sp = seven_pairs(counts, 0) if rules.hk_seven_pairs else None
         if sp is not None:
             candidates.append((list(sp), "seven"))
         if _thirteen_orphans(counts):
@@ -297,7 +310,7 @@ def hk_reference(rules: HouseRules) -> list[dict]:
         row("h_mixed_suit", "+3", "patterns"),
         row("h_full_suit", "+7", "patterns"),
         row("h_mixed_orphans", "+1", "patterns"),
-        row("h_seven_pairs", "+4", "patterns"),
+        *([row("h_seven_pairs", "+4", "patterns")] if rules.hk_seven_pairs else []),
         row("h_small_dragons", "+5", "patterns"),
         row("h_great_dragons", "+8", "patterns"),
         row("h_small_winds", "+6", "patterns"),
@@ -307,6 +320,7 @@ def hk_reference(rules: HouseRules) -> list[dict]:
         row("h_zimo", "+1", "win"),
         row("h_concealed", "+1", "win"),
         row("h_kong_win", "+2", "win"),
+        row("h_double_kong", "+8", "win"),
         row("h_robbing_kong", "+1", "win"),
         row("h_last_catch", "+1", "win"),
         row("h_no_flowers", "+1", "flowers"),
@@ -314,5 +328,7 @@ def hk_reference(rules: HouseRules) -> list[dict]:
         row("h_flower_set", "+2", "flowers"),
     ]
     for key, f in sorted(HK_LIMITS.items(), key=lambda kv: -kv[1]):
+        if key == "h_eight_flowers" and not rules.hk_flower_win:
+            continue
         rows.append(row(key, str(min(f, cap)), "limit"))
     return rows

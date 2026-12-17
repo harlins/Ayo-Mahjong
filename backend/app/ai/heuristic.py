@@ -112,7 +112,7 @@ class HeuristicBot:
         return [max(0, 4 - v) for v in vis]
 
     def _needed(self, game: Game, kinds: list[int], jokers: int, sets_needed: int) -> int:
-        return needed(counts_from_kinds(kinds), jokers, sets_needed, sets_needed == 4)
+        return needed(counts_from_kinds(kinds), jokers, sets_needed, sets_needed == 4 and game.rules.seven_pairs_ok)
 
     def _acceptance(self, game: Game, kinds: list[int], jokers: int, sets_needed: int,
                     base: int, unseen: list[int]) -> int:
@@ -132,7 +132,7 @@ class HeuristicBot:
             if k in game.jokers or unseen[k] == 0:
                 continue
             counts[k] += 1
-            if needed(counts, jokers, sets_needed, sets_needed == 4) < base:
+            if needed(counts, jokers, sets_needed, sets_needed == 4 and game.rules.seven_pairs_ok) < base:
                 total += unseen[k]
             counts[k] -= 1
         # drawing a joker always helps
@@ -238,7 +238,7 @@ class HeuristicBot:
             if unseen[k] == 0 and k not in game.jokers:
                 continue
             counts[k] += 1
-            if needed(counts, jokers, sets_needed, sets_needed == 4) == 0:
+            if needed(counts, jokers, sets_needed, sets_needed == 4 and game.rules.seven_pairs_ok) == 0:
                 ctx = WinContext(kinds + [k], jokers, p.melds, [tile_kind(t) for t in p.flowers],
                                  game.seat_wind(seat), game.prevalent_wind, zimo=False)
                 res = score_win(ctx, game.rules)
