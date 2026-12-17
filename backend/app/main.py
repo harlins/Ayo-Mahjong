@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import logging
 import mimetypes
+from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -20,7 +21,8 @@ mimetypes.add_type("application/manifest+json", ".webmanifest")
 # files that must be revalidated on every load, or an installed app keeps an old build
 NO_CACHE = {"sw.js", "manifest.webmanifest"}
 from .engine.scoring import reference_table
-from .server.session import get_wallets, store
+from .server.session import get_stats, get_wallets, store
+from .server.stats import EVENTS, PLATFORMS
 from .server.wallets import START_COINS, valid_device
 
 logging.basicConfig(level=logging.INFO)
@@ -61,6 +63,50 @@ def config() -> dict:
         "defaults": rules.to_dict(),
         "reference": reference_table(rules),
     }
+
+
+class StatsEvent(BaseModel):
+    device: str = Field(max_length=64)
+    event: str = Field(max_length=16)
+    installed: bool = False  # opened as an installed app (display-mode standalone)
+    platform: str = Field("other", max_length=16)
+    ruleset: str | None = Field(None, max_length=24)
+    mode: str | None = Field(None, max_length=24)
+    version: str | None = Field(None, max_length=40)
+
+
+def _record(app_name: str, e: StatsEvent) -> None:
+    """Usage statistics (server/stats.py); anything malformed is dropped. Always 204: the app also uses this
+    call as its "can I reach the server" check, where any answer counts."""
+    if e.event in EVENTS and valid_device(e.device):
+        d = e.model_dump()
+        d["app"] = app_name
+        d["platform"] = e.platform if e.platform in PLATFORMS else "other"
+        get_stats().add(d)
+
+
+@app.post(f"{BASE}/api/stats", status_code=204)
+def stats_event(e: StatsEvent) -> None:
+    _record("main", e)
+
+
+def _stats_allowed(key: str | None) -> None:
+    if settings.stats_key and key != settings.stats_key:
+        raise HTTPException(404)
+
+
+@app.get(f"{BASE}/api/stats/summary", include_in_schema=False)
+def stats_summary(days: int = 30, key: str | None = None) -> dict:
+    _stats_allowed(key)
+    return get_stats().summary(days=max(1, min(days, 365)))
+
+
+@app.get(f"{BASE}/stats", include_in_schema=False)
+def stats_page(key: str | None = None) -> HTMLResponse:
+    """The statistics dashboard: one page that reads /api/stats/summary."""
+    _stats_allowed(key)
+    html = (Path(__file__).parent / "server" / "stats_page.html").read_text(encoding="utf-8")
+    return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
 
 
 @app.post(f"{BASE}/api/games")
@@ -138,29 +184,48 @@ if BASE:
 
 # The standalone build (npm run build:standalone: the whole game in the browser, TypeScript engine) under
 # {BASE}/ts/. It uses relative paths, so it is plain static files; mounted before the SPA catch-all below.
+class _NoCacheHtml(StaticFiles):
+    """index.html must be revalidated, or a phone keeps the old page (and its old asset names) after a
+    deploy; the hashed assets can be cached for good."""
+
+    async def get_response(self, path, scope):  # type: ignore[no-untyped-def]
+        resp = await super().get_response(path, scope)
+        if resp.headers.get("content-type", "").startswith("text/html") or path in NO_CACHE:
+            resp.headers["Cache-Control"] = "no-cache"
+        elif path.startswith("assets/"):
+            resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return resp
+
+
+def _mount_standalone(prefix: str, directory: Path, name: str) -> None:
+    """A standalone build (static files, relative paths) under {BASE}/{prefix}/, before the SPA catch-all."""
+
+    @app.get(f"{BASE}/{prefix}", include_in_schema=False)
+    def redirect() -> RedirectResponse:
+        return RedirectResponse(f"{BASE}/{prefix}/")
+
+    # the page posts its statistics next to itself (./api/stats), so each copy is told apart
+    @app.post(f"{BASE}/{prefix}/api/stats", status_code=204, include_in_schema=False)
+    def stats(e: StatsEvent) -> None:
+        _record(prefix, e)
+
+    app.mount(f"{BASE}/{prefix}", _NoCacheHtml(directory=directory, html=True), name=name)
+
+
 standalone = settings.frontend_dist.parent / "dist-standalone"
 if standalone.exists():
-    @app.get(BASE + "/ts", include_in_schema=False)
-    def standalone_redirect() -> RedirectResponse:
-        return RedirectResponse(f"{BASE}/ts/")
+    _mount_standalone("ts", standalone, "standalone")
+# work in progress from the development worktree (STANDALONE_DEV_DIR), at {BASE}/ts-dev/
+if settings.standalone_dev_dir and settings.standalone_dev_dir.exists():
+    _mount_standalone("ts-dev", settings.standalone_dev_dir, "standalone-dev")
 
-    class _NoCacheHtml(StaticFiles):
-        """index.html must be revalidated, or a phone keeps the old page (and its old asset names) after a
-        deploy; the hashed assets can be cached for good."""
-
-        async def get_response(self, path, scope):  # type: ignore[no-untyped-def]
-            resp = await super().get_response(path, scope)
-            if resp.headers.get("content-type", "").startswith("text/html") or path in NO_CACHE:
-                resp.headers["Cache-Control"] = "no-cache"
-            elif path.startswith("assets/"):
-                resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
-            return resp
-
-    app.mount(f"{BASE}/ts", _NoCacheHtml(directory=standalone, html=True), name="standalone")
-
-# Serve the built frontend (npm run build) when present.
+# The game itself at {BASE}/: the standalone build (TypeScript engine), the version that is developed. The
+# Python server build (frontend/dist, engine + bots in this process, the Qwen opponent) is archived: it is only
+# served when there is no standalone build. The API and WebSocket above stay for it.
 dist = settings.frontend_dist
-if dist.exists():
+if standalone.exists():
+    app.mount(BASE or "/", _NoCacheHtml(directory=standalone, html=True), name="game")
+elif dist.exists():
     app.mount(f"{BASE}/assets", StaticFiles(directory=dist / "assets"), name="assets")
 
     @app.get(BASE + "/{path:path}")

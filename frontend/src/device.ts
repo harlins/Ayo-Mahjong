@@ -1,8 +1,14 @@
-/** A random id for this browser, used to keep the gambling wallet per device. */
+/** A random id for this browser (its storage), for the usage statistics and the archived server wallets. */
 export function deviceId(): string {
   let id = localStorage.getItem('jmi.device')
   if (!id) {
-    // crypto.randomUUID only exists on https/localhost; getRandomValues works on plain http (LAN) too
+    // the browser's own random UUID; it only exists on https/localhost, so plain http (LAN) builds one from
+    // getRandomValues instead
+    if (typeof crypto.randomUUID === 'function') {
+      id = crypto.randomUUID()
+      localStorage.setItem('jmi.device', id)
+      return id
+    }
     const b = crypto.getRandomValues(new Uint8Array(16))
     b[6] = (b[6] & 0x0f) | 0x40
     b[8] = (b[8] & 0x3f) | 0x80

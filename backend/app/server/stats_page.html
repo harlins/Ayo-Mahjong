@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Statistik · Ayo Mahjong!</title>
+<style>
+  :root {
+    --bg: #10241a; --card: #183324; --line: #2a4a37; --ink: #eef5ef; --muted: #9fb8a6;
+    --bar: #5cc48a; --bar-hi: #8ee0b0; --accent: #f2c94c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 16px 20px; background: #fff; color: #1a2a20; }
+  header h1 { margin: 0; font-size: 20px; display: flex; gap: 10px; align-items: center; }
+  header .logo { width: 32px; height: 32px; border: 3px solid #2e7d4f; border-radius: 6px; color: #c0392b; font-weight: 800; display: grid; place-items: center; }
+  .range { display: flex; gap: 6px; }
+  .range button { border: 1px solid #c9d6cd; background: #f3f6f4; border-radius: 999px; padding: 6px 14px; font: inherit; cursor: pointer; color: #1a2a20; }
+  .range button[aria-pressed="true"] { background: #2e7d4f; border-color: #2e7d4f; color: #fff; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px; display: grid; gap: 20px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .tile { background: var(--card); border-radius: 12px; padding: 14px 16px; }
+  .tile .v { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tile .k { color: var(--muted); font-size: 13px; }
+  .tile .s { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  section.card { background: var(--card); border-radius: 12px; padding: 16px; }
+  section.card h2 { margin: 0 0 10px; font-size: 16px; font-weight: 600; }
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+  .chart { position: relative; }
+  .chart svg { width: 100%; height: 180px; display: block; overflow: visible; }
+  .chart .grid { stroke: var(--line); stroke-width: 1; }
+  .chart .axis { fill: var(--muted); font-size: 11px; }
+  .chart .bar { fill: var(--bar); }
+  .chart g.col:hover .bar { fill: var(--bar-hi); }
+  .tip { position: absolute; pointer-events: none; background: #fff; color: #1a2a20; border-radius: 8px; padding: 6px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.35); white-space: nowrap; transform: translate(-50%, -110%); display: none; }
+  .breakdowns { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+  .hbar { display: grid; grid-template-columns: 110px 1fr 48px; gap: 8px; align-items: center; margin: 6px 0; font-size: 14px; }
+  .hbar .track { height: 10px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .hbar .fill { height: 100%; background: var(--bar); border-radius: 0 4px 4px 0; }
+  .hbar .n { text-align: right; font-variant-numeric: tabular-nums; }
+  .empty { color: var(--muted); font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+  th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; }
+  details summary { cursor: pointer; color: var(--muted); }
+  footer { color: var(--muted); font-size: 12px; text-align: center; padding-bottom: 24px; }
+  .err { background: #5b1f1f; padding: 12px; border-radius: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="logo">M</span> Ayo Mahjong! · Statistik</h1>
+  <div class="range" role="group" aria-label="Rentang waktu">
+    <button data-days="7">7 hari</button>
+    <button data-days="30" aria-pressed="true">30 hari</button>
+    <button data-days="90">90 hari</button>
+  </div>
+</header>
+<main id="main"><p class="empty">Memuat…</p></main>
+<footer>Perangkat = satu penyimpanan browser (ID acak, tanpa data pribadi). Diperbarui tiap menit.</footer>
+<script>
+(() => {
+  const qs = new URLSearchParams(location.search)
+  const key = qs.get('key')
+  let days = Number(qs.get('days')) || 30
+  const main = document.getElementById('main')
+  const fmt = (n) => (n ?? 0).toLocaleString('id-ID')
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+  const TABLES = { beginner: 'Pemula', orama108: 'ORAMA 108', kim_classic: 'KIM Klasik', hk: 'Hong Kong', mcr: 'MCR' }
+  const MODES = { gambling: 'Gambling', tournament: 'Turnamen' }
+  const PLAT = { android: 'Android', ios: 'iPhone/iPad', desktop: 'Desktop', other: 'Lainnya' }
+  const APPS = { main: '/mahjong', ts: '/mahjong/ts', 'ts-dev': '/mahjong/ts-dev' }
+
+  function fillDays(rows) {
+    // every day of the range, also the quiet ones (a gap must read as zero, not be skipped)
+    const by = Object.fromEntries(rows.map((r) => [r.day, r]))
+    const out = []
+    const d = new Date()
+    d.setHours(12, 0, 0, 0)
+    d.setDate(d.getDate() - (days - 1))
+    for (let i = 0; i < days; i++) {
+      const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+      out.push(by[k] || { day: k, devices: 0, games: 0, opens: 0, installs: 0, new: 0 })
+      d.setDate(d.getDate() + 1)
+    }
+    return out
+  }
+
+  function niceMax(v) {
+    if (v <= 4) return 4
+    const p = Math.pow(10, Math.floor(Math.log10(v)))
+    for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p
+    return v
+  }
+
+  function barChart(rows, field, label) {
+    const W = 600, H = 180, L = 34, B = 22, T = 6
+    const max = niceMax(Math.max(...rows.map((r) => r[field] || 0)))
+    const pw = (W - L) / rows.length
+    const bw = Math.max(2, Math.min(28, pw - 2))
+    const y = (v) => T + (H - T - B) * (1 - v / max)
+    let s = ''
+    for (const t of [0, max / 2, max].filter(Number.isInteger)) {
+      s += `<line class="grid" x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/>`
+      s += `<text class="axis" x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${fmt(t)}</text>`
+    }
+    const every = Math.ceil(rows.length / 7)
+    rows.forEach((r, i) => {
+      const v = r[field] || 0
+      const x = L + i * pw + (pw - bw) / 2
+      const h = (H - T - B) * (v / max)
+      const top = H - B - h
+      const rr = Math.min(4, bw / 2, h)
+      const path = h > 0
+        ? `<path class="bar" d="M${x},${H - B} V${top + rr} Q${x},${top} ${x + rr},${top} H${x + bw - rr} Q${x + bw},${top} ${x + bw},${top + rr} V${H - B} Z"/>`
+        : ''
+      s += `<g class="col" data-i="${i}"><rect x="${L + i * pw}" y="${T}" width="${pw}" height="${H - T - B}" fill="transparent"/>${path}</g>`
+      if (i % every === 0 || i === rows.length - 1) {
+        const [, m, dd] = r.day.split('-')
+        s += `<text class="axis" x="${L + i * pw + pw / 2}" y="${H - 6}" text-anchor="middle">${+dd}/${+m}</text>`
+      }
+    })
+    const id = 'c' + field
+    setTimeout(() => {
+      const box = document.getElementById(id)
+      const tip = box.querySelector('.tip')
+      box.querySelectorAll('g.col').forEach((g) => {
+        g.addEventListener('mousemove', (ev) => {
+          const r = rows[+g.dataset.i]
+          const rect = box.getBoundingClientRect()
+          tip.innerHTML = `<b>${fmt(r[field])}</b> ${esc(label.toLowerCase())}<br>${new Date(r.day + 'T12:00').toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}`
+          tip.style.left = ev.clientX - rect.left + 'px'
+          tip.style.top = ev.clientY - rect.top + 'px'
+          tip.style.display = 'block'
+        })
+        g.addEventListener('mouseleave', () => (tip.style.display = 'none'))
+      })
+    })
+    return `<section class="card"><h2>${esc(label)} per hari</h2><div class="chart" id="${id}">
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(label)} per hari">${s}</svg>
+      <div class="tip"></div></div></section>`
+  }
+
+  function hbars(title, obj, names) {
+    const entries = Object.entries(obj || {}).sort((a, b) => b[1] - a[1])
+    if (!entries.length) return `<section class="card"><h2>${esc(title)}</h2><p class="empty">Belum ada data.</p></section>`
+    const max = Math.max(...entries.map((e) => e[1]))
+    return `<section class="card"><h2>${esc(title)}</h2>${entries.map(([k, v]) => `
+      <div class="hbar"><span>${esc(names[k] || k)}</span><span class="track"><span class="fill" style="display:block;width:${(100 * v) / max}%"></span></span><span class="n">${fmt(v)}</span></div>`).join('')}</section>`
+  }
+
+  function render(s) {
+    const rows = fillDays(s.per_day)
+    const sum = (f) => rows.reduce((a, r) => a + (r[f] || 0), 0)
+    const pct = s.games ? Math.round((100 * s.games_installed) / s.games) : 0
+    main.innerHTML = `
+      <div class="tiles">
+        <div class="tile"><div class="k">Perangkat terpasang (app)</div><div class="v">${fmt(s.installed_devices)}</div><div class="s">${Object.entries(s.installed_by_platform).map(([k, v]) => esc(PLAT[k] || k) + ' ' + fmt(v)).join(' · ') || '–'}</div></div>
+        <div class="tile"><div class="k">Semua perangkat</div><div class="v">${fmt(s.devices)}</div><div class="s">${fmt(sum('new'))} baru dalam ${days} hari</div></div>
+        <div class="tile"><div class="k">Aktif hari ini</div><div class="v">${fmt(s.active['1d'])}</div><div class="s">7 hari ${fmt(s.active['7d'])} · 30 hari ${fmt(s.active['30d'])}</div></div>
+        <div class="tile"><div class="k">Permainan</div><div class="v">${fmt(s.games)}</div><div class="s">${fmt(sum('games'))} dalam ${days} hari · ${pct}% dari app</div></div>
+        <div class="tile"><div class="k">App dibuka</div><div class="v">${fmt(s.opens)}</div><div class="s">${fmt(sum('opens'))} dalam ${days} hari</div></div>
+      </div>
+      <div class="charts">${barChart(rows, 'games', 'Permainan')}${barChart(rows, 'devices', 'Perangkat aktif')}</div>
+      <div class="breakdowns">
+        ${hbars('Permainan per meja', s.games_by_table, TABLES)}
+        ${hbars('Permainan per mode', s.games_by_mode, MODES)}
+        ${hbars('Permainan per platform', s.games_by_platform, PLAT)}
+        ${hbars('Perangkat per alamat', s.by_app, APPS)}
+      </div>
+      <section class="card"><details><summary>Tabel harian (${days} hari)</summary>
+        <table><thead><tr><th>Tanggal</th><th>Perangkat aktif</th><th>Baru</th><th>Pasang app</th><th>Dibuka</th><th>Permainan</th></tr></thead>
+        <tbody>${rows.slice().reverse().map((r) => `<tr><td>${r.day}</td><td>${fmt(r.devices)}</td><td>${fmt(r.new)}</td><td>${fmt(r.installs)}</td><td>${fmt(r.opens)}</td><td>${fmt(r.games)}</td></tr>`).join('')}</tbody></table>
+      </details></section>`
+  }
+
+  async function load() {
+    const p = new URLSearchParams({ days: String(days) })
+    if (key) p.set('key', key)
+    try {
+      const r = await fetch('api/stats/summary?' + p, { cache: 'no-store' })
+      if (!r.ok) throw new Error('HTTP ' + r.status)
+      render(await r.json())
+    } catch (e) {
+      main.innerHTML = `<p class="err">Statistik tidak bisa dimuat (${esc(e.message)}).</p>`
+    }
+  }
+
+  document.querySelectorAll('.range button').forEach((b) => {
+    b.setAttribute('aria-pressed', String(+b.dataset.days === days))
+    b.addEventListener('click', () => {
+      days = +b.dataset.days
+      document.querySelectorAll('.range button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+      const u = new URL(location.href)
+      u.searchParams.set('days', String(days))
+      history.replaceState(null, '', u)
+      load()
+    })
+  })
+  load()
+  setInterval(load, 60000)
+})()
+</script>
+</body>
+</html>

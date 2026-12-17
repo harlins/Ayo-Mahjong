@@ -21,8 +21,13 @@ class Settings(BaseSettings):
 
     bot_delay_s: float = 1.0  # multiplier for all bot pacing (0 = instant, used by tests)
     frontend_dist: Path = BACKEND_DIR.parent / "frontend" / "dist"
+    # a development copy of the standalone build (another worktree's frontend/dist-standalone), served at
+    # {base_path}/ts-dev/ so work in progress never touches the live /ts/ files; unset = not served
+    standalone_dev_dir: Path | None = None
     cors_origins: str = "http://localhost:5173"
     data_dir: Path = BACKEND_DIR / "data"  # gambling wallets (SQLite), one row per device
+    # the statistics dashboard ({base_path}/stats): unset = open to anyone with the link; set = add ?key=...
+    stats_key: str | None = None
     base_path: str = "/mahjong"  # URL prefix for the app, API and WebSocket ("" = site root)
 
     def model_post_init(self, _ctx: object) -> None:

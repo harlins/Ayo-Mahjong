@@ -18,6 +18,8 @@ import { qualifying, winContext, type Meld } from '../stypes'
 const path = process.env.PARITY_FIXTURE ?? new URL('./parity.fixture.json', import.meta.url).pathname
 const fx = JSON.parse(readFileSync(path, 'utf8'))
 
+const NAME_KEYS = new Set(['en', 'local', 'zh', 'name_en', 'name_local', 'name_zh'])
+
 describe('scoring matches Python', () => {
   it(`${fx.scoring.length} random hands`, () => {
     const bad: unknown[] = []
@@ -29,7 +31,7 @@ describe('scoring matches Python', () => {
       const res = scoreWin(ctx, rules)
       const got = res === null ? null : {
         total: res.total, min_total: qualifying(res),
-        items: res.items.map((i) => [i.key, i.points, i.count]).sort((a, b) => (String(a) < String(b) ? -1 : 1)),
+        items: res.items.filter((i) => i.key !== 'h_chicken').map((i) => [i.key, i.points, i.count]).sort((a, b) => (String(a) < String(b) ? -1 : 1)),
         capped: res.capped,
       }
       const want = c.result === null ? null : { ...c.result, items: [...c.result.items].sort((a: unknown[], b: unknown[]) => (String(a) < String(b) ? -1 : 1)) }
@@ -72,7 +74,9 @@ describe('bot games match Python', () => {
       expect(actions.length).toBe(c.actions.length)
       // Python returns the readings of a hand from a set, so among equally scored readings the one shown is
       // arbitrary: compare everything but the groups
-      const noGroups = (r: any) => JSON.parse(JSON.stringify(r, (k, v) => (k === 'groups' ? undefined : v))) // eslint-disable-line @typescript-eslint/no-explicit-any
+      // the Python engine is archived (frozen): display names and the 0-faan Chicken Hand line were changed
+      // after it, so they are left out; points, totals and payments must still match
+      const noGroups = (r: any) => JSON.parse(JSON.stringify(r, (k, v) => (k === 'groups' || NAME_KEYS.has(k) ? undefined : Array.isArray(v) ? v.filter((x) => x?.key !== 'h_chicken') : v))) // eslint-disable-line @typescript-eslint/no-explicit-any
       expect(noGroups(g.result)).toEqual(noGroups(c.result))
       expect(g.events.length).toBe(c.events)
       const st = settle(g, rules, rules.match_mode === 'gambling' ? [10000, 10000, 10000, 10000] : null)

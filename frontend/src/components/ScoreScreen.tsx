@@ -222,6 +222,7 @@ export function ScoreScreen() {
         {(rec.replaced ?? []).map((r) => (
           <div key={r.seat} className="replaced-note">{t.replacedBot(r.old, r.new)}</div>
         ))}
+        <div className="rank-grid">
         {ranking.map((r, i) => (
           <motion.div
             key={r.seat}
@@ -264,6 +265,7 @@ export function ScoreScreen() {
             </div>
           </motion.div>
         ))}
+        </div>
         <div className="rank-hint">{t.tapForDetail}</div>
         <div className="score-buttons">
           <button className="btn ghost" onClick={() => setPeek(true)} title="Table">
@@ -286,7 +288,7 @@ export function ScoreScreen() {
             </button>
           ) : (
             <button className="btn primary big" onClick={next}>
-              {t.ok}
+              {t.nextRound} ›
             </button>
           )}
         </div>

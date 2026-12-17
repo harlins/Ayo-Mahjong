@@ -53,8 +53,15 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   **Updates in the background**: the page opens at once from the service worker's cache, while the worker
   fetches `index.html` from the server (on every open, and whenever the app comes back to the foreground).
   When it changed, it downloads every JS/CSS file of the new build first, then swaps the cached page, drops
-  the old build's files and shows "A new version is ready · Reload" (otherwise the new version shows on the
-  next open). The standalone build (`/mahjong/ts/`) therefore also starts offline after one visit; the
+  the old build's files and switches to the new version by itself at a safe moment: in the New game screen,
+  on a score screen, with no game running, or while the app is in the background, never in the middle of a
+  hand (the running game resumes after the reload).
+  **Offline limit**: every New game first tries to reach the server the app came from (a `HEAD` request for
+  the manifest, which the service worker lets through). Each failure counts (`jmi.offlineGames`); the New
+  game screen shows how many are used, and after 10 in a row the game is locked behind a "connect to the
+  internet" screen until the server answers again (retried on the device's `online` event, every 30 s and
+  with *Try again*), which resets the count. Not applied inside another page's frame. It is a client-side
+  rule: clearing the site's data resets it. The standalone build (`/mahjong/ts/`) therefore also starts offline after one visit; the
   server build still needs the server to play. The API and WebSocket are never cached.
   `index.html`, `sw.js` and `manifest.webmanifest` are served with `Cache-Control: no-cache`.
 - **Claim offer in the Joker card**: while you are offered a Chi/Pong/Kong/Win, the Joker card shows the
@@ -65,7 +72,7 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - **Auto-update of open pages**: on (re)connect the server names its frontend bundle; a tab still running an
   older build (left open across a deploy and server restart) reloads itself. `index.html` is served with
   `Cache-Control: no-cache`.
-- **Your points now** (side panel): what your hand already scores (flowers, Jokers, honour pongs, kongs) plus
+- **Points toward the minimum** ("Poin syarat menang", side panel, shown as points / minimum): what your hand already scores (flowers, Jokers, honour pongs, kongs) plus
   the patterns its tiles already meet right now (e.g. every tile one suit = Full Flush; no guesses about later
   tiles). The number turns green at the minimum, and every row behind it is listed, highlighted, in a
   "Scored by your hand now" group at the top of the list. Pattern points read "with Joker / without Joker": the
@@ -81,6 +88,14 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - Tournament settlement: the official PB ORAMA conversion (self-drawn ×8 to the winner; discard win ×6 to the
   winner and ×1 to the two non-discarders; nobody loses points).
   Tournament scores are points (🏆), not money. A drawn hand pays nobody.
+- **Beginner table** (*Pemula*, first in the list and the default): Hong Kong rules with a minimum of
+  0 faan, so any complete hand wins (Chicken Hand) and still pays 1 base point; limit 8 faan, half-spicy
+  table, Seven Pairs allowed, the discarder pays it all (全銃), gambling mode, opponents at Easy. Rate 100
+  (the usual rule: the 8-faan limit is 64 base points, 64 × 100 = 6,400 at most for one hand; a Chicken
+  Hand pays 100). For the engine it is a Hong Kong game; the lobby and side panel recognise it by Hong Kong
+  + minimum 0. Its lobby is kept simple: no minimum, faan-table or payer options (always 0, half spicy and
+  the discarder pays all); the limit, Seven Pairs and the eight-flowers win can still be set. Hong Kong's own
+  minimum list is 1 or 3 faan. Existing devices are moved to it once (`jmi.beginner-default`).
 - **Match mode per table**: picking a table in the New game screen also picks its mode: ORAMA 108 starts as a
   tournament (it is a tournament table), Mahjong KIM, Hong Kong and MCR start in gambling mode. Both can still
   be changed.
@@ -148,6 +163,7 @@ npm install
 | `LLM_DISABLE_THINKING` | `true` | Sends `chat_template_kwargs.enable_thinking=false` for fast answers |
 | `BOT_DELAY_S` | `1.0` | Multiplier for all bot pacing (thinking, claim reaction, pause after a discard); the lobby also has Slow / Normal / Fast |
 | `CORS_ORIGINS` | `http://localhost:5173` | Allowed browser origins |
+| `STANDALONE_DEV_DIR` | unset | A development standalone build (another worktree's `frontend/dist-standalone`) to serve at `/mahjong/ts-dev/` |
 | `DATA_DIR` | `backend/data` | Gambling wallets and running games (SQLite: `wallets.sqlite3`, `sessions.sqlite3`; games are kept 14 days) |
 | `BASE_PATH` | `/mahjong` | URL prefix for the page, `/api` and `/ws` (`""` = site root). The frontend build reads the same `BASE_PATH` env var (default `/mahjong`), so set both if you change it. |
 
@@ -196,6 +212,43 @@ Copy `dist-standalone/` to any static web host (any folder: paths are relative).
 the running game and the gambling wallet are kept in the browser's localStorage, so a refresh resumes the game.
 When the folder exists, the FastAPI server also serves it at `/mahjong/ts/`. `npm run dev:standalone` runs
 it on the Vite dev server.
+
+### Usage statistics
+The app reports how many devices installed it and how often it is played. It posts a small event to
+`./api/stats` next to the page (so `/mahjong/`, `/ts/` and `/ts-dev/` are told apart): `install` (the
+browser's `appinstalled`), `open` (each page load) and `game` (each New game, the same call as the offline-limit
+check). Each event carries the browser's random device id (`crypto.randomUUID()`, kept in localStorage as
+`jmi.device`), whether it runs as an installed app, the platform (android / ios / desktop), the table and mode of
+a new game, and the build time. No IP address or other personal data is stored. Events go to
+`backend/data/stats.sqlite3`; read a summary (devices, installed devices per platform, active devices
+1/7/30 days, games per table and mode, a per-day table) with:
+```bash
+cd backend && .venv/bin/python scripts/stats.py [days]
+```
+The same numbers are on a dashboard at **`/mahjong/stats`** (tiles, games and active devices per day, games per
+table, mode and platform, a daily table; 7 / 30 / 90 days, refreshed every minute); its data is
+`GET /mahjong/api/stats/summary?days=30`. Both are open to anyone with the link (they only show totals); set
+`STATS_KEY=...` in `backend/.env` to require `?key=...` on both.
+
+A "device" is one browser's storage: Chrome and its installed app on Android share it, but an iPhone
+home-screen app has its own storage apart from Safari, and clearing the site's data makes a new id. iPhone
+installs only show once the app is opened from the home screen (Safari has no install event).
+
+### Live and development
+The TypeScript standalone build is the game: the server serves it at `/mahjong/` (and still at `/mahjong/ts/`
+for apps installed from there). The Python engine and its server build (`frontend/dist`, bots in the server
+process, the optional Qwen opponent) are archived: frozen, no longer kept in step, and only served at
+`/mahjong/` when there is no standalone build.
+
+- **Live**: this checkout stays on `main`. After a merge, run `scripts/deploy-live.sh`: it builds the
+  standalone game into `dist-standalone.next/` and swaps it in with a rename, so players never load a half-built
+  folder (a plain `npm run build` empties `dist/` first: a page opened in those seconds gets a 404 and a white
+  screen). No server restart is needed for frontend changes.
+- **Development**: a second worktree (`git worktree add ../Mahjong-Joker-Indonesia-dev <branch>`) holds the
+  work in progress. `npm run build:dev` there builds the standalone game named "Ayo Mahjong! (dev)" into its
+  own `frontend/dist-standalone/`, which the live server serves at `/mahjong/ts-dev/` when
+  `STANDALONE_DEV_DIR` points to it. The same origin means `/ts/` and `/ts-dev/` share the browser's
+  localStorage (the running game, wallet and settings).
 
 ## Tests and tools
 ```bash

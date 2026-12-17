@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Usage statistics: install / open / new-game events with a random device id in `backend/data/stats.sqlite3`;
+  `scripts/stats.py` prints installed devices, active devices and games per day, table and mode.
+- Statistics dashboard at `/mahjong/stats` (optional `STATS_KEY`).
+- Pattern names unified on every table: All Chows/Chi, All Pongs, Half Flush, Full Flush (ORAMA's own names shown
+  beside them); Hong Kong shows a 0-faan Chicken Hand (雞糊) line.
+- Beginner table (default, top of the list): Hong Kong with no minimum faan, limit 8, Seven Pairs, discarder
+  pays all, gambling at rate 100, Easy opponents.
+- Offline limit: after 10 games in a row started without reaching the server, the game is locked until it is
+  online again. Updates now switch over by themselves at a safe moment (no more reload prompt).
 - The app is named **Ayo Mahjong!** (banner, page title, installed app).
 - Installable as an app (PWA): manifest, icons and a service worker for both builds; an install offer on the
   first visit and an install button in the New game screen; the standalone build starts offline.
@@ -18,6 +27,9 @@ All notable changes to this project are documented here. The format follows
 - Player faces are SVG portraits drawn in the page instead of DiceBear images (works offline).
 
 ### Changed
+- `/mahjong/` now serves the TypeScript standalone game; the Python server build (and its Qwen opponent) is
+  archived. Development builds go to `/mahjong/ts-dev/`; `scripts/deploy-live.sh` updates the live game
+  without a moment of missing files.
 - Picking a point table also picks its match mode: ORAMA 108 → tournament, every other table → gambling.
 - Hong Kong: flower faan (No Flowers, Own Flower, a full set) no longer count toward the minimum faan to win;
   they are still paid.

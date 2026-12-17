@@ -36,7 +36,7 @@ export const NAMES: Record<string, [string, string, string]> = {
   robbing_kong: ['Robbing the Kong', 'Qiang Gang', '搶槓'],
   heavenly: ['Heavenly Hand', 'Tian Hu', '天胡'],
   earthly: ['Earthly Hand', 'Di Hu', '地胡'],
-  all_chows: ['All Chows', 'Ping Fu', '平和'],
+  all_chows: ['All Chows/Chi', 'Ping Fu', '平和'],
   half_flush: ['Half Flush', 'Chow It', '混一色'],
   all_pongs: ['All Pongs', 'Tuei Tuei', '碰碰和'],
   seven_pairs: ['Seven Pairs', 'Tujuh Pasangan', '七對'],

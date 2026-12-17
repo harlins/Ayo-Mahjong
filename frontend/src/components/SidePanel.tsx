@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { DICTS } from '../i18n'
 import { Tile } from './Tile'
+import { isBeginner } from './Lobby'
 import { OfferView, offerOf, SpotlightView } from './Table'
 import { PatternExample } from './PatternExample'
 import { EXAMPLES } from '../examples'
@@ -109,16 +110,22 @@ export function SidePanel() {
           {t.pointsRef}
           <span className="min-badge">
             {t.minNeeded}: {minPoints}
+            {ruleset === 'hk' && ` ${t.faan.toLowerCase()}`}
+            {/* Hong Kong and MCR leave flowers out of the minimum (ORAMA / KIM count them) */}
+            {(ruleset === 'hk' || ruleset === 'mcr') && <small className="min-note">{t.noFlowers}</small>}
           </span>
         </h3>
         <div className="ruleset-line">
-          {t.ruleset}: {t.rulesets[(rules as { ruleset?: string } | null)?.ruleset ?? 'orama108'] ?? t.rulesets.orama108}
+          {t.ruleset}: {isBeginner(rules as { ruleset?: string; min_points?: number } | null) ? t.rulesets.beginner : t.rulesets[(rules as { ruleset?: string } | null)?.ruleset ?? 'orama108'] ?? t.rulesets.orama108}
         </div>
         {fc && (
           <div className="forecast">
             <div className="forecast-now">
               <span>{t.pointsNow}</span>
-              <b className={fc.now >= fc.min_points ? 'ok' : ''}>{fc.now}</b>
+              <b className={fc.now >= fc.min_points ? 'ok' : ''}>
+                {fc.now}
+                <small> / {fc.min_points}</small>
+              </b>
             </div>
           </div>
         )}
