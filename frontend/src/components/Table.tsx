@@ -457,7 +457,8 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
   const hintText = hint ?? (count && hoverKind !== null ? t.tileCount(kindName(hoverKind), count.hand, count.seen, count.left) : TOUCH ? t.yourTurnTouch : t.yourTurn)
   // phone: two rows of 7, the drawn tile at the end of the last row; the hint line always keeps its space so the
   // tiles do not jump when your turn starts. Melds and flowers are in the strip above (PhoneTable).
-  const rows = main.length > 7 ? [main.slice(0, 7), main.slice(7)] : [main]
+  // count the drawn tile too: 7 tiles + a fresh draw (after two Pongs) is 8 and no longer fits one row
+  const rows = main.length + (drawn !== null ? 1 : 0) > 7 ? [main.slice(0, 7), main.slice(7)] : [main]
   return (
     <div
       className={`hand-bar${phone ? ' phone-hand' : ''}`}
