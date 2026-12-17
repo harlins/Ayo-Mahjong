@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- The game on GitHub Pages (https://harlins.github.io/Ayo-Mahjong/), published with `scripts/deploy-pages.sh`.
 - `VITE_STATS_URL` build option and `/mahjong/ext/api/stats`: a copy of the game hosted elsewhere reports to
   the same statistics, counted per host.
 - Tiles-left bubbles on your hand tiles (the Tiles left button): how many of each tile are still unseen.

@@ -224,6 +224,10 @@ the running game and the gambling wallet are kept in the browser's localStorage,
 When the folder exists, the FastAPI server also serves it at `/mahjong/ts/`. `npm run dev:standalone` runs
 it on the Vite dev server.
 
+**GitHub Pages:** `scripts/deploy-pages.sh` (run in the live checkout after a merge) builds this standalone game
+and force-pushes it as the `gh-pages` branch, served at **https://harlins.github.io/Ayo-Mahjong/** (installable as an app too; a separate
+app from the one on the live server, with its own wallet and saved game).
+
 A copy on a host without this backend (cPanel, GitHub Pages…) can still report its usage statistics to the
 server, so one dashboard counts every player:
 ```bash
