@@ -8,7 +8,6 @@ import { Lobby } from './components/Lobby'
 
 export default function App() {
   const lang = useStore((s) => s.lang)
-  const setLang = useStore((s) => s.setLang)
   const loadConfig = useStore((s) => s.loadConfig)
   const resume = useStore((s) => s.resume)
   const showLobby = useStore((s) => s.showLobby)
@@ -34,9 +33,6 @@ export default function App() {
           <h1>{t.title}</h1>
         </div>
         <div className="top-actions">
-          <button className="btn ghost-dark" onClick={() => setLang(lang === 'id' ? 'en' : 'id')}>
-            🌐 {t.language}
-          </button>
           <button className="btn ghost-dark" onClick={() => setShowLobby(true)}>
             ＋ {t.newGame}
           </button>

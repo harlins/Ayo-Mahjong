@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows
 - ORAMA 108 is now the default point table; Mahjong KIM (classic) stays available in the New game screen. A remembered classic choice is moved to ORAMA 108 once.
 
 ### Removed
+- The ID/EN language button: the UI is Indonesian; a remembered English choice is ignored.
 - Tournament setting *zero-sum* ("losers pay"): tournaments always use the official ORAMA conversion where nobody loses points. The `tournament_settlement` rule is gone; old values are ignored.
 
 ### Added

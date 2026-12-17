@@ -91,7 +91,7 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - UI: white banner, green table, no wall drawn (saves space). Each player's discards sit in front of them and
   revealed flowers sit beside their avatar, off the table (under it on narrow screens), so a long discard
   pond never covers them. Animated Chi/Pong/Kong/Win call-outs. A right panel shows the Joker
-  card and the pattern-points reference. ID/EN language toggle.
+  card and the pattern-points reference. The UI is in Indonesian (pattern names English first).
 - Player faces from DiceBear (`jonna-kids`), hashed from each player's name. The browser loads them from
   api.dicebear.com, so they need internet access; the name is sent as the seed.
 
