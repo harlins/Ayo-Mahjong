@@ -116,6 +116,25 @@ type Geo = {
   meldW: number
   column?: boolean // melds on a row of their own, inside the hand (phone: the top player)
   centered?: boolean // the hand row is centred on its edge
+  /** phone: the room the pond may fill (width along its edge, depth towards it); a full pond shrinks its
+   * tiles and takes more columns instead of stacking rows over each other */
+  maxW?: number
+  maxD?: number
+}
+
+/** Tile width and columns for a pond of n tiles: the given size while it fits, else the largest smaller size
+ * whose rows fit the room (more columns as the tiles get narrower). */
+const PONDTILE_H = 1.5
+
+export function pondFit(n: number, pw: number, cols: number, maxW: number, maxD: number): { pw: number; cols: number } {
+  // rows step by 1.22 tile widths (each row half-covers the one behind it); the last row is a whole tile deep
+  const fits = (w: number, c: number) => (Math.ceil(n / c) - 1) * w * 1.22 + w * PONDTILE_H <= maxD
+  if (fits(pw, cols)) return { pw, cols }
+  for (let w = pw - 0.5; w >= 10; w -= 0.5) {
+    const c = Math.max(cols, Math.floor(maxW / w))
+    if (fits(w, c)) return { pw: w, cols: c }
+  }
+  return { pw: 10, cols: Math.max(cols, Math.floor(maxW / 10)) }
 }
 
 const squareGeo = (S: number): Geo => ({ along: S, depth: S / 2, pw: S * 0.07, cols: 7, C: S * 0.24, oppW: S * 0.05, meldW: S * 0.066 })
@@ -127,11 +146,14 @@ function SeatFrame({ p, view, geo }: { p: PlayerView; view: GameView; geo: Geo }
   const spotlight = useStore((s) => s.spotlight)
   const r = rel(p.seat)
   const jokers = new Set(view.joker_kinds)
-  const { C, pw, cols: COLS, oppW, meldW } = geo
+  const { C, oppW, meldW } = geo
   // tiles taken by a Chi/Pong/Kong leave the pond: they now sit in the claimer's meld
   const pond = p.discards.filter((d) => !d.claimed)
+  const fit = geo.maxW && geo.maxD ? pondFit(pond.length, geo.pw, geo.cols, geo.maxW, geo.maxD) : { pw: geo.pw, cols: geo.cols }
+  const { pw, cols: COLS } = fit
   const rows = Math.ceil(pond.length / COLS)
-  const stride = rows > 3 ? (pw * 1.22 * 3) / rows : pw * 1.22
+  // desktop: past 3 rows they close up (the square table has no room to give)
+  const stride = !geo.maxD && rows > 3 ? (pw * 1.22 * 3) / rows : pw * 1.22
   const tileH = (x: number) => x * 1.54
   const rowDepth = geo.column ? tileH(oppW) + (p.melds.length ? tileH(meldW) + 4 : 0) : tileH(Math.max(oppW, meldW))
   const rowStyle: React.CSSProperties = geo.centered
@@ -595,13 +617,22 @@ function PhoneTable({ view, w, h }: { view: GameView; w: number; h: number }) {
   const topDepth = topW * 1.54 + (top.melds.length ? topW * 1.54 + 4 : 0) + 6
   // the ponds turn around the compass like a pinwheel; each stops short of the neighbouring hand
   const tbPw = Math.min(28, (PW / 2 - sideDepth + Cs / 2 - 4) / 7)
-  const sidePw = Math.min(28, (PW / 2 - sideDepth - Cs / 2 - 6) / 3.66)
+  // the room a pond may fill before its tiles shrink, towards its own player's hand (PH_SAFE: the hand row sits
+  // a little inside the edge, measured)
+  const PH_SAFE = 14
+  const tbD = PH / 2 - Cs / 2 - 6 - PH_SAFE
+  const sideD = PW / 2 - Cs / 2 - 6 - sideDepth - PH_SAFE
+  // three rows fit at the start
+  const sidePw = Math.min(28, sideD / (2 * 1.22 + 1.5))
   const sideCols = Math.max(6, Math.min(10, Math.floor((PH / 2 - topDepth + Cs / 2 - 4) / sidePw)))
+  // and along its edge, up to the neighbouring hand
+  const tbW = PW / 2 - sideDepth + Cs / 2 - 4
+  const sideAlong = PH / 2 - topDepth + Cs / 2 - 4
   const geoFor = (p: PlayerView): Geo => {
     const r = rel(p.seat)
-    if (r === 0) return { along: PW, depth: PH / 2, pw: tbPw, cols: 7, C: Cs, oppW: 0, meldW: 0 }
-    if (r === 2) return { along: PW, depth: PH / 2, pw: tbPw, cols: 7, C: Cs, oppW: topW, meldW: topW, column: true, centered: true }
-    return { along: PH, depth: PW / 2, pw: sidePw, cols: sideCols, C: Cs, oppW: sideW, meldW: sideW, centered: true }
+    if (r === 0) return { along: PW, depth: PH / 2, pw: tbPw, cols: 7, C: Cs, oppW: 0, meldW: 0, maxW: tbW, maxD: tbD }
+    if (r === 2) return { along: PW, depth: PH / 2, pw: tbPw, cols: 7, C: Cs, oppW: topW, meldW: topW, column: true, centered: true, maxW: tbW, maxD: tbD - topDepth }
+    return { along: PH, depth: PW / 2, pw: sidePw, cols: sideCols, C: Cs, oppW: sideW, meldW: sideW, centered: true, maxW: sideAlong, maxD: sideD }
   }
   const midY = planeTop + PH / 2
   return (
