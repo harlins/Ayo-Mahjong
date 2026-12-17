@@ -25,12 +25,14 @@ const DEFAULT_RULES: Rules = {
   hk_flower_win: false,
 }
 
-/** What each point table starts with when you pick it (the server fixes the rest). */
+/** What each point table starts with when you pick it (the server fixes the rest). ORAMA 108 is a tournament
+ * table, so it starts as a tournament; the others start as gambling (coins), which is more fun for a newcomer
+ * who just picks a table and plays. Either can still be changed below. */
 const TABLE_DEFAULTS: Record<Rules['ruleset'], Partial<Rules>> = {
-  kim_classic: { min_points: 5, point_cap: null, use_jokers: true },
-  orama108: { min_points: 5, point_cap: null, use_jokers: true },
-  hk: { min_points: 3, point_cap: 10, use_jokers: false },
-  mcr: { min_points: 8, point_cap: null, use_jokers: false },
+  kim_classic: { min_points: 5, point_cap: null, use_jokers: true, match_mode: 'gambling' },
+  orama108: { min_points: 5, point_cap: null, use_jokers: true, match_mode: 'tournament' },
+  hk: { min_points: 3, point_cap: 10, use_jokers: false, match_mode: 'gambling' },
+  mcr: { min_points: 8, point_cap: null, use_jokers: false, match_mode: 'gambling' },
 }
 
 /** The biggest single payment of one hand, in points before the rate: HK = the limit's base (faan table),

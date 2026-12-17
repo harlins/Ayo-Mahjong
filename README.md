@@ -81,6 +81,9 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - Tournament settlement: the official PB ORAMA conversion (self-drawn ×8 to the winner; discard win ×6 to the
   winner and ×1 to the two non-discarders; nobody loses points).
   Tournament scores are points (🏆), not money. A drawn hand pays nobody.
+- **Match mode per table**: picking a table in the New game screen also picks its mode: ORAMA 108 starts as a
+  tournament (it is a tournament table), Mahjong KIM, Hong Kong and MCR start in gambling mode. Both can still
+  be changed.
 - **Gambling mode** (coins, endless): everyone starts with 10,000 coins. Self-drawn → each opponent pays
   points × rate; discard win → the discarder pays 3 × points × rate. Only the winner gains (Kongs of non-winners are
   not paid). The rate is configurable; the default is **100**

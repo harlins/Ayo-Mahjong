@@ -18,6 +18,7 @@ All notable changes to this project are documented here. The format follows
 - Player faces are SVG portraits drawn in the page instead of DiceBear images (works offline).
 
 ### Changed
+- Picking a point table also picks its match mode: ORAMA 108 → tournament, every other table → gambling.
 - Hong Kong: flower faan (No Flowers, Own Flower, a full set) no longer count toward the minimum faan to win;
   they are still paid.
 
