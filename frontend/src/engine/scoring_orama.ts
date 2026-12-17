@@ -6,14 +6,14 @@ import { item, meldGroups, scoreResult, sumPoints, type ScoreItem, type ScoreRes
 import { GREEN_DRAGON, RED_DRAGON, WHITE_DRAGON, countOf, flowerNumber, isBlackFlower, isDragon, isHonor, isRedFlower, isWind, suitOf } from './tiles'
 
 export const ORAMA_NAMES: Record<string, [string, string, string]> = {
-  o_all_sequences: ['All Sequences', '4 Deret Urut', '平和'],
-  o_all_triplets: ['All Triplets', '4 Trio', '碰碰和'],
-  o_mixed_flush: ['Mixed Flush', 'Setengah Seragam', '混一色'],
+  o_all_sequences: ['All Chows/Chi', '4 Deret Urut · ORAMA: All Sequences', '平和'],
+  o_all_triplets: ['All Pongs', '4 Trio · ORAMA: All Triplets', '碰碰和'],
+  o_mixed_flush: ['Half Flush', 'Setengah Seragam · ORAMA: Mixed Flush', '混一色'],
   o_pure_sequence: ['Pure Sequence', 'Urutan Lengkap', '一條龍'],
   o_mixed_terminals: ['Mixed Terminals', 'Campuran Terminal', '混么九'],
   o_small_dragons: ['Small 3 Dragons', 'Tiga Surat Kecil', '小三元'],
   o_seven_pairs: ['Seven Pairs', 'Tujuh Pasangan', '七對'],
-  o_all_flush: ['All Flush', 'Seragam Lengkap', '清一色'],
+  o_all_flush: ['Full Flush', 'Seragam Lengkap · ORAMA: All Flush', '清一色'],
   o_big_dragons: ['Big 3 Dragons', 'Tiga Surat Besar', '大三元'],
   o_all_honors: ['All Honors', 'Semua Angin/Surat', '字一色'],
   o_all_terminals: ['All Terminals', 'Semua Terminal', '清么九'],

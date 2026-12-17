@@ -7,10 +7,11 @@ import { item, meldGroups, scoreResult, sumPoints, type ScoreItem, type ScoreRes
 import { flowerNumber, isBlackFlower, isDragon, isHonor, isRedFlower, isWind, suitOf } from './tiles'
 
 export const HK_NAMES: Record<string, [string, string, string]> = {
-  h_common: ['Common Hand', 'Semua Deret', '平糊'],
-  h_all_pungs: ['All in Triplets', 'Semua Trio', '對對糊'],
-  h_mixed_suit: ['Mixed One Suit', 'Setengah Seragam', '混一色'],
-  h_full_suit: ['All One Suit', 'Seragam Penuh', '清一色'],
+  h_chicken: ['Chicken Hand', 'Tangan Ayam (tanpa pola)', '雞糊'],
+  h_common: ['All Chows/Chi', 'Semua Deret', '平糊'],
+  h_all_pungs: ['All Pongs', 'Semua Trio', '對對糊'],
+  h_mixed_suit: ['Half Flush', 'Setengah Seragam', '混一色'],
+  h_full_suit: ['Full Flush', 'Seragam Penuh', '清一色'],
   h_mixed_orphans: ['Mixed Orphans', 'Campuran Terminal', '花么九'],
   h_small_dragons: ['Small Dragons', 'Tiga Naga Kecil', '小三元'],
   h_great_dragons: ['Great Dragons', 'Tiga Naga Besar', '大三元'],
@@ -29,7 +30,7 @@ export const HK_NAMES: Record<string, [string, string, string]> = {
   h_kong_win: ['Win by Kong', 'Menang dari Ubin Pengganti', '槓上開花'],
   h_double_kong: ['Win by Double Kong', 'Menang dari Kong Beruntun', '槓上槓'],
   h_all_honors: ['All Honor Tiles', 'Semua Huruf', '字一色'],
-  h_four_concealed: ['All Concealed Triplets', 'Empat Trio Tertutup', '坎坎糊'],
+  h_four_concealed: ['All Concealed Pongs', 'Empat Trio Tertutup', '坎坎糊'],
   h_all_terminals: ['All Terminals', 'Semua Terminal', '清么九'],
   h_nine_gates: ['Nine Gates', 'Sembilan Pintu', '九子連環'],
   h_great_winds: ['Great Winds', 'Empat Angin Besar', '大四喜'],
@@ -176,6 +177,8 @@ function scoreGroups(groups: Group[], ctx: WinContext, shape: string, counts: nu
     if (pongKinds.includes(27 + ctx.prevalent_wind)) items.push(item('h_prevalent_wind', 1))
     if (dragons.length) items.push(item('h_dragon', dragons.length, dragons.length))
   }
+  // 雞糊: a complete hand with no pattern or set faan at all (0 faan; how it was won and flowers may still add)
+  if (!items.some((i) => !excluded.has(i.key))) items.push(item('h_chicken', 0))
   items.push(...winItems(ctx, shape === 'std'))
   items.push(...hkFlowerItems(ctx.flowers, ctx.seat_wind))
   return items.filter((i) => !excluded.has(i.key))
@@ -229,7 +232,7 @@ export function hkReference(rules: HouseRules): RefRow[] {
   }
   const c = rules.point_cap || FULL_LIMIT
   const rows: RefRow[] = [
-    row('h_common', '+1', 'patterns'), row('h_all_pungs', '+3', 'patterns'), row('h_mixed_suit', '+3', 'patterns'),
+    row('h_chicken', '0', 'patterns'), row('h_common', '+1', 'patterns'), row('h_all_pungs', '+3', 'patterns'), row('h_mixed_suit', '+3', 'patterns'),
     row('h_full_suit', '+7', 'patterns'), row('h_mixed_orphans', '+1', 'patterns'),
     ...(rules.hk_seven_pairs ? [row('h_seven_pairs', '+4', 'patterns')] : []),
     row('h_small_dragons', '+5', 'patterns'), row('h_great_dragons', '+8', 'patterns'), row('h_small_winds', '+6', 'patterns'),

@@ -145,6 +145,7 @@ export const EXAMPLES: Record<string, Example> = {
   o_open_kong: { g: ['*~6M 6M 6M 6M', '2M 3M 4M', '5P 6P 7P', '3S 4S 5S', '9P 9P'], direct: true, note: NOTE.direct },
 
   // Hong Kong
+  h_chicken: { g: ['1M 2M 3M', '~5P 5P 5P', '7S 8S 9S', 'N N N', '2M 2M'], note: 'Tangan lengkap tanpa pola faan apa pun: deret dan trio campur, tanpa angin kursi/ronde atau naga. Bernilai 0 faan (bunga tetap dihitung terpisah).' },
   h_common: { g: ALL_CHOWS },
   h_all_pungs: { g: ALL_PONGS },
   h_mixed_suit: { g: HALF_FLUSH },
