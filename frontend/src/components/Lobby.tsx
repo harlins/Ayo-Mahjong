@@ -112,7 +112,9 @@ export function Lobby() {
   const start = () => {
     localStorage.setItem('jmi.name', name)
     // gambling: only the winner gains (the Kong-payment option is not offered)
-    startGame({ rules: { ...rules, gambling_kong_pay: false }, opponents: opps, use_llm: llm && useLlm, player_name: name.trim() || t.you, bot_speed: speed })
+    // the Beginner table always plays these, whatever was remembered from an earlier Hong Kong game
+    const fixed = beginner ? { min_points: 0, hk_spicy: 'half' as const, hk_discard_pays: 'all' as const } : {}
+    startGame({ rules: { ...rules, ...fixed, gambling_kong_pay: false }, opponents: opps, use_llm: llm && useLlm, player_name: name.trim() || t.you, bot_speed: speed })
   }
 
   return (
@@ -186,14 +188,16 @@ export function Lobby() {
             )}
             {hk ? (
               <>
-                <label>
-                  {t.minFaan}
-                  <select value={rules.min_points} onChange={(e) => set('min_points', Number(e.target.value))}>
-                    {[0, 1, 3].map((v) => (
-                      <option key={v} value={v}>{t.minOptsHk[v]}</option>
-                    ))}
-                  </select>
-                </label>
+                {!beginner && (
+                  <label>
+                    {t.minFaan}
+                    <select value={rules.min_points} onChange={(e) => set('min_points', Number(e.target.value))}>
+                      {[1, 3].map((v) => (
+                        <option key={v} value={v}>{t.minOptsHk[v]}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <label>
                   {t.hkCap}
                   <select value={rules.point_cap ?? 10} onChange={(e) => setHk({ point_cap: Number(e.target.value) })}>
@@ -202,22 +206,27 @@ export function Lobby() {
                     ))}
                   </select>
                 </label>
-                <label>
-                  {t.hkSpicy}
-                  <select value={rules.hk_spicy ?? 'half'} onChange={(e) => setHk({ hk_spicy: e.target.value as Rules['hk_spicy'] })}>
-                    {Object.entries(t.hkSpicyOpts).map(([k, v]) => (
-                      <option key={k} value={k}>{v}</option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  {t.hkPays}
-                  <select value={rules.hk_discard_pays ?? 'all'} onChange={(e) => set('hk_discard_pays', e.target.value as Rules['hk_discard_pays'])}>
-                    {Object.entries(t.hkPaysOpts).map(([k, v]) => (
-                      <option key={k} value={k}>{v}</option>
-                    ))}
-                  </select>
-                </label>
+                {!beginner && (
+                  <label>
+                    {t.hkSpicy}
+                    <select value={rules.hk_spicy ?? 'half'} onChange={(e) => setHk({ hk_spicy: e.target.value as Rules['hk_spicy'] })}>
+                      {Object.entries(t.hkSpicyOpts).map(([k, v]) => (
+                        <option key={k} value={k}>{v}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {!beginner && (
+                  <label>
+                    {t.hkPays}
+                    <select value={rules.hk_discard_pays ?? 'all'} onChange={(e) => set('hk_discard_pays', e.target.value as Rules['hk_discard_pays'])}>
+                      {Object.entries(t.hkPaysOpts).map(([k, v]) => (
+                        <option key={k} value={k}>{v}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {/* the Beginner table fixes its minimum (0), the half-spicy faan table and the discarder paying it all */}
                 {/* variants some Hong Kong tables play, off by default */}
                 <label className="check">
                   <input type="checkbox" checked={!!rules.hk_seven_pairs} onChange={(e) => set('hk_seven_pairs', e.target.checked)} />
@@ -282,7 +291,7 @@ export function Lobby() {
                 </label>
                 <div className="rate-note">
                   <small>{topLoss ? t.rateHintTable(suggestRate(topLoss), topLoss * rules.rate) : t.rateHint}</small>
-                  <small>{hk ? t.rateRuleHk(rules.rate) : mcr ? t.rateRuleMcr(rules.rate) : t.rateRule(rules.rate)}</small>
+                  <small>{hk ? t.rateRuleHk(rules.rate, beginner) : mcr ? t.rateRuleMcr(rules.rate) : t.rateRule(rules.rate)}</small>
                   {(hk || mcr) && <small>{hk ? t.rateRefHk : t.rateRefMcr}</small>}
                   <small>{t.freshCoins}</small>
                 </div>
