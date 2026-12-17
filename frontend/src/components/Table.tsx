@@ -382,6 +382,29 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
   const t = DICTS[lang]
   const [confirm, setConfirm] = useState<number | null>(null)
   const [hint, setHint] = useState<string | null>(null)
+  // the tiles-left bubbles are a learning aid shown on demand (a button at the top right of your hand)
+  const [showLeft, setShowLeft] = useState(() => {
+    try {
+      return localStorage.getItem('jmi.showLeft') === '1'
+    } catch {
+      return false
+    }
+  })
+  const toggleLeft = () => {
+    setShowLeft((v) => {
+      try {
+        localStorage.setItem('jmi.showLeft', v ? '0' : '1')
+      } catch {
+        /* no storage: the choice lasts this visit */
+      }
+      return !v
+    })
+  }
+  const leftButton = (
+    <button type="button" className={`left-toggle${showLeft ? ' on' : ''}`} aria-pressed={showLeft} onClick={toggleLeft} title={t.leftToggleTip}>
+      {t.leftToggle}
+    </button>
+  )
   const hoverKind = useStore((s) => s.hoverKind)
   const setHoverKind = useStore((s) => s.setHoverKind)
   const me = view.players[HUMAN]
@@ -474,7 +497,7 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
           onClick={myTurn ? () => click(tile) : undefined}
         />
         {/* learning aid: how many of this tile are still out there (0 = none left to draw or claim) */}
-        {tileKind(tile) < 34 && !jokers.has(tileKind(tile)) && (() => {
+        {showLeft && tileKind(tile) < 34 && !jokers.has(tileKind(tile)) && (() => {
           const left = leftOf(tileKind(tile))
           return (
             <span className={`left-bubble l${Math.min(left, 2)}`} style={{ fontSize: Math.max(9, tileW * 0.24) }} title={t.leftBubble(left)}>
@@ -498,7 +521,10 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
     >
       {phone ? (
         <>
-          <div className={`turn-hint${myTurn ? '' : ' idle'}`}>{myTurn ? hintText : '\u00a0'}</div>
+          <div className="hint-row">
+            <div className={`turn-hint${myTurn ? '' : ' idle'}`}>{myTurn ? hintText : '\u00a0'}</div>
+            {leftButton}
+          </div>
           {rows.map((row, i) => (
             <div key={i} className="hand-tiles">
               {row.map(renderTile)}
@@ -510,6 +536,7 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
       ) : (
         <>
           <div className="hand-tiles">
+            {leftButton}
             {main.map(renderTile)}
             {drawn !== null && <div className="drawn-gap" style={{ width: tileW * 0.35 }} />}
             {drawn !== null && renderTile(drawn)}

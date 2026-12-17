@@ -382,6 +382,18 @@ button { font: inherit; cursor: pointer; }
 /* press-and-hold on a hand tile must not select text or open the long-press menu */
 .hand-tile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .hand-tile { position: relative; }
+.hand-tiles { position: relative; }
+/* "Tiles left" button: above the top-right corner of your hand; when on, each tile shows its bubble */
+.left-toggle {
+  position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 3; padding: 3px 10px; border-radius: 999px;
+  font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1.3; color: #fff; background: rgba(0, 0, 0, .45); border: 1.5px solid rgba(255, 255, 255, .55);
+  cursor: pointer; white-space: nowrap;
+}
+/* phone: the button sits at the end of the hint line instead of above the tiles */
+.hint-row { display: flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; min-width: 0; }
+.hint-row .left-toggle { position: static; flex: none; padding: 1px 9px; }
+.left-toggle.on { background: #f2c230; color: #3a2a00; border-color: #fff; }
+.left-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 /* tiles of this kind still unseen: a small bubble on the top-left corner (the Arabic index is top-right) (red = none left, orange = one) */
 .left-bubble {
   position: absolute; top: -0.45em; left: -0.35em; min-width: 1.45em; height: 1.45em; padding: 0 0.2em;
@@ -447,7 +459,7 @@ button { font: inherit; cursor: pointer; }
 .hand-bar.phone-hand { padding: 0; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
 .hand-bar.phone-hand .turn-hint {
   position: static; transform: none; font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
-  line-height: 16px; padding: 0 8px;
+  line-height: 16px; padding: 0 8px; min-width: 0; flex: 0 1 auto;
 }
 .table-wrap.phone .callout { font-size: 34px; }
 .table-wrap.phone .action-buttons { gap: 8px; transform: none; flex-wrap: wrap; justify-content: center; padding: 0 8px; }
