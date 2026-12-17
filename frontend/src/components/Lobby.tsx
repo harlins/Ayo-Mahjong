@@ -31,9 +31,18 @@ const DEFAULT_RULES: Rules = {
 const TABLE_DEFAULTS: Record<Rules['ruleset'], Partial<Rules>> = {
   kim_classic: { min_points: 5, point_cap: null, use_jokers: true, match_mode: 'gambling' },
   orama108: { min_points: 5, point_cap: null, use_jokers: true, match_mode: 'tournament' },
-  hk: { min_points: 3, point_cap: 10, use_jokers: false, match_mode: 'gambling' },
+  hk: { min_points: 3, point_cap: 10, use_jokers: false, match_mode: 'gambling', hk_seven_pairs: false },
   mcr: { min_points: 8, point_cap: null, use_jokers: false, match_mode: 'gambling' },
 }
+
+/** The beginner table: Hong Kong with no minimum (a Chicken Hand wins and still pays 1 base point), a lower
+ * limit, Seven Pairs allowed and the discarder still paying it all. It is a Hong Kong game for the engine; the
+ * lobby and the side panel recognise it by Hong Kong + minimum 0. */
+const BEGINNER: Partial<Rules> = {
+  ruleset: 'hk', min_points: 0, point_cap: 8, use_jokers: false, match_mode: 'gambling', hk_spicy: 'half',
+  hk_discard_pays: 'all', hk_seven_pairs: true, hk_flower_win: false,
+}
+export const isBeginner = (r: { ruleset?: string; min_points?: number } | null | undefined) => r?.ruleset === 'hk' && Number(r.min_points) === 0
 
 /** The biggest single payment of one hand, in points before the rate: HK = the limit's base (faan table),
  *  MCR = 8 + an 88-point hand with a few extras. Used to keep one limit hand inside the 10,000-coin start. */
@@ -60,15 +69,16 @@ export function Lobby() {
   const last = useStore((s) => s.lastOptions)
   const t = DICTS[lang]
   const [name, setName] = useState(last?.player_name ?? localStorage.getItem('jmi.name') ?? '')
-  const [opps, setOpps] = useState<string[]>(last?.opponents ?? ['normal', 'normal', 'normal'])
+  // the Beginner table became the default (top of the list): move everyone to it once, opponents at Easy
+  const [firstBeginner] = useState(() => !localStorage.getItem('jmi.beginner-default'))
+  const [opps, setOpps] = useState<string[]>(() => (firstBeginner ? ['easy', 'easy', 'easy'] : last?.opponents ?? ['normal', 'normal', 'normal']))
   const [useLlm, setUseLlm] = useState(last?.use_llm ?? true)
   const [speed, setSpeed] = useState(last?.bot_speed ?? 'normal')
   const [rules, setRules] = useState<Rules>(() => {
     const r = { ...DEFAULT_RULES, ...(last?.rules ?? {}) } as Rules
-    // ORAMA 108 became the default: a remembered classic table was most likely never chosen, so move it once
-    if (!localStorage.getItem('jmi.orama-default')) {
-      r.ruleset = DEFAULT_RULES.ruleset
-      localStorage.setItem('jmi.orama-default', '1')
+    if (firstBeginner) {
+      Object.assign(r, BEGINNER)
+      localStorage.setItem('jmi.beginner-default', '1')
     }
     // the stake always starts at the table's suggestion (a remembered rate may belong to another table)
     r.rate = tableRate(r)
@@ -82,11 +92,14 @@ export function Lobby() {
   const mcr = rules.ruleset === 'mcr'
   // Hong Kong and MCR are played without Jokers and set their own table rules
   const fixedTable = orama || hk || mcr
-  const pickTable = (rs: Rules['ruleset']) =>
+  const pickTable = (rs: Rules['ruleset'] | 'beginner') => {
+    if (rs === 'beginner') setOpps(['easy', 'easy', 'easy'])
     setRules((r) => {
-      const n = { ...r, ruleset: rs, ...TABLE_DEFAULTS[rs] }
+      const n = rs === 'beginner' ? { ...r, ...BEGINNER } as Rules : { ...r, ruleset: rs, ...TABLE_DEFAULTS[rs] }
       return { ...n, rate: tableRate(n) }
     })
+  }
+  const beginner = isBeginner(rules)
   // Hong Kong: the limit and the faan table decide how big one hand can get, so the stake follows them
   const setHk = (patch: Partial<Rules>) =>
     setRules((r) => {
@@ -158,7 +171,8 @@ export function Lobby() {
             <legend>{t.houseRules}</legend>
             <label>
               {t.ruleset}
-              <select value={rules.ruleset} onChange={(e) => pickTable(e.target.value as Rules['ruleset'])}>
+              <select value={beginner ? 'beginner' : rules.ruleset} onChange={(e) => pickTable(e.target.value as Rules['ruleset'] | 'beginner')}>
+                <option value="beginner">{t.rulesets.beginner}</option>
                 <option value="orama108">{t.rulesets.orama108}</option>
                 <option value="kim_classic">{t.rulesets.kim_classic}</option>
                 <option value="hk">{t.rulesets.hk}</option>
@@ -167,7 +181,7 @@ export function Lobby() {
             </label>
             {fixedTable && (
               <div className="rate-note">
-                <small>{orama ? t.oramaFixed : hk ? t.hkFixed : t.mcrFixed}</small>
+                <small>{orama ? t.oramaFixed : beginner ? t.beginnerFixed : hk ? t.hkFixed : t.mcrFixed}</small>
               </div>
             )}
             {hk ? (

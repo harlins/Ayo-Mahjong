@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Beginner table (default, top of the list): Hong Kong with no minimum faan, limit 8, Seven Pairs, discarder
+  pays all, gambling at rate 100, Easy opponents.
 - Offline limit: after 10 games in a row started without reaching the server, the game is locked until it is
   online again. Updates now switch over by themselves at a safe moment (no more reload prompt).
 - The app is named **Ayo Mahjong!** (banner, page title, installed app).

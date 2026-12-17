@@ -88,6 +88,12 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - Tournament settlement: the official PB ORAMA conversion (self-drawn ×8 to the winner; discard win ×6 to the
   winner and ×1 to the two non-discarders; nobody loses points).
   Tournament scores are points (🏆), not money. A drawn hand pays nobody.
+- **Beginner table** (*Pemula*, first in the list and the default): Hong Kong rules with a minimum of
+  0 faan, so any complete hand wins (Chicken Hand) and still pays 1 base point; limit 8 faan, half-spicy
+  table, Seven Pairs allowed, the discarder pays it all (全銃), gambling mode, opponents at Easy. Rate 100
+  (the usual rule: the 8-faan limit is 64 base points, 64 × 100 = 6,400 at most for one hand; a Chicken
+  Hand pays 100). For the engine it is a Hong Kong game; the lobby and side panel recognise it by Hong Kong
+  + minimum 0. Existing devices are moved to it once (`jmi.beginner-default`).
 - **Match mode per table**: picking a table in the New game screen also picks its mode: ORAMA 108 starts as a
   tournament (it is a tournament table), Mahjong KIM, Hong Kong and MCR start in gambling mode. Both can still
   be changed.
