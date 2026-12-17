@@ -437,18 +437,19 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
   useEffect(() => {
     if (!myTurn && hoverKind !== null) setHoverKind(null)
   }, [myTurn, hoverKind, setHoverKind])
-  let count: { hand: number; seen: number; left: number } | null = null
-  if (myTurn && hoverKind !== null) {
-    let seen = 0
-    for (const p of view.players) {
-      for (const d of p.discards) if (!d.claimed && tileKind(d.tile) === hoverKind) seen++
-      for (const m of p.melds) for (const x of m.tiles) if (x >= 0 && tileKind(x) === hoverKind) seen++
-    }
-    if (view.indicator !== null && tileKind(view.indicator) === hoverKind) seen++
-    const inHand = hand.filter((x) => tileKind(x) === hoverKind).length
-    const total = hoverKind >= 34 ? 1 : 4
-    count = { hand: inHand, seen, left: Math.max(0, total - inHand - seen) }
+  // what you can see of each kind: every discard still in a pond, every meld tile, the Joker indicator
+  const seenKinds = new Map<number, number>()
+  const see = (x: number) => x >= 0 && seenKinds.set(tileKind(x), (seenKinds.get(tileKind(x)) ?? 0) + 1)
+  for (const p of view.players) {
+    for (const d of p.discards) if (!d.claimed) see(d.tile)
+    for (const m of p.melds) for (const x of m.tiles) see(x)
   }
+  if (view.indicator !== null) see(view.indicator)
+  const inHandOf = (k: number) => hand.filter((x) => tileKind(x) === k).length
+  /** Tiles of a kind you cannot see anywhere: still in the wall or in an opponent's hand. */
+  const leftOf = (k: number) => Math.max(0, (k >= 34 ? 1 : 4) - inHandOf(k) - (seenKinds.get(k) ?? 0))
+  let count: { hand: number; seen: number; left: number } | null = null
+  if (myTurn && hoverKind !== null) count = { hand: inHandOf(hoverKind), seen: seenKinds.get(hoverKind) ?? 0, left: leftOf(hoverKind) }
 
   const renderTile = (tile: number) => {
     const a = discardMap.get(tile)
@@ -472,6 +473,15 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
           locked={myTurn && a?.enabled === false}
           onClick={myTurn ? () => click(tile) : undefined}
         />
+        {/* learning aid: how many of this tile are still out there (0 = none left to draw or claim) */}
+        {tileKind(tile) < 34 && !jokers.has(tileKind(tile)) && (() => {
+          const left = leftOf(tileKind(tile))
+          return (
+            <span className={`left-bubble l${Math.min(left, 2)}`} style={{ fontSize: Math.max(9, tileW * 0.24) }} title={t.leftBubble(left)}>
+              {left}
+            </span>
+          )
+        })()}
       </motion.div>
     )
   }

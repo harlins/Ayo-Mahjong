@@ -78,6 +78,9 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   "Scored by your hand now" group at the top of the list. Pattern points read "with Joker / without Joker": the
   column that applies to your hand now (Joker in hand or not) is bold. Computed on the server from your own
   tiles and public info (`app/engine/forecast.py`).
+- Tiles-left bubbles: every tile in your hand (all tables) carries a small number on its top-left corner, how many
+  more of that tile you cannot see yet (4 minus your own copies, every discard and meld and the Joker indicator):
+  red 0 = none left to draw or claim, orange 1, grey 2 or more. Jokers have none.
 - Tile counting aid: on your turn, hovering a tile in your hand highlights the same tile in every discard pile
   and exposed meld, and shows how many are in your hand, visible on the table, and still unseen. On touch
   screens, press and hold the tile instead (a short tap still discards; lifting after a hold does not).

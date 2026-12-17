@@ -381,6 +381,16 @@ button { font: inherit; cursor: pointer; }
 .ref-row.active .ref-pts { color: #fff; }
 /* press-and-hold on a hand tile must not select text or open the long-press menu */
 .hand-tile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.hand-tile { position: relative; }
+/* tiles of this kind still unseen: a small bubble on the top-left corner (the Arabic index is top-right) (red = none left, orange = one) */
+.left-bubble {
+  position: absolute; top: -0.45em; left: -0.35em; min-width: 1.45em; height: 1.45em; padding: 0 0.2em;
+  border-radius: 999px; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+  font-weight: 700; line-height: 1; color: #fff; background: #5d6b63; border: 1.5px solid #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); pointer-events: none; z-index: 2;
+}
+.left-bubble.l0 { background: #d12f2f; }
+.left-bubble.l1 { background: #e07b00; }
 .col-on { color: #fff; background: rgba(255, 214, 74, .35); border-radius: 4px; padding: 0 3px; font-weight: 800; }
 .col-off { opacity: .45; font-weight: 500; }
 .ref-section.mine .ref-section-title { color: var(--gold); font-weight: 800; }
