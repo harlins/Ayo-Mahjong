@@ -369,3 +369,26 @@ button { font: inherit; cursor: pointer; }
 .col-on { color: #fff; background: rgba(255, 214, 74, .35); border-radius: 4px; padding: 0 3px; font-weight: 800; }
 .col-off { opacity: .45; font-weight: 500; }
 .ref-section.mine .ref-section-title { color: var(--gold); font-weight: 800; }
+
+/* points reference: click a row for an example hand */
+.ref-hint { font-size: 11px; opacity: .65; margin: 2px 0 4px; }
+.ref-row.has-example { cursor: pointer; }
+.ref-row.has-example:hover { background: rgba(255, 255, 255, .08); border-radius: 4px; }
+.example-modal { width: min(600px, 96vw); }
+.ex-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.ex-head h2 { margin: 0; }
+.ex-sub { color: #555; font-size: 14px; }
+.ex-points { font-weight: 800; font-size: 18px; color: #167a3a; white-space: nowrap; }
+.ex-hand { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.ex-group { display: flex; align-items: flex-end; gap: 1px; padding: 4px; border-radius: 8px; border: 2px solid transparent; }
+.ex-group.hi { background: #fff4c2; border-color: #e0a800; }
+.ex-group small { font-size: 10px; color: #666; margin-left: 4px; align-self: center; }
+.ex-label { font-size: 12px; font-weight: 700; color: #555; min-width: 54px; }
+.ex-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: #666; }
+.ex-note { margin: 8px 0; font-size: 14px; color: #333; }
+.ex-score { margin-top: 10px; border-top: 1px solid #e5e5e5; padding-top: 8px; }
+.ex-score-title { font-weight: 700; font-size: 13px; margin-bottom: 4px; }
+.ex-item { display: flex; justify-content: space-between; gap: 10px; padding: 3px 6px; font-size: 14px; border-radius: 4px; }
+.ex-item small { color: #777; }
+.ex-item.on { background: #fff4c2; font-weight: 700; }
+.ex-item.total { border-top: 1px solid #e5e5e5; margin-top: 4px; padding-top: 6px; font-weight: 700; }

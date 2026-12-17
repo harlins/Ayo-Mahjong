@@ -97,6 +97,10 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - Player faces are flat SVG portraits drawn in the page (`src/avatar.ts`, no outside service): you, Sari, Budi
   and Wayan have their own faces; a replacement bot gets a face built from a hash of its name.
 - **Standalone build**: the whole game also runs in the browser without the server (see below).
+- Points reference: click any pattern for a popup with an example hand (the tiles that make the pattern
+  highlighted, the winning tile in blue) and what that hand scores, computed by the engine for the current
+  table. The examples live in `frontend/src/examples.ts`; a test checks that every row of every table has one
+  that really scores it.
 
 ## Requirements
 Python 3.12+, Node 20+.
