@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Hong Kong house rule `hk_flowers_count`: flower faan count toward the minimum faan.
 - Usage statistics: install / open / new-game events with a random device id in `backend/data/stats.sqlite3`;
   `scripts/stats.py` prints installed devices, active devices and games per day, table and mode.
 - Statistics dashboard at `/mahjong/stats` (optional `STATS_KEY`).
@@ -27,6 +28,8 @@ All notable changes to this project are documented here. The format follows
 - Player faces are SVG portraits drawn in the page instead of DiceBear images (works offline).
 
 ### Changed
+- Hong Kong bots (Normal, Hard) plan their faan toward the table minimum and fold less: the draw rate at
+  minimum 3 faan fell from about 62% to about 30% in 4-bot simulations.
 - `/mahjong/` now serves the TypeScript standalone game; the Python server build (and its Qwen opponent) is
   archived. Development builds go to `/mahjong/ts-dev/`; `scripts/deploy-live.sh` updates the live game
   without a moment of missing files.

@@ -178,7 +178,7 @@ Winds replaces the wind pongs.
 faan; Concealed Hand is not added to hands concealed by definition; then capped at the table limit): All Honors, All Terminals, Four Concealed Pungs,
 Nine Gates 10; Great Winds, All Kongs, Thirteen Orphans, Heavenly / Earthly Hand (and Eight Flowers with its
 house rule) 13.
-**Options:** minimum 0 / 1 / 3 faan (default 3; flower faan do not count toward it, 花不計起糊, but are paid), limit 8 / 10 / 13 (default 10).
+**Options:** minimum 0 / 1 / 3 faan (default 3; flower faan do not count toward it, 花不計起糊, but are paid; house rule `hk_flowers_count` counts them), limit 8 / 10 / 13 (default 10).
 **Points:** half spicy (半辣) 0-13 faan = 1, 2, 4, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384; full spicy
 (全辣) = 2^faan. **Payment (zero-sum):** self-drawn, each opponent pays half the points (rounded up); discard,
 the discarder pays it all (全銃), or half with the other two paying a quarter each (半銃). No Jokers, no kong

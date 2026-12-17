@@ -16,7 +16,7 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   Mahjong KIM (classic) table from the original rulebook, with its own house-rule options.
 - Two international tables without Jokers: `hk`, **Hong Kong** faan scoring (minimum 0/1/3 faan, limit
   8/10/13, half or full spicy, discarder pays all or half; flower faan are paid but do not count toward the minimum
-  (花不計起糊); Seven Pairs and the eight-flowers win
+  (花不計起糊); Seven Pairs, the eight-flowers win and flowers counting toward the minimum
   are house rules, off by default), and `mcr`, **Chinese Official
   (MCR)** with all 81 fan (8 points minimum without flowers, payment 8 + points, 16 hands). The Joker card is
   hidden for both. See [docs/RULES.md](docs/RULES.md#hong-kong-ruleset-hk).
@@ -113,6 +113,12 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   - **Easy:** shape-only play with noise; misses calls.
   - **Normal:** tile efficiency with Jokers, value-aware toward the minimum points.
   - **Hard:** Normal plus defence.
+  - On a Hong Kong table with a minimum faan, Normal and Hard plan their faan from the first discard: each
+    discard and claim is ranked by the cheapest plan that still reaches the minimum (as the hand stands, Half or
+    Full Flush in each suit, All Pongs, valuable honour pongs), with each missing faan costing like extra tiles,
+    and a tenpai hand that cannot score enough is broken up; Hard folds less there. In 4-bot simulations
+    (300 hands, Hard) the draw rate at minimum 3 fell from 62% to about 30% (about 26% with flowers counted);
+    MCR is about 28%.
   - **Hard + Qwen (strategist):** with an LLM configured, **Qwen is the strategist and the Hard heuristic is
     the hands**. Qwen is asked only at decision points: the start of the hand, every 3 own turns, after the
     bot's hand opens, when an opponent has 3 melds, and late in the wall. It answers with a plan in strict

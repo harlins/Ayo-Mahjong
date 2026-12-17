@@ -45,6 +45,8 @@ export class HouseRules {
   hk_discard_pays: 'all' | 'half' = 'all'
   hk_seven_pairs = false
   hk_flower_win = false
+  /** House rule: flower faan count toward the minimum faan (off = 花不計起糊, flowers are only paid). */
+  hk_flowers_count = false
   values: ScoreValues = defaultValues()
 
   constructor(init: Partial<HouseRules> = {}) {
@@ -123,6 +125,7 @@ export class HouseRules {
     r.use_jokers = !!r.use_jokers
     r.hk_seven_pairs = !!r.hk_seven_pairs
     r.hk_flower_win = !!r.hk_flower_win
+    r.hk_flowers_count = !!r.hk_flowers_count
     if (![0, 3, 5].includes(r.min_points) && r.ruleset !== 'hk' && r.ruleset !== 'mcr') {
       r.min_points = Math.max(0, Math.trunc(Number(r.min_points) || 0))
     }
@@ -135,5 +138,5 @@ const FIELDS = [
   'ruleset', 'use_jokers', 'min_points', 'kim_discard_rule', 'point_cap', 'allow_multiple_winners',
   'missed_win_lock', 'added_kong_from_discard', 'kong_paid_on_draw', 'match_mode', 'games_per_match', 'rate',
   'gambling_kong_pay', 'start_coins', 'claim_timeout_s', 'hk_spicy', 'hk_discard_pays', 'hk_seven_pairs',
-  'hk_flower_win',
+  'hk_flower_win', 'hk_flowers_count',
 ] as const
