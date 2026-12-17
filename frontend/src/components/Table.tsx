@@ -319,7 +319,7 @@ function Avatar({ p, view, w, h, S, cy, barH }: { p: PlayerView; view: GameView;
   return (
     <div className={`avatar${active ? ' active' : ''}`} style={pos} data-seat={p.seat}>
       <div className="avatar-pic" style={{ background: AVATAR_COLORS[p.seat] }}>
-        <img className="face" src={avatarUrl(name)} alt={name} draggable={false} />
+        <img className="face" src={avatarUrl(name, p.seat)} alt={name} draggable={false} />
         <span className="avatar-wind">{WIND_ZH[p.wind]}</span>
         {p.seat === view.dealer && <span className="dealer-chip" title={t.dealer}>D</span>}
       </div>

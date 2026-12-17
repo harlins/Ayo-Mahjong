@@ -3,6 +3,13 @@ import { DICTS, type Lang } from './i18n'
 import type { Action, GameEvent, Meld, RefRow, Rules, StateMsg, Wallet } from './types'
 import { deviceId } from './device'
 import { kindName, tileKind } from './tiles'
+import { LocalSession, resetPlayerWallet, walletInfo } from './engine/session'
+import { HouseRules } from './engine/rules'
+import { referenceTable } from './engine/scoring'
+
+/** Standalone build (npm run build:standalone): the whole game runs in the browser, no server. */
+export const STANDALONE = import.meta.env.VITE_STANDALONE === '1'
+let local: LocalSession | null = null
 
 /** A bot's fresh Chi/Pong/Kong, shown big in the Joker card for a few seconds (and glowing on the table). */
 export interface Spotlight {
@@ -88,6 +95,12 @@ export const useStore = create<Store>((set, get) => ({
   },
   config: null,
   loadConfig: async () => {
+    if (STANDALONE) {
+      const rules = new HouseRules()
+      const c = { llm_available: false, llm_model: null, defaults: rules.toDict() as unknown as Rules, reference: referenceTable(rules) }
+      set({ config: c, reference: get().reference.length ? get().reference : c.reference })
+      return
+    }
     const r = await fetch(`${BASE}api/config`)
     const c = await r.json()
     set({ config: c, reference: get().reference.length ? get().reference : c.reference })
@@ -109,15 +122,38 @@ export const useStore = create<Store>((set, get) => ({
   hoverKind: null,
   setHoverKind: (k) => set({ hoverKind: k }),
   loadWallet: async () => {
+    if (STANDALONE) {
+      set({ wallet: walletInfo() })
+      return
+    }
     const r = await fetch(`${BASE}api/wallet/${deviceId()}`)
     if (r.ok) set({ wallet: await r.json() })
   },
   resetWallet: async () => {
+    if (STANDALONE) {
+      const ok = resetPlayerWallet()
+      set({ wallet: walletInfo() })
+      return ok
+    }
     const r = await fetch(`${BASE}api/wallet/${deviceId()}/reset`, { method: 'POST' })
     if (r.ok) set({ wallet: await r.json() })
     return r.ok
   },
   startGame: async (opts) => {
+    if (STANDALONE) {
+      local?.stop()
+      localStorage.setItem('jmi.lastOptions', JSON.stringify(opts))
+      set({ state: null, log: [], callouts: [], spotlight: null, showLobby: false, lastOptions: opts, error: null })
+      try {
+        local = LocalSession.create({ ...opts, rules: opts.rules as Record<string, unknown> }, (m) => handleMessage(m))
+      } catch (e) {
+        set({ error: `Could not start game (${String(e)})` })
+        return
+      }
+      set({ gameId: local.id, connected: true })
+      local.start()
+      return
+    }
     const r = await fetch(`${BASE}api/games`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -139,6 +175,15 @@ export const useStore = create<Store>((set, get) => ({
     connect(id)
   },
   resume: async () => {
+    if (STANDALONE) {
+      local?.stop()
+      local = LocalSession.restore((m) => handleMessage(m))
+      if (local) {
+        set({ gameId: local.id, state: null, log: [], callouts: [], spotlight: null, showLobby: false, connected: true })
+        local.start()
+      } else set({ showLobby: true })
+      return
+    }
     // the server keeps each device's running game; pick it up again after a refresh
     try {
       const r = await fetch(`${BASE}api/devices/${deviceId()}/game`)
@@ -154,6 +199,10 @@ export const useStore = create<Store>((set, get) => ({
     set({ showLobby: true })
   },
   send: (msg) => {
+    if (STANDALONE) {
+      local?.receive(msg as { type: string })
+      return
+    }
     if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg))
   },
   act: (a) => get().send({ type: 'action', action: a }),
@@ -181,30 +230,34 @@ function connect(id: string) {
       useStore.setState({ gameId: null, state: null, showLobby: true })
       return
     }
-    if (msg.type === 'error') {
-      useStore.setState({ error: msg.message })
-      setTimeout(() => useStore.setState({ error: null }), 2500)
-      return
-    }
-    if (msg.type !== 'state') return
-    const st = msg as StateMsg
-    // a tab left open across a deploy reconnects to the new server with the old code: load the new build
-    if (st.build && !document.querySelector(`script[src*="${st.build}"]`) && import.meta.env.PROD) {
-      location.reload()
-      return
-    }
-    const patch: Partial<Store> = { state: st }
-    if (st.reference) patch.reference = st.reference
-    if (st.full) patch.lastDiscard = st.view.pending?.tile ?? null
-    else {
-      const d = [...st.events].reverse().find((e) => e.e === 'discard' || e.e === 'claim' || e.e === 'deal')
-      if (d) patch.lastDiscard = d.e === 'discard' && !d.burned ? (d.tile ?? null) : null
-    }
-    if (st.rules) patch.rules = st.rules
-    if (!st.full) handleEvents(st)
-    else if (st.events.length) handleEvents({ ...st, events: [] })
-    useStore.setState(patch)
+    handleMessage(msg)
   }
+}
+
+function handleMessage(msg: { type?: unknown; message?: unknown } & Record<string, unknown>) {
+  if (msg.type === 'error') {
+    useStore.setState({ error: String(msg.message) })
+    setTimeout(() => useStore.setState({ error: null }), 2500)
+    return
+  }
+  if (msg.type !== 'state') return
+  const st = msg as unknown as StateMsg
+  // a tab left open across a deploy reconnects to the new server with the old code: load the new build
+  if (st.build && !document.querySelector(`script[src*="${st.build}"]`) && import.meta.env.PROD) {
+    location.reload()
+    return
+  }
+  const patch: Partial<Store> = { state: st }
+  if (st.reference) patch.reference = st.reference
+  if (st.full) patch.lastDiscard = st.view.pending?.tile ?? null
+  else {
+    const d = [...st.events].reverse().find((e) => e.e === 'discard' || e.e === 'claim' || e.e === 'deal')
+    if (d) patch.lastDiscard = d.e === 'discard' && !d.burned ? (d.tile ?? null) : null
+  }
+  if (st.rules) patch.rules = st.rules
+  if (!st.full) handleEvents(st)
+  else if (st.events.length) handleEvents({ ...st, events: [] })
+  useStore.setState(patch)
 }
 
 function handleEvents(st: StateMsg) {

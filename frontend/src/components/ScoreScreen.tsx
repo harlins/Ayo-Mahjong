@@ -234,7 +234,7 @@ export function ScoreScreen() {
           >
             <span className="rank-ord">{ORD[i]}</span>
             <div className="rank-pic" style={{ background: AVATAR_COLORS[r.seat] }}>
-              <img className="face" src={avatarUrl(rec.replaced?.find((x) => x.seat === r.seat)?.old ?? names[r.seat])} alt={names[r.seat]} draggable={false} />
+              <img className="face" src={avatarUrl(rec.replaced?.find((x) => x.seat === r.seat)?.old ?? names[r.seat], r.seat)} alt={names[r.seat]} draggable={false} />
             </div>
             <div className="rank-info">
               <div className="rank-name">{rec.replaced?.find((x) => x.seat === r.seat)?.old ?? names[r.seat]}</div>
@@ -320,7 +320,7 @@ function AwardScreen({ onBack }: { onBack: () => void }) {
           {champs.map((s) => (
             <motion.div key={s} className="award-champ" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.35 }}>
               <div className="award-pic" style={{ background: AVATAR_COLORS[s] }}>
-                <img className="face" src={avatarUrl(names[s])} alt={names[s]} draggable={false} />
+                <img className="face" src={avatarUrl(names[s], s)} alt={names[s]} draggable={false} />
               </div>
               <div className="award-name">{nameOf(s)}</div>
               <div className="award-points">
@@ -343,7 +343,7 @@ function AwardScreen({ onBack }: { onBack: () => void }) {
           >
             <span className="rank-ord">{ORD[place(s) - 1]}</span>
             <div className="rank-pic" style={{ background: AVATAR_COLORS[s] }}>
-              <img className="face" src={avatarUrl(names[s])} alt={names[s]} draggable={false} />
+              <img className="face" src={avatarUrl(names[s], s)} alt={names[s]} draggable={false} />
             </div>
             <div className="rank-info">
               <div className="rank-name">{nameOf(s)}</div>

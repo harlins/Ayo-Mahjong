@@ -278,7 +278,14 @@ def score_win_hk(ctx: WinContext, rules: HouseRules) -> ScoreResult | None:
             best = ScoreResult(items, total, groups)
     if best:
         _cap(best, rules)
+        # 花不計起糊: flower faan (No Flowers, Own Flower, a full set) are paid but do not count toward the
+        # minimum faan needed to win
+        base = sum(i.points for i in best.items if i.key not in FLOWER_KEYS)
+        best.min_total = min(base, rules.point_cap or FULL_LIMIT)
     return best
+
+
+FLOWER_KEYS = ("h_no_flowers", "h_seat_flower", "h_flower_set")
 
 
 def _cap(res: ScoreResult, rules: HouseRules) -> None:

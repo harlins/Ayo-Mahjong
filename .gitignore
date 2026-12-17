@@ -10,6 +10,7 @@ __pycache__/
 # node
 node_modules/
 frontend/dist/
+frontend/dist-standalone/
 *.log
 *.tsbuildinfo
 # gambling wallets
