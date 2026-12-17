@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import { DICTS } from '../i18n'
-import { markAsked, promptInstall, useInstall, wasAsked } from '../install'
+import { markAsked, promptInstall, useInstall, useUpdateReady, wasAsked } from '../install'
 
 /** Asks once, on the first visit, whether to install the game as an app (dismissed for good either way; the
  * lobby keeps an install button). */
@@ -81,6 +81,22 @@ function IosSteps({ onClose }: { onClose: () => void }) {
         </ol>
         <button className="btn primary" onClick={onClose}>{t.ok}</button>
       </div>
+    </div>
+  )
+}
+
+/** A new version was downloaded in the background: offer to reload now (otherwise it shows on the next open;
+ * a running game resumes after the reload). */
+export function UpdateToast() {
+  const ready = useUpdateReady()
+  const t = DICTS[useStore((s) => s.lang)].install
+  const [hidden, setHidden] = useState(false)
+  if (!ready || hidden) return null
+  return (
+    <div className="update-toast" role="status">
+      <span>{t.updateReady}</span>
+      <button className="btn primary" onClick={() => location.reload()}>{t.reload}</button>
+      <button className="btn" onClick={() => setHidden(true)} aria-label={t.later}>✕</button>
     </div>
   )
 }

@@ -74,3 +74,29 @@ export async function promptInstall(): Promise<boolean> {
 const ASKED = 'jmi.installAsked'
 export const wasAsked = () => localStorage.getItem(ASKED) === '1'
 export const markAsked = () => localStorage.setItem(ASKED, '1')
+
+// ---------------------------------------------------------------- background updates (see public/sw.js)
+let updateReady = false
+const updateListeners = new Set<() => void>()
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    if ((e.data as { type?: string } | null)?.type === 'update-ready') {
+      updateReady = true
+      updateListeners.forEach((f) => f())
+    }
+  })
+  // back in the foreground (an installed app is often resumed, not reopened): look for a new build again
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') navigator.serviceWorker.controller?.postMessage({ type: 'check-update' })
+  })
+}
+
+/** True once a new version is downloaded and waiting: a reload shows it. */
+export const useUpdateReady = () =>
+  useSyncExternalStore(
+    (f) => {
+      updateListeners.add(f)
+      return () => updateListeners.delete(f)
+    },
+    () => updateReady,
+  )

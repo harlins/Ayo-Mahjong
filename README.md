@@ -49,9 +49,13 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   (`frontend/public/sw.js`), so they can be installed to the home screen and open full screen. On the first
   visit a card offers to install it (asked once, `jmi.installAsked`); the *New game* screen keeps an install
   button while the game is not installed yet. Chrome / Edge / Samsung Internet show their install dialog;
-  on iPhone / iPad the Share → Add to Home Screen steps are shown. The service worker loads pages from the
-  network first and falls back to the cache, so the standalone build (`/mahjong/ts/`) also starts offline
-  after one visit; the server build still needs the server to play. The API and WebSocket are never cached.
+  on iPhone / iPad the Share → Add to Home Screen steps are shown.
+  **Updates in the background**: the page opens at once from the service worker's cache, while the worker
+  fetches `index.html` from the server (on every open, and whenever the app comes back to the foreground).
+  When it changed, it downloads every JS/CSS file of the new build first, then swaps the cached page, drops
+  the old build's files and shows "A new version is ready · Reload" (otherwise the new version shows on the
+  next open). The standalone build (`/mahjong/ts/`) therefore also starts offline after one visit; the
+  server build still needs the server to play. The API and WebSocket are never cached.
   `index.html`, `sw.js` and `manifest.webmanifest` are served with `Cache-Control: no-cache`.
 - **Claim offer in the Joker card**: while you are offered a Chi/Pong/Kong/Win, the Joker card shows the
   offered tile big ("Sari's discard") and the set each claim would make, so you can see exactly what you would
