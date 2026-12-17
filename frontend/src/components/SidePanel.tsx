@@ -6,7 +6,7 @@ import { OfferView, offerOf, SpotlightView } from './Table'
 import { kindName } from '../tiles'
 import type { RefRow } from '../types'
 
-const SECTIONS = ['patterns', 'win', 'sets', 'jokers', 'flowers']
+const BASE_SECTIONS = ['patterns', 'limit', 'win', 'sets', 'jokers', 'flowers']
 
 /** Right panel: Joker card on top, the pattern-points reference, then the game log. */
 export function SidePanel() {
@@ -52,10 +52,18 @@ export function SidePanel() {
     </div>
   )
   const minPoints = Number((rules as { min_points?: number } | null)?.min_points ?? 5)
+  const ruleset = (rules as { ruleset?: string } | null)?.ruleset ?? 'orama108'
+  // Hong Kong and MCR have no Jokers at all: the Joker card only appears for an offer or a claim spotlight
+  const jokerless = ruleset === 'hk' || ruleset === 'mcr'
+  // MCR lists its 81 fan by point grade (sections "pts88" ... "pts1")
+  const grades = [...new Set(reference.map((r) => r.section).filter((x) => x.startsWith('pts')))]
+    .sort((a, b) => Number(b.slice(3)) - Number(a.slice(3)))
+  const SECTIONS = [...BASE_SECTIONS, ...grades]
+  const sectionLabel = (sec: string) => t.sections[sec] ?? t.ptsSection(sec.slice(3))
 
   return (
     <aside className="side-panel">
-      {view && (
+      {view && (!jokerless || spotlight || offerOf(view) !== null) && (
         <section className={`card joker-card${spotlight || offerOf(view) !== null ? ' spotlit' : ''}`}>
           {offerOf(view) !== null ? (
             <OfferView big />
@@ -117,10 +125,10 @@ export function SidePanel() {
                 .map((r) => row(r, active.get(r.key)))}
             </div>
           )}
-          {SECTIONS.map((sec) => (
+          {SECTIONS.filter((sec) => reference.some((r) => r.section === sec)).map((sec) => (
             <div key={sec} className="ref-section">
               <div className="ref-section-title">
-                {t.sections[sec]}
+                {sectionLabel(sec)}
                 {sec === 'patterns' && view?.indicator != null && <small> ({jokerCols(t.withWithout)})</small>}
               </div>
               {reference.filter((r) => r.section === sec && !active.has(r.key)).map((r) => row(r))}

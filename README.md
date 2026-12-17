@@ -14,9 +14,16 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   a passed Win locks every Win until your own turn is done, and a discarded Joker means you cannot win that
   game. See [docs/RULES.md](docs/RULES.md#orama-108-ruleset-orama108). The other table is `kim_classic`, the
   Mahjong KIM (classic) table from the original rulebook, with its own house-rule options.
+- Two international tables without Jokers: `hk`, **Hong Kong** faan scoring (minimum 0/1/3 faan, limit
+  8/10/13, half or full spicy, discarder pays all or half; flowers count), and `mcr`, **Chinese Official
+  (MCR)** with all 81 fan (8 points minimum without flowers, payment 8 + points, 16 hands). The Joker card is
+  hidden for both. See [docs/RULES.md](docs/RULES.md#hong-kong-ruleset-hk).
+- Gambling rate: the New game screen suggests a stake per table so one limit hand costs at most about 6,400 of
+  the 10,000 coins: 100 for ORAMA 108 / KIM, 50 for Hong Kong (half spicy, limit 10) and MCR; Hong Kong's
+  suggestion follows the limit and spicy choice.
 - Jokers on or off (`use_jokers`, New game screen). Without Jokers no indicator is revealed, nothing is wild,
   patterns score their without-Joker value and the "No Joker" +2 bonus is dropped. The in-game title is
-  "Mahjong Indonesia".
+  "Mahjong".
 - Full rules as implemented, with every interpretation: [docs/RULES.md](docs/RULES.md).
 
 ## Features

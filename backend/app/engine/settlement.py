@@ -17,6 +17,12 @@ Gambling (coins, zero-sum, x rate):
            kong points x rate to the kong maker.
   Nobody pays more than they hold: a short payer pays everything left and is bankrupt.
 Draw (wall exhausted): nobody pays, unless kong_paid_on_draw is on.
+Hong Kong (tournament and gambling, zero-sum; points = faan table, half or full spicy; x rate in gambling):
+  Zi-Mo:   each of the 3 opponents pays half the table points (rounded up)
+  Discard: the discarder pays the table points (全銃), or half of them with the other two paying a quarter
+           each (半銃)
+MCR (zero-sum, x rate in gambling): Zi-Mo: each opponent pays 8 + points; discard: the discarder pays
+  8 + points, the other two pay 8 each. No Kong payments in either.
 """
 
 from __future__ import annotations
@@ -27,6 +33,7 @@ from typing import Any
 from .game import Game
 from .rules import HouseRules
 from .scoring import kong_points
+from .scoring_hk import hk_base_points
 
 
 def settle(game: Game, rules: HouseRules, dealer_streak: int = 0,
@@ -42,7 +49,7 @@ def settle(game: Game, rules: HouseRules, dealer_streak: int = 0,
     winners = {w["seat"] for w in res["winners"]}
     left = list(balances) if (gambling and balances is not None) else None
 
-    def pay(frm: int | None, to: int, amount: int, why: str) -> None:
+    def pay(frm: int | None, to: int, amount: int, why: str, calc: str | None = None) -> None:
         if frm is not None and left is not None:
             amount = max(0, min(amount, left[frm]))
             left[frm] -= amount
@@ -52,7 +59,13 @@ def settle(game: Game, rules: HouseRules, dealer_streak: int = 0,
         deltas[to] += amount
         if frm is not None:
             deltas[frm] -= amount
-        lines.append({"from": frm, "to": to, "amount": amount, "why": why})
+        line: dict[str, Any] = {"from": frm, "to": to, "amount": amount, "why": why}
+        if calc:
+            line["calc"] = calc
+        lines.append(line)
+
+    if rules.ruleset in ("hk", "mcr"):
+        return _settle_hk_mcr(res, rules, rate, pay, deltas, lines)
 
     if res["type"] == "win":
         src = res["from_seat"]
@@ -90,6 +103,45 @@ def settle(game: Game, rules: HouseRules, dealer_streak: int = 0,
                 else:
                     pay(None, s, kp, "kong")
     return {"deltas": deltas, "lines": lines}
+
+
+def _settle_hk_mcr(res: dict, rules: HouseRules, rate: int, pay: Any, deltas: list[int],
+                   lines: list[dict]) -> dict[str, Any]:
+    """Zero-sum payments of the Hong Kong and MCR tables; every line carries the formula (``calc``)."""
+    conv: list[dict] = []
+    if res["type"] != "win":
+        return {"deltas": deltas, "lines": lines, "conv": conv}
+    src = res["from_seat"]
+    x = f" × {rate}" if rate > 1 else ""
+
+    def half(v: int) -> int:
+        return -(-v // 2)
+
+    for w in res["winners"]:
+        s, pts = w["seat"], w["points"]
+        if rules.ruleset == "hk":
+            base = hk_base_points(pts, rules.hk_spicy)
+            conv.append({"seat": s, "kind": "hk", "faan": pts, "base": base, "spicy": rules.hk_spicy})
+            if w["zimo"]:
+                for o in range(4):
+                    if o != s:
+                        pay(o, s, half(base) * rate, "zimo", f"{base} ÷ 2{x}")
+            elif rules.hk_discard_pays == "all":
+                pay(src, s, base * rate, "discard", f"{base}{x}")
+            else:
+                pay(src, s, half(base) * rate, "discard", f"{base} ÷ 2{x}")
+                for o in range(4):
+                    if o not in (s, src):
+                        pay(o, s, half(half(base)) * rate, "shared", f"{base} ÷ 4{x}")
+        else:
+            conv.append({"seat": s, "kind": "mcr", "points": pts})
+            for o in range(4):
+                if o == s:
+                    continue
+                full = w["zimo"] or o == src
+                why = "zimo" if w["zimo"] else "discard" if full else "base"
+                pay(o, s, (8 + pts if full else 8) * rate, why, (f"8 + {pts}" if full else "8") + x)
+    return {"deltas": deltas, "lines": lines, "conv": conv}
 
 
 @dataclass
@@ -145,8 +197,9 @@ class Match:
         if self.rules.match_mode == "tournament":
             self.prevalent_wind = (self.game_no // 4) % 4  # games 1-4 East, 5-8 South
             self.over = self.game_no >= self.rules.games_per_match
-            if self.rules.orama:
-                # PB ORAMA BAB II: still 8 games, but a winning dealer stays dealer; after a draw it moves on
+            if self.rules.dealer_stays_on_win:
+                # PB ORAMA BAB II / Hong Kong: still 8 games, but a winning dealer stays dealer; after a draw
+                # it moves on
                 if any(w["seat"] == g.dealer for w in res["winners"]):
                     self.dealer_streak += 1
                 else:

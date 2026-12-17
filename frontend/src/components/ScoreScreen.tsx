@@ -34,6 +34,8 @@ export function ScoreScreen() {
   const matchOver = rec.match_over
   const tournament = state.match.mode === 'tournament'
   const orama = tournament
+  // Hong Kong / MCR: the server says how the score became payments (faan table, 8 + points)
+  const convOf = (seat: number) => (rec.conv ?? []).find((c) => c.seat === seat)
 
   // kong points are paid to the kong maker on top of the win; show them so the deltas add up
   const kongPay = new Map<number, { total: number; lines: number[] }>()
@@ -62,7 +64,8 @@ export function ScoreScreen() {
       let label = t.why[l.why] ?? l.why
       if (l.why === 'kong') label += ` ${t.kongKind(l.amount / rate >= 6)}`
       if (l.from !== null) label += ` · ${gain ? t.fromWho(names[l.from]) : t.toWho(names[l.to])}`
-      out.push({ label, calc: formula(l.why, l.amount, l.why === 'defended' ? res.winners[0]?.seat ?? l.to : l.to), amount: gain ? l.amount : -l.amount })
+      const calc = l.calc ?? formula(l.why, l.amount, l.why === 'defended' ? res.winners[0]?.seat ?? l.to : l.to)
+      out.push({ label, calc, amount: gain ? l.amount : -l.amount })
     }
     // say why a seat got nothing from the win itself (a Kong line alone does not explain that)
     if (!out.some((o) => !o.label.startsWith(t.why.kong))) {
@@ -172,17 +175,24 @@ export function ScoreScreen() {
               </div>
               <div className="score-total">
                 <span className="total-badge">
-                  {w.points} {t.points}
+                  {w.points} {convOf(w.seat)?.kind === 'hk' ? t.faan : t.points}
                 </span>
                 {w.score.capped && <small> (cap)</small>}
-                {!tournament && state.match.rate && (
+                {convOf(w.seat) ? (
+                  <span className="conversion">
+                    {convOf(w.seat)!.kind === 'hk'
+                      ? t.hkConv(convOf(w.seat)!.faan ?? w.points, convOf(w.seat)!.base ?? 0, convOf(w.seat)!.spicy ?? 'half')
+                      : t.mcrConv(w.points)}
+                    {!tournament && state.match.rate ? ` · × ${state.match.rate}` : ''}
+                  </span>
+                ) : !tournament && state.match.rate && (
                   <span className="conversion">
                     {w.zimo ? `Zi-Mo: 3 × ${w.points} × ${state.match.rate}` : `${t.winOnDiscard}: 3 × ${w.points} × ${state.match.rate}`}
                     {' = '}
                     {(3 * w.points * state.match.rate).toLocaleString()}
                   </span>
                 )}
-                {tournament && (
+                {tournament && !convOf(w.seat) && (
                   <span className="conversion">{w.zimo ? (orama ? t.conversion.zimo : t.conversion.zimoSplit) : (orama ? t.conversion.discard : t.conversion.discardPays)}{orama ? ' · ORAMA' : ''}</span>
                 )}
               </div>

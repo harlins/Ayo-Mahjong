@@ -10,6 +10,7 @@ from collections import Counter
 from typing import TYPE_CHECKING, Any
 
 from .scoring import PATTERNS, ScoreItem, flower_items
+from .scoring_hk import hk_flower_items
 from .scoring_orama import ORAMA_PATTERNS, orama_flower_items
 from .tiles import GREEN_DRAGON, RED_DRAGON, WHITE_DRAGON, is_honor, suit_of, tile_kind
 
@@ -90,6 +91,8 @@ def forecast(game: Game, seat: int) -> dict[str, Any]:
 
     if game.rules.orama:
         return _forecast_orama(game, seat, counts, jokers, pong_kinds)
+    if game.rules.ruleset in ("hk", "mcr"):
+        return _forecast_hk_mcr(game, seat, counts, pong_kinds)
     items = flower_items(flowers, seat_wind)
     if jokers:
         items.append(ScoreItem("joker", jokers, jokers))
@@ -181,3 +184,55 @@ def _achieved_orama(counts: Counter[int], jokers: int, melds: list, have: set[in
     if big_winds:
         out.append("o_big_winds")
     return out
+
+
+def _forecast_hk_mcr(game: Game, seat: int, counts: Counter[int], pong_kinds: set[int]) -> dict[str, Any]:
+    """Hong Kong / MCR: flowers, honour pongs, kongs (MCR) and the one-suit patterns the tiles already meet.
+    MCR flowers are shown but do not count toward the 8-point minimum."""
+    p = game.players[seat]
+    seat_wind = game.seat_wind(seat)
+    flowers = [tile_kind(t) for t in p.flowers]
+    have = pong_kinds | {k for k, c in counts.items() if c >= 3}
+    all_kinds = list(counts) + [m.kind for m in p.melds]
+    suits = {suit_of(k) for k in all_kinds if k < 27}
+    honors = any(is_honor(k) for k in all_kinds)
+    items: list[ScoreItem] = []
+    extra = 0  # points shown but not counted toward the minimum
+    if game.rules.ruleset == "hk":
+        items += hk_flower_items(flowers, seat_wind)
+        if 27 + seat_wind in have:
+            items.append(ScoreItem("h_seat_wind", 1))
+        if 27 + game.prevalent_wind in have:
+            items.append(ScoreItem("h_prevalent_wind", 1))
+        dragons = sum(1 for k in DRAGONS if k in have)
+        if dragons:
+            items.append(ScoreItem("h_dragon", dragons, dragons))
+        if all_kinds and len(suits) == 1:
+            items.append(ScoreItem("h_mixed_suit", 3) if honors else ScoreItem("h_full_suit", 7))
+    else:
+        if flowers:
+            items.append(ScoreItem("m_flower", len(flowers), len(flowers)))
+            extra = len(flowers)
+        if 27 + seat_wind in have:
+            items.append(ScoreItem("m_seat_wind", 2))
+        if 27 + game.prevalent_wind in have:
+            items.append(ScoreItem("m_prevalent_wind", 2))
+        dragons = sum(1 for k in DRAGONS if k in have)
+        if dragons == 1:
+            items.append(ScoreItem("m_dragon_pung", 2))
+        elif dragons == 2:
+            items.append(ScoreItem("m_two_dragon_pungs", 6))
+        ek = sum(1 for m in p.melds if m.type == "kong" and not m.concealed)
+        ck = sum(1 for m in p.melds if m.type == "kong" and m.concealed)
+        kong = {(1, 0): ("m_melded_kong", 1), (0, 1): ("m_concealed_kong", 2), (2, 0): ("m_two_melded_kongs", 4),
+                (1, 1): ("m_melded_concealed_kong", 6), (0, 2): ("m_two_concealed_kongs", 8)}.get((ek, ck))
+        if kong:
+            items.append(ScoreItem(*kong))
+        if all_kinds and len(suits) == 1:
+            items.append(ScoreItem("m_half_flush", 6) if honors else ScoreItem("m_full_flush", 24))
+    return {
+        "now": sum(i.points for i in items) - extra,
+        "items": [{"key": i.key, "points": i.points} for i in items],
+        "with_joker": False,
+        "min_points": game.rules.min_points,
+    }

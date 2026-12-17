@@ -159,3 +159,41 @@ Interpretations where the rulebook is silent: Pair/Triplet of Jokers "not stacke
 do not also score +1 each (other Jokers do); 9 Gates is read on all 14 tiles and stacks with All Flush; time limits
 (3 s claims, 5/8 s turns) and penalties are not enforced against the human player, the claim timer stays the
 house option.
+
+## Hong Kong (ruleset `hk`)
+
+Sources: Wikipedia *Hong Kong mahjong scoring rules* (faan values, limits, half/full spicy tables), Hong Kong
+Mahjong Association practice (limit 10, 3 faan minimum), sloperama FAQ 22. Code: `backend/app/engine/scoring_hk.py`.
+
+**Faan:** Common Hand (all chows) 1, All Triplets 3, Mixed One Suit 3, All One Suit 7, Mixed Orphans 1,
+Seven Pairs 4, Small Dragons 5, Great Dragons 8, Small Winds 6, seat / prevailing wind pong 1 each, dragon pong 1
+each, Self-drawn 1, Concealed Hand 1 (standard shape only), Robbing the Kong 1, Last Catch 1, Win on a Kong
+replacement 2 (replaces Self-drawn). **Flowers count:** own flower or season +1 each, all four of one set +2,
+no flowers at all +1, eight flowers is an instant limit. Small/Great Dragons replace the dragon pongs, Small
+Winds replaces the wind pongs.
+**Limit hands** (scored alone, then capped at the table limit): All Honors, All Terminals, Four Concealed Pungs,
+Nine Gates 10; Great Winds, All Kongs, Thirteen Orphans, Heavenly / Earthly Hand, Eight Flowers 13.
+**Options:** minimum 0 / 1 / 3 faan (default 3, flowers count toward it), limit 8 / 10 / 13 (default 10).
+**Points:** half spicy (半辣) 0-13 faan = 1, 2, 4, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384; full spicy
+(全辣) = 2^faan. **Payment (zero-sum):** self-drawn, each opponent pays half the points (rounded up); discard,
+the discarder pays it all (全銃), or half with the other two paying a quarter each (半銃). No Jokers, no kong
+payments, a winning dealer stays dealer, 8 games.
+
+## Chinese Official (ruleset `mcr`)
+
+Source: *Mahjong Competition Rules* (China, 2006; English rulebook at mahjong.dk). Code:
+`backend/app/engine/scoring_mcr.py`. All 81 fan from 88 down to 1 point, with the non-repeat principle
+(implied fans are not counted again), the account-once principle (each set combines into a chow/pung fan at
+most once), wait fans only when the hand waits on a single tile kind, and Last Tile when the other 3 copies are
+visible. **Minimum 8 points, flowers not included**; each flower then adds 1 point. Chicken Hand 8 when no other
+fan applies. **Payment (zero-sum):** discard, the discarder pays 8 + points and the other two 8 each; self-drawn,
+everyone pays 8 + points. One winner per discard, 16 hands, the dealer always moves on, no Jokers, no kong
+payments.
+
+## Gambling rate per table
+
+The New game screen suggests the largest round stake at which one limit hand costs the discarder at most about
+6,400 coins (the biggest loss seen for ORAMA 108 at 100 in bot simulations): ORAMA 108 / KIM 100, Hong Kong half
+spicy limit 8 / 10 / 13 → 100 / 50 / 10, full spicy → 25 / 5 / 1, MCR (8 + about 100) → 50. References: Hong
+Kong home stakes 一二蚊 (0 faan $1, 1 faan $2 and doubling), 五一 and 二五雞; MCR has no money standard
+(competitions keep the raw points).

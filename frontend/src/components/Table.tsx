@@ -32,6 +32,8 @@ export function Table() {
   const { w, h } = useSize(wrap)
   const spotlight = useStore((s) => s.spotlight)
   const t = DICTS[useStore((s) => s.lang)]
+  const ruleset = useStore((s) => (s.rules as { ruleset?: string } | null)?.ruleset)
+  const jokerless = ruleset === 'hk' || ruleset === 'mcr'
   if (!state) return <div className="table-wrap" ref={wrap} />
   const view = state.view
   const handW = Math.max(30, Math.min(64, (w - 40) / 19.5))
@@ -49,7 +51,9 @@ export function Table() {
           <span className="coin" /> {t.rateBadge(state.match.rate)}
         </div>
       )}
-      {/* portrait only (CSS): the side panel is below the table, so keep the Joker in view here */}
+      {/* portrait only (CSS): the side panel is below the table, so keep the Joker in view here (Hong Kong and
+          MCR have no Jokers: then only for an offer or a claim spotlight) */}
+      {(view.indicator !== null || spotlight || offerOf(view) !== null || !jokerless) && (
       <div className={`mini-joker${spotlight || offerOf(view) !== null ? ' spotlit' : ''}`}>
         {offerOf(view) !== null ? (
           <OfferView />
@@ -66,6 +70,7 @@ export function Table() {
           </>
         )}
       </div>
+      )}
       </div>
       <div className="plane" style={{ width: S, height: S, left: w / 2 - S / 2, top: cy - S / 2 }}>
         <div className="plane-inner">

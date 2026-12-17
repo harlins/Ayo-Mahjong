@@ -83,6 +83,7 @@ class Game:
         self.can_self_win = False  # a Win from the hand is allowed (after a draw / at the start)
         self.drawn_tile: int | None = None
         self.from_tail = False
+        self.replacement_kong = False  # the drawn tile is a Kong replacement (not a flower replacement)
         self.last_tile = False
         self.discard_count = 0
         self.claims_made = False
@@ -162,6 +163,7 @@ class Game:
             tile = self.wall.draw_tail()
             p.hand.append(tile)
             self.from_tail = True
+            self.replacement_kong = False
         return tile
 
     # ------------------------------------------------------------------ drawing
@@ -175,6 +177,7 @@ class Game:
         tile = self.wall.draw()
         p.hand.append(tile)
         self.from_tail = False
+        self.replacement_kong = False
         self.last_tile = not self.wall.can_draw()
         self._emit("draw", seat=seat)
         final = self._reveal_flowers_after_draw(seat, tile)
@@ -193,6 +196,7 @@ class Game:
         tile = self.wall.draw_tail()
         p.hand.append(tile)
         self.from_tail = True
+        self.replacement_kong = True
         self.last_tile = False
         self._emit("draw", seat=seat, replacement=True)
         final = self._reveal_flowers_after_draw(seat, tile)
@@ -218,12 +222,13 @@ class Game:
         if zimo:
             fl_kinds = [tile_kind(t) for t in p.flowers]
             instant = None
-            if len(fl_kinds) == 8:
+            if len(fl_kinds) == 8 and self.rules.ruleset != "mcr":  # MCR: flowers are just 1 point each
                 instant = "eight_flowers"
             elif jokers >= 4:
                 instant = "four_jokers"
         else:
             instant = None
+        win_tile = extra_tile if extra_tile is not None else self.drawn_tile
         ctx = WinContext(
             concealed_kinds=kinds,
             jokers=jokers,
@@ -239,6 +244,10 @@ class Game:
             and self.drawn_tile is None,
             earthly=(not zimo and not robbing and seat != self.dealer and self.discard_count == 1
                      and not self.claims_made),
+            win_kind=tile_kind(win_tile) if win_tile is not None else None,
+            win_visible=self._visible_copies(win_tile) if win_tile is not None else 0,
+            last_discard=not zimo and not robbing and not self.wall.can_draw(),
+            replacement_kong=zimo and self.from_tail and self.replacement_kong,
         )
         # instant wins come first and stop there: 8 Flowers = 20, else 4 concealed Jokers = 30.
         # Their fixed value replaces everything; the hand is never also scored as a normal hand.
@@ -247,6 +256,18 @@ class Game:
         if 3 * len(p.melds) + len(kinds) + jokers != 14:
             return None
         return score_win(ctx, self.rules)
+
+    def _visible_copies(self, tile: int) -> int:
+        """Other copies of this tile's kind face up on the table: discards and exposed melds."""
+        k = tile_kind(tile)
+        n = 0
+        for q in self.players:
+            n += sum(1 for d in q.discards if not d.claimed and d.tile != tile and tile_kind(d.tile) == k)
+            for m in q.melds:
+                if m.type == "kong" and m.concealed:
+                    continue
+                n += sum(1 for t in m.tiles if t >= 0 and t != tile and tile_kind(t) == k)
+        return n
 
     def _win_option(self, seat: int, extra_tile: int | None, robbing: bool = False) -> dict | None:
         res = self.evaluate_win(seat, extra_tile, robbing=robbing)
@@ -258,11 +279,11 @@ class Game:
             reason = "dead_hand"
         elif p.win_locked or (extra_tile is not None and tile_kind(extra_tile) in p.locked_win_kinds):
             reason = "missed_win"
-        elif res.instant is None and res.total < self.rules.min_points:
+        elif res.instant is None and res.qualifying < self.rules.min_points:
             reason = "not_enough_points"
         return {
             "type": "win",
-            "points": res.total,
+            "points": res.qualifying,
             "min_points": self.rules.min_points,
             "enabled": reason is None,
             "reason": reason,
