@@ -41,6 +41,10 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - **Tablets and phones**: the layout uses the visible screen height (`100dvh`, so the hand is not hidden under
   the browser's address bar). In portrait the table fills the screen with a small Joker card, and the
   side panel moves below it (scroll down). The lobby becomes one column on narrow screens.
+  A phone held upright (≤ 600 px wide) gets its own layout: the three opponents as small cards along the top
+  (left · opposite · right), a rectangular table the full width of the screen with every pond and larger
+  opponent hands, then your avatar, flowers and melds, and your hand in two rows of up to 7 tiles, kept clear
+  of the rounded screen corners and the home indicator.
 - **Claim offer in the Joker card**: while you are offered a Chi/Pong/Kong/Win, the Joker card shows the
   offered tile big ("Sari's discard") and the set each claim would make, so you can see exactly what you would
   take; it returns to the Joker once you choose or skip.

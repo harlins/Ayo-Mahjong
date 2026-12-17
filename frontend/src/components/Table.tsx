@@ -30,12 +30,15 @@ export function Table() {
   const state = useStore((s) => s.state)
   const wrap = useRef<HTMLDivElement>(null)
   const { w, h } = useSize(wrap)
-  const spotlight = useStore((s) => s.spotlight)
-  const t = DICTS[useStore((s) => s.lang)]
-  const ruleset = useStore((s) => (s.rules as { ruleset?: string } | null)?.ruleset)
-  const jokerless = ruleset === 'hk' || ruleset === 'mcr'
   if (!state) return <div className="table-wrap" ref={wrap} />
   const view = state.view
+  if (isPhone(w, h)) {
+    return (
+      <div className="table-wrap phone" ref={wrap}>
+        <PhoneTable view={view} w={w} h={h} />
+      </div>
+    )
+  }
   const handW = Math.max(30, Math.min(64, (w - 40) / 19.5))
   const handBarH = handW * 1.5 + 18
   // leave ~115 px each side for the left/right avatars; on narrow (portrait) screens that is more than 62%
@@ -44,39 +47,12 @@ export function Table() {
   return (
     <div className="table-wrap" ref={wrap}>
       <div className="felt" />
-      <div className="corner-tl">
-      {/* gambling: the coin rate stays in view */}
-      {state.match.mode === 'gambling' && state.match.rate != null && (
-        <div className="rate-badge">
-          <span className="coin" /> {t.rateBadge(state.match.rate)}
-        </div>
-      )}
-      {/* portrait only (CSS): the side panel is below the table, so keep the Joker in view here (Hong Kong and
-          MCR have no Jokers: then only for an offer or a claim spotlight) */}
-      {(view.indicator !== null || spotlight || offerOf(view) !== null || !jokerless) && (
-      <div className={`mini-joker${spotlight || offerOf(view) !== null ? ' spotlit' : ''}`}>
-        {offerOf(view) !== null ? (
-          <OfferView />
-        ) : spotlight ? (
-          <SpotlightView sp={spotlight} />
-        ) : view.indicator === null ? (
-          <span>{t.noJokers}</span>
-        ) : (
-          <>
-            <span>Joker</span>
-            {view.joker_kinds.map((k) => (
-              <Tile key={k} kind={k} width={view.joker_kinds.length > 1 ? 26 : 38} joker />
-            ))}
-          </>
-        )}
-      </div>
-      )}
-      </div>
+      <CornerInfo />
       <div className="plane" style={{ width: S, height: S, left: w / 2 - S / 2, top: cy - S / 2 }}>
         <div className="plane-inner">
-          <Compass view={view} S={S} />
+          <Compass view={view} C={S * 0.27} pw={S} ph={S} />
           {view.players.map((p) => (
-            <SeatFrame key={p.seat} p={p} view={view} S={S} />
+            <SeatFrame key={p.seat} p={p} view={view} geo={squareGeo(S)} />
           ))}
         </div>
       </div>
@@ -86,7 +62,7 @@ export function Table() {
       {view.players.map((p) => (
         <SideFlowers key={p.seat} p={p} lay={flowerLayout(rel(p.seat), w, h, S, cy, handBarH)} />
       ))}
-      <Callouts w={w} h={h} S={S} cy={cy} />
+      <Callouts posFor={(r) => (r === 0 ? { left: w / 2 - 80, top: cy + S * 0.3 } : r === 1 ? { left: w / 2 + S * 0.28, top: cy - 30 } : r === 2 ? { left: w / 2 - 80, top: cy - S * 0.38 } : { left: w / 2 - S * 0.28 - 160, top: cy - 30 })} />
       <HumanHand view={view} tileW={handW} barH={handBarH} />
       <ActionBar bottom={handBarH + 8} />
     </div>
@@ -94,15 +70,16 @@ export function Table() {
 }
 
 // ---------------------------------------------------------------- centre compass
-function Compass({ view, S }: { view: GameView; S: number }) {
+function Compass({ view, C, pw, ph }: { view: GameView; C: number; pw: number; ph: number }) {
   const lang = useStore((s) => s.lang)
   const match = useStore((s) => s.state!.match)
   const t = DICTS[lang]
-  const C = S * 0.27
   // after the last game game_no is already past the end: stay on n/n instead of showing 9/8
   const gameLabel = match.games_total ? `${Math.min(match.game_no + 1, match.games_total)}/${match.games_total}` : `${match.game_no + 1}`
+  // a small compass (phones) gets the short label and no "tiles left" caption: they did not fit in the centre
+  const compact = C < 130
   return (
-    <div className="compass" style={{ width: C, height: C, left: S / 2 - C / 2, top: S / 2 - C / 2 }}>
+    <div className={`compass${compact ? ' compact' : ''}`} style={{ width: C, height: C, left: pw / 2 - C / 2, top: ph / 2 - C / 2 }}>
       {view.players.map((p) => {
         const r = rel(p.seat)
         const active = view.current === p.seat && view.phase === 'play'
@@ -110,7 +87,7 @@ function Compass({ view, S }: { view: GameView; S: number }) {
           <div key={p.seat} className={`compass-side r${r}${active ? ' active' : ''}`}>
             <span className={`wind-badge${p.seat === view.dealer ? ' dealer' : ''}`}>
               <b>{WIND_ZH[p.wind]}</b>
-              {WIND_EN[p.wind][0]}
+              {!compact && WIND_EN[p.wind][0]}
             </span>
             <span className="turn-bar" />
           </div>
@@ -118,31 +95,48 @@ function Compass({ view, S }: { view: GameView; S: number }) {
       })}
       <div className="compass-center">
         <div className="round">
-          {WIND_EN[view.prevalent_wind]} · {t.game} {gameLabel}
+          {compact ? `${WIND_EN[view.prevalent_wind]} ${gameLabel}` : `${WIND_EN[view.prevalent_wind]} · ${t.game} ${gameLabel}`}
         </div>
         <div className="left-count">{view.live_remaining}</div>
-        <div className="left-label">{t.tilesLeft}</div>
+        {!compact && <div className="left-label">{t.tilesLeft}</div>}
       </div>
     </div>
   )
 }
 
+/** Where one seat's pond and (opponents) hand sit, in that seat's own rotated frame: `along` is the length of
+ * its table edge, `depth` the distance from the centre to that edge. */
+type Geo = {
+  along: number
+  depth: number
+  pw: number // pond tile width
+  cols: number
+  C: number // the square left free around the centre for the compass
+  oppW: number
+  meldW: number
+  column?: boolean // melds on a row of their own, inside the hand (phone: the top player)
+  centered?: boolean // the hand row is centred on its edge
+}
+
+const squareGeo = (S: number): Geo => ({ along: S, depth: S / 2, pw: S * 0.07, cols: 7, C: S * 0.24, oppW: S * 0.05, meldW: S * 0.066 })
+
 // ---------------------------------------------------------------- one seat (rotated frame)
-function SeatFrame({ p, view, S }: { p: PlayerView; view: GameView; S: number }) {
+function SeatFrame({ p, view, geo }: { p: PlayerView; view: GameView; geo: Geo }) {
   const lastDiscard = useStore((s) => s.lastDiscard)
   const hoverKind = useStore((s) => s.hoverKind)
   const spotlight = useStore((s) => s.spotlight)
   const r = rel(p.seat)
   const jokers = new Set(view.joker_kinds)
-  const C = S * 0.24
-  const pw = S * 0.07
-  const COLS = 7
+  const { C, pw, cols: COLS, oppW, meldW } = geo
   // tiles taken by a Chi/Pong/Kong leave the pond: they now sit in the claimer's meld
   const pond = p.discards.filter((d) => !d.claimed)
   const rows = Math.ceil(pond.length / COLS)
   const stride = rows > 3 ? (pw * 1.22 * 3) / rows : pw * 1.22
-  const oppW = S * 0.05
-  const meldW = S * 0.066
+  const tileH = (x: number) => x * 1.54
+  const rowDepth = geo.column ? tileH(oppW) + (p.melds.length ? tileH(meldW) + 4 : 0) : tileH(Math.max(oppW, meldW))
+  const rowStyle: React.CSSProperties = geo.centered
+    ? { top: geo.depth - rowDepth - 6, left: 0, transform: 'translateX(-50%)' }
+    : { top: geo.depth - meldW * 1.45, left: -geo.along * 0.4 }
   return (
     <div className="seat-frame" style={{ transform: `rotate(${-90 * r}deg)` }}>
       {/* discard pond in front of the player */}
@@ -159,7 +153,7 @@ function SeatFrame({ p, view, S }: { p: PlayerView; view: GameView; S: number })
       </div>
       {/* opponents: concealed hand (backs) and melds along their edge */}
       {r !== 0 && (
-        <div className="opp-row" style={{ top: S * 0.5 - meldW * 1.45, left: -S * 0.4 }}>
+        <div className={`opp-row${geo.column ? ' column' : ''}`} style={rowStyle}>
           <div className="opp-hand">
             {Array.from({ length: p.hand ? p.hand.length : p.hand_count }).map((_, i) => (
               <Tile key={i} id={p.hand ? p.hand[i] : -1} back={!p.hand} width={oppW} />
@@ -337,22 +331,15 @@ function Avatar({ p, view, w, h, S, cy, barH }: { p: PlayerView; view: GameView;
 }
 
 // ---------------------------------------------------------------- animated call texts
-function Callouts({ w, S, cy }: { w: number; h: number; S: number; cy: number }) {
+function Callouts({ posFor }: { posFor: (r: number) => React.CSSProperties }) {
   const callouts = useStore((s) => s.callouts)
-  const posFor = (seat: number): React.CSSProperties => {
-    const r = rel(seat)
-    if (r === 0) return { left: w / 2 - 80, top: cy + S * 0.3 }
-    if (r === 1) return { left: w / 2 + S * 0.28, top: cy - 30 }
-    if (r === 2) return { left: w / 2 - 80, top: cy - S * 0.38 }
-    return { left: w / 2 - S * 0.28 - 160, top: cy - 30 }
-  }
   return (
     <AnimatePresence>
       {callouts.map((c) => (
         <motion.div
           key={c.id}
           className="callout"
-          style={posFor(c.seat)}
+          style={posFor(rel(c.seat))}
           initial={{ scale: 0.3, opacity: 0, y: 20 }}
           animate={{ scale: [0.3, 1.25, 1], opacity: 1, y: 0 }}
           exit={{ opacity: 0, scale: 1.3, y: -20 }}
@@ -366,7 +353,7 @@ function Callouts({ w, S, cy }: { w: number; h: number; S: number; cy: number })
 }
 
 // ---------------------------------------------------------------- your hand
-function HumanHand({ view, tileW, barH }: { view: GameView; tileW: number; barH: number }) {
+function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number; barH: number; phone?: { bottom: number; pad: number } }) {
   const spotlight = useStore((s) => s.spotlight)
   const lang = useStore((s) => s.lang)
   const act = useStore((s) => s.act)
@@ -467,22 +454,40 @@ function HumanHand({ view, tileW, barH }: { view: GameView; tileW: number; barH:
     )
   }
 
+  const hintText = hint ?? (count && hoverKind !== null ? t.tileCount(kindName(hoverKind), count.hand, count.seen, count.left) : TOUCH ? t.yourTurnTouch : t.yourTurn)
+  // phone: two rows of 7, the drawn tile at the end of the last row; the hint line always keeps its space so the
+  // tiles do not jump when your turn starts. Melds and flowers are in the strip above (PhoneTable).
+  const rows = main.length > 7 ? [main.slice(0, 7), main.slice(7)] : [main]
   return (
-    <div className="hand-bar" style={{ height: barH }}>
-      <div className="hand-tiles">
-        {main.map(renderTile)}
-        {drawn !== null && <div className="drawn-gap" style={{ width: tileW * 0.35 }} />}
-        {drawn !== null && renderTile(drawn)}
-      </div>
-      <div className="hand-melds">
-        {me.melds.map((m, i) => (
-          <MeldView key={i} m={m} width={tileW * 0.9} jokers={jokers} fresh={spotlight?.seat === 0 && spotlight.meldIndex === i} />
-        ))}
-      </div>
-      {myTurn && (
-        <div className="turn-hint">
-          {hint ?? (count && hoverKind !== null ? t.tileCount(kindName(hoverKind), count.hand, count.seen, count.left) : TOUCH ? t.yourTurnTouch : t.yourTurn)}
-        </div>
+    <div
+      className={`hand-bar${phone ? ' phone-hand' : ''}`}
+      style={phone ? { height: barH, bottom: phone.bottom, left: phone.pad, right: phone.pad } : { height: barH }}
+    >
+      {phone ? (
+        <>
+          <div className={`turn-hint${myTurn ? '' : ' idle'}`}>{myTurn ? hintText : '\u00a0'}</div>
+          {rows.map((row, i) => (
+            <div key={i} className="hand-tiles">
+              {row.map(renderTile)}
+              {i === rows.length - 1 && drawn !== null && <div className="drawn-gap" style={{ width: tileW * 0.35 }} />}
+              {i === rows.length - 1 && drawn !== null && renderTile(drawn)}
+            </div>
+          ))}
+        </>
+      ) : (
+        <>
+          <div className="hand-tiles">
+            {main.map(renderTile)}
+            {drawn !== null && <div className="drawn-gap" style={{ width: tileW * 0.35 }} />}
+            {drawn !== null && renderTile(drawn)}
+          </div>
+          <div className="hand-melds">
+            {me.melds.map((m, i) => (
+              <MeldView key={i} m={m} width={tileW * 0.9} jokers={jokers} fresh={spotlight?.seat === 0 && spotlight.meldIndex === i} />
+            ))}
+          </div>
+          {myTurn && <div className="turn-hint">{hintText}</div>}
+        </>
       )}
       {confirm !== null && (
         <div className="modal-backdrop">
@@ -504,6 +509,206 @@ function HumanHand({ view, tileW, barH }: { view: GameView; tileW: number; barH:
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- rate badge + Joker (+ offer / spotlight)
+/** Top-left of the table (portrait tablets: the side panel is below it), or above your hand on phones. */
+function CornerInfo({ style, small }: { style?: React.CSSProperties; small?: boolean }) {
+  const state = useStore((s) => s.state)
+  const spotlight = useStore((s) => s.spotlight)
+  const t = DICTS[useStore((s) => s.lang)]
+  const ruleset = useStore((s) => (s.rules as { ruleset?: string } | null)?.ruleset)
+  if (!state) return null
+  const view = state.view
+  const jokerless = ruleset === 'hk' || ruleset === 'mcr'
+  const offer = offerOf(view)
+  return (
+    <div className="corner-tl" style={style}>
+      {/* gambling: the coin rate stays in view */}
+      {state.match.mode === 'gambling' && state.match.rate != null && (
+        <div className="rate-badge">
+          <span className="coin" /> {t.rateBadge(state.match.rate)}
+        </div>
+      )}
+      {/* portrait only (CSS): the side panel is below the table, so keep the Joker in view here (Hong Kong and
+          MCR have no Jokers: then only for an offer or a claim spotlight) */}
+      {(view.indicator !== null || spotlight || offer !== null || !jokerless) && (
+        <div className={`mini-joker${spotlight || offer !== null ? ' spotlit' : ''}`}>
+          {offer !== null ? (
+            <OfferView />
+          ) : spotlight ? (
+            <SpotlightView sp={spotlight} />
+          ) : view.indicator === null ? (
+            <span>{t.noJokers}</span>
+          ) : (
+            <>
+              <span>Joker</span>
+              {view.joker_kinds.map((k) => (
+                <Tile key={k} kind={k} width={(view.joker_kinds.length > 1 ? 26 : 38) * (small ? 0.75 : 1)} joker />
+              ))}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- phones held upright
+/** Upright phone: too narrow for avatars beside a square table. */
+export const isPhone = (w: number, h: number) => w <= 600 && h > w * 1.15
+
+const PH_PAD = 14 // side margin: rounded screen corners
+const PH_BOTTOM = 24 // above the home indicator and the rounded bottom corners
+const PH_TOP = 70 // the three opponents' cards
+const PH_STRIP = 42 // your avatar, flowers and melds, above the hand
+const PH_HINT = 20
+
+/**
+ * The phone table: the opponents as small cards along the top (left · opposite · right, the same order as
+ * their seats), a rectangular table filling the width with every pond and the opponents' hands, then your
+ * avatar, flowers and melds, and your hand in two rows of up to 7, kept clear of the screen edges.
+ */
+function PhoneTable({ view, w, h }: { view: GameView; w: number; h: number }) {
+  const tw = Math.min(52, (w - 2 * PH_PAD - 6 * 3) / 7.35)
+  const handH = PH_HINT + 2 * tw * 1.54 + 4
+  const barH = PH_BOTTOM + handH + 4 + PH_STRIP
+  const PW = w - 2 * PH_PAD
+  const PH = Math.max(240, h - PH_TOP - barH - 4)
+  const planeTop = PH_TOP
+  const C = Math.min(110, PW * 0.28)
+  const Cs = C * 0.9
+  // opponents' tiles as large as their edge allows (at most 24 px)
+  const oppSize = (p: PlayerView, along: number, column: boolean) => {
+    const hand = p.hand ? p.hand.length : p.hand_count
+    const meldTiles = p.melds.reduce((n, m) => n + m.tiles.length, 0) + p.melds.length * 0.3
+    const n = column ? Math.max(hand, meldTiles) : hand + meldTiles + 0.4
+    return Math.min(24, (along * 0.92) / Math.max(n, 1))
+  }
+  const sideW = Math.min(...view.players.filter((p) => rel(p.seat) % 2 === 1).map((p) => oppSize(p, PH, false)))
+  const sideDepth = sideW * 1.54 + 6
+  const top = view.players.find((p) => rel(p.seat) === 2)!
+  const topW = oppSize(top, PW, true)
+  const topDepth = topW * 1.54 + (top.melds.length ? topW * 1.54 + 4 : 0) + 6
+  // the ponds turn around the compass like a pinwheel; each stops short of the neighbouring hand
+  const tbPw = Math.min(28, (PW / 2 - sideDepth + Cs / 2 - 4) / 7)
+  const sidePw = Math.min(28, (PW / 2 - sideDepth - Cs / 2 - 6) / 3.66)
+  const sideCols = Math.max(6, Math.min(10, Math.floor((PH / 2 - topDepth + Cs / 2 - 4) / sidePw)))
+  const geoFor = (p: PlayerView): Geo => {
+    const r = rel(p.seat)
+    if (r === 0) return { along: PW, depth: PH / 2, pw: tbPw, cols: 7, C: Cs, oppW: 0, meldW: 0 }
+    if (r === 2) return { along: PW, depth: PH / 2, pw: tbPw, cols: 7, C: Cs, oppW: topW, meldW: topW, column: true, centered: true }
+    return { along: PH, depth: PW / 2, pw: sidePw, cols: sideCols, C: Cs, oppW: sideW, meldW: sideW, centered: true }
+  }
+  const midY = planeTop + PH / 2
+  return (
+    <>
+      <div className="felt" />
+      <div className="phone-chips" style={{ left: PH_PAD, right: PH_PAD }}>
+        {[3, 2, 1].map((r) => {
+          const p = view.players.find((x) => rel(x.seat) === r)!
+          return <PhoneChip key={p.seat} p={p} view={view} />
+        })}
+      </div>
+      <div className="plane" style={{ width: PW, height: PH, left: PH_PAD, top: planeTop }}>
+        <div className="plane-inner">
+          <Compass view={view} C={C} pw={PW} ph={PH} />
+          {view.players.map((p) => (
+            <SeatFrame key={p.seat} p={p} view={view} geo={geoFor(p)} />
+          ))}
+        </div>
+      </div>
+      <PhoneStrip view={view} bottom={PH_BOTTOM + handH + 4} width={PW} />
+      <CornerInfo small style={{ left: 'auto', top: 'auto', right: PH_PAD, bottom: PH_BOTTOM + handH + 4 + PH_STRIP + 4, alignItems: 'flex-end' }} />
+      <Callouts
+        posFor={(r) =>
+          r === 0
+            ? { left: w / 2 - 70, top: planeTop + PH * 0.68 }
+            : r === 2
+              ? { left: w / 2 - 70, top: planeTop + PH * 0.12 }
+              : r === 1
+                ? { right: PH_PAD + 8, top: midY - 30 }
+                : { left: PH_PAD + 8, top: midY - 30 }
+        }
+      />
+      <HumanHand view={view} tileW={tw} barH={handH} phone={{ bottom: PH_BOTTOM, pad: PH_PAD }} />
+      <ActionBar bottom={PH_BOTTOM + handH - PH_HINT + 4} />
+    </>
+  )
+}
+
+/** An opponent on a phone: small avatar, name, score, flowers; gold edge on their turn. */
+function PhoneChip({ p, view }: { p: PlayerView; view: GameView }) {
+  const match = useStore((s) => s.state!.match)
+  const t = DICTS[useStore((s) => s.lang)]
+  const name = match.names[p.seat]
+  const active = view.current === p.seat && view.phase === 'play'
+  return (
+    <div className={`phone-chip${active ? ' active' : ''}`} data-seat={p.seat}>
+      <div className="avatar-pic" style={{ background: AVATAR_COLORS[p.seat] }}>
+        <img className="face" src={avatarUrl(name, p.seat)} alt={name} draggable={false} />
+        <span className="avatar-wind">{WIND_ZH[p.wind]}</span>
+        {p.seat === view.dealer && <span className="dealer-chip" title={t.dealer}>D</span>}
+      </div>
+      <div className="phone-chip-info">
+        <div className="phone-chip-name">{name}</div>
+        <div className="phone-chip-score">
+          {match.mode === 'gambling' ? <span className="coin" /> : <span className="trophy">🏆</span>}
+          {match.scores[p.seat].toLocaleString()}
+          {p.dead_hand && <span className="dead-hand">Dead</span>}
+        </div>
+        {p.flowers.length > 0 && (
+          <div className="phone-chip-flowers">
+            {p.flowers.map((f) => (
+              <Tile key={f} id={f} width={13} />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** Your own avatar, flowers and melds on a phone, just above your hand. */
+function PhoneStrip({ view, bottom, width }: { view: GameView; bottom: number; width: number }) {
+  const match = useStore((s) => s.state!.match)
+  const spotlight = useStore((s) => s.spotlight)
+  const t = DICTS[useStore((s) => s.lang)]
+  const me = view.players[HUMAN]
+  const jokers = new Set(view.joker_kinds)
+  const active = view.current === HUMAN && view.phase === 'play'
+  const fw = 16
+  // melds share what is left after the avatar (≈ 96 px) and the flowers
+  const meldTiles = me.melds.reduce((n, m) => n + m.tiles.length, 0) + me.melds.length * 0.3
+  const avail = width - 100 - me.flowers.length * (fw + 2) - 8
+  const mw = Math.max(12, Math.min(26, avail / Math.max(meldTiles, 1)))
+  return (
+    <div className="phone-strip" style={{ bottom, left: PH_PAD, right: PH_PAD, height: PH_STRIP }}>
+      <div className={`phone-me${active ? ' active' : ''}`}>
+        <div className="avatar-pic" style={{ background: AVATAR_COLORS[HUMAN] }}>
+          <img className="face" src={avatarUrl(match.names[HUMAN], HUMAN)} alt="" draggable={false} />
+          <span className="avatar-wind">{WIND_ZH[me.wind]}</span>
+          {view.dealer === HUMAN && <span className="dealer-chip" title={t.dealer}>D</span>}
+        </div>
+        <div className="phone-chip-score">
+          {match.mode === 'gambling' ? <span className="coin" /> : <span className="trophy">🏆</span>}
+          {match.scores[HUMAN].toLocaleString()}
+        </div>
+      </div>
+      {me.flowers.length > 0 && (
+        <div className="phone-flowers">
+          {me.flowers.map((f) => (
+            <Tile key={f} id={f} width={fw} />
+          ))}
+        </div>
+      )}
+      <div className="hand-melds">
+        {me.melds.map((m, i) => (
+          <MeldView key={i} m={m} width={mw} jokers={jokers} fresh={spotlight?.seat === HUMAN && spotlight.meldIndex === i} />
+        ))}
+      </div>
     </div>
   )
 }

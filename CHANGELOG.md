@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Phone layout (portrait, ≤ 600 px wide): opponents as cards along the top, a rectangular full-width table,
+  and your hand in two rows clear of the screen edges.
 - Points reference: click a pattern to see an example hand and what it scores (every table, every row).
 - Standalone build (`npm run build:standalone`): the engine, bots and session are ported to TypeScript, so the
   game runs fully in the browser from plain static files (no server, no LLM); the game and wallet are kept in
