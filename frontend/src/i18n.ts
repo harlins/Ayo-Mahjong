@@ -3,7 +3,7 @@
 export type Lang = 'id' | 'en'
 
 const en = {
-  title: 'Mahjong',
+  title: 'Ayo Mahjong!',
   newGame: 'New game',
   install: {
     title: 'Install as an app?',

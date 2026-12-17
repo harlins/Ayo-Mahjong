@@ -15,8 +15,8 @@ function manifest(standalone: boolean): Plugin {
         source: JSON.stringify(
           {
             id: standalone ? './?app=offline' : './',
-            name: standalone ? 'Mahjong (offline)' : 'Mahjong',
-            short_name: 'Mahjong',
+            name: standalone ? 'Ayo Mahjong! (offline)' : 'Ayo Mahjong!',
+            short_name: 'Ayo Mahjong',
             description: 'Joker Mahjong Indonesia: you against three bots.',
             start_url: './',
             scope: './',

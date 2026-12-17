@@ -1,6 +1,6 @@
 # Joker Mahjong Indonesia
 
-A web mahjong game that follows the Indonesian **Joker (KIM)** rules: the community *Mahjong KIM (classic)*
+**Ayo Mahjong!** (the app's name) is a web mahjong game that follows the Indonesian **Joker (KIM)** rules: the community *Mahjong KIM (classic)*
 point table, from the rulebook *Mahjong Indonesia (Mahjong KIM / Standar PB ORAMA)*. It also offers the
 official PB ORAMA **"Peraturan Poin 108"** (Panduan Ringkas v1.0.0 Deklarasi) as a second point table. You play against three AI opponents, at three difficulty levels. The Hard level can optionally use
 an on-premise **Qwen** model through an OpenAI-compatible API.
@@ -45,7 +45,7 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   (left · opposite · right), a rectangular table the full width of the screen with every pond and larger
   opponent hands, then your avatar, flowers and melds, and your hand in two rows of up to 7 tiles, kept clear
   of the rounded screen corners and the home indicator.
-- **Install as an app (PWA)**: both builds have a web app manifest, icons and a service worker
+- **Install as an app (PWA)**, named *Ayo Mahjong!* (*Ayo Mahjong! (offline)* for the standalone build): both builds have a web app manifest, icons and a service worker
   (`frontend/public/sw.js`), so they can be installed to the home screen and open full screen. On the first
   visit a card offers to install it (asked once, `jmi.installAsked`); the *New game* screen keeps an install
   button while the game is not installed yet. Chrome / Edge / Samsung Internet show their install dialog;
