@@ -3,8 +3,8 @@ import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
 
 /** The web app manifest (installable PWA). start_url and scope are relative to the manifest, so the same file
- * works under /mahjong/ and /mahjong/ts/; the standalone build gets its own name and id, so both can be
- * installed side by side. */
+ * works under /mahjong/ and /mahjong/ts/; the dev build gets its own name and id, so it installs apart from the
+ * live game. */
 function manifest(standalone: boolean, dev = false): Plugin {
   return {
     name: 'web-manifest',
@@ -14,8 +14,8 @@ function manifest(standalone: boolean, dev = false): Plugin {
         fileName: 'manifest.webmanifest',
         source: JSON.stringify(
           {
-            id: dev ? './?app=dev' : standalone ? './?app=offline' : './',
-            name: dev ? 'Ayo Mahjong! (dev)' : standalone ? 'Ayo Mahjong! (offline)' : 'Ayo Mahjong!',
+            id: dev ? './?app=dev' : './',
+            name: dev ? 'Ayo Mahjong! (dev)' : 'Ayo Mahjong!',
             short_name: dev ? 'Mahjong dev' : 'Ayo Mahjong',
             description: 'Joker Mahjong Indonesia: you against three bots.',
             start_url: './',

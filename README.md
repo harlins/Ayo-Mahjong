@@ -214,11 +214,13 @@ When the folder exists, the FastAPI server also serves it at `/mahjong/ts/`. `np
 it on the Vite dev server.
 
 ### Live and development
-The TypeScript standalone build is the version that is developed from now on; the Python engine (the server
-build at `/mahjong/`) is frozen and no longer kept in step with it.
+The TypeScript standalone build is the game: the server serves it at `/mahjong/` (and still at `/mahjong/ts/`
+for apps installed from there). The Python engine and its server build (`frontend/dist`, bots in the server
+process, the optional Qwen opponent) are archived: frozen, no longer kept in step, and only served at
+`/mahjong/` when there is no standalone build.
 
-- **Live**: this checkout stays on `main`. After a merge, run `scripts/deploy-live.sh`: it builds into
-  `dist.next/` and `dist-standalone.next/` and swaps them in with a rename, so players never load a half-built
+- **Live**: this checkout stays on `main`. After a merge, run `scripts/deploy-live.sh`: it builds the
+  standalone game into `dist-standalone.next/` and swaps it in with a rename, so players never load a half-built
   folder (a plain `npm run build` empties `dist/` first: a page opened in those seconds gets a 404 and a white
   screen). No server restart is needed for frontend changes.
 - **Development**: a second worktree (`git worktree add ../Mahjong-Joker-Indonesia-dev <branch>`) holds the

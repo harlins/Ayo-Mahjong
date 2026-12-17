@@ -22,6 +22,9 @@ All notable changes to this project are documented here. The format follows
 - Player faces are SVG portraits drawn in the page instead of DiceBear images (works offline).
 
 ### Changed
+- `/mahjong/` now serves the TypeScript standalone game; the Python server build (and its Qwen opponent) is
+  archived. Development builds go to `/mahjong/ts-dev/`; `scripts/deploy-live.sh` updates the live game
+  without a moment of missing files.
 - Picking a point table also picks its match mode: ORAMA 108 → tournament, every other table → gambling.
 - Hong Kong: flower faan (No Flowers, Own Flower, a full set) no longer count toward the minimum faan to win;
   they are still paid.

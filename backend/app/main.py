@@ -169,9 +169,13 @@ if standalone.exists():
 if settings.standalone_dev_dir and settings.standalone_dev_dir.exists():
     _mount_standalone("ts-dev", settings.standalone_dev_dir, "standalone-dev")
 
-# Serve the built frontend (npm run build) when present.
+# The game itself at {BASE}/: the standalone build (TypeScript engine), the version that is developed. The
+# Python server build (frontend/dist, engine + bots in this process, the Qwen opponent) is archived: it is only
+# served when there is no standalone build. The API and WebSocket above stay for it.
 dist = settings.frontend_dist
-if dist.exists():
+if standalone.exists():
+    app.mount(BASE or "/", _NoCacheHtml(directory=standalone, html=True), name="game")
+elif dist.exists():
     app.mount(f"{BASE}/assets", StaticFiles(directory=dist / "assets"), name="assets")
 
     @app.get(BASE + "/{path:path}")
