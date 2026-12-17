@@ -3,6 +3,8 @@ import { useStore } from '../store'
 import { DICTS } from '../i18n'
 import { Tile } from './Tile'
 import { OfferView, offerOf, SpotlightView } from './Table'
+import { PatternExample } from './PatternExample'
+import { EXAMPLES } from '../examples'
 import { kindName } from '../tiles'
 import type { RefRow } from '../types'
 
@@ -18,6 +20,7 @@ export function SidePanel() {
   const lang = useStore((s) => s.lang)
   const t = DICTS[lang]
   const [logOpen, setLogOpen] = useState(true)
+  const [example, setExample] = useState<RefRow | null>(null)
   const logRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight })
@@ -41,7 +44,12 @@ export function SidePanel() {
     )
   }
   const row = (r: RefRow, on?: number) => (
-    <div key={r.key} className={`ref-row${on !== undefined ? ' active' : ''}`}>
+    <div
+      key={r.key}
+      className={`ref-row${on !== undefined ? ' active' : ''}${EXAMPLES[r.key] ? ' has-example' : ''}`}
+      onClick={EXAMPLES[r.key] ? () => setExample(r) : undefined}
+      title={EXAMPLES[r.key] ? t.example.hint : undefined}
+    >
       <div className="ref-name">
         <span className="en">{r.en}</span>
         <span className="zh">
@@ -114,6 +122,7 @@ export function SidePanel() {
             </div>
           </div>
         )}
+        <div className="ref-hint">{t.example.hint}</div>
         <div className="ref-scroll">
           {/* everything your hand already scores, from every section, first */}
           {active.size > 0 && (
@@ -148,6 +157,7 @@ export function SidePanel() {
           </div>
         )}
       </section>
+      {example && <PatternExample row={example} onClose={() => setExample(null)} />}
     </aside>
   )
 }

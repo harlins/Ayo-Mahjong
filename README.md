@@ -1,6 +1,6 @@
 # Joker Mahjong Indonesia
 
-A web mahjong game that follows the Indonesian **Joker (KIM)** rules: the community *Mahjong KIM (classic)*
+**Ayo Mahjong!** (the app's name) is a web mahjong game that follows the Indonesian **Joker (KIM)** rules: the community *Mahjong KIM (classic)*
 point table, from the rulebook *Mahjong Indonesia (Mahjong KIM / Standar PB ORAMA)*. It also offers the
 official PB ORAMA **"Peraturan Poin 108"** (Panduan Ringkas v1.0.0 Deklarasi) as a second point table. You play against three AI opponents, at three difficulty levels. The Hard level can optionally use
 an on-premise **Qwen** model through an OpenAI-compatible API.
@@ -41,6 +41,22 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - **Tablets and phones**: the layout uses the visible screen height (`100dvh`, so the hand is not hidden under
   the browser's address bar). In portrait the table fills the screen with a small Joker card, and the
   side panel moves below it (scroll down). The lobby becomes one column on narrow screens.
+  A phone held upright (≤ 600 px wide) gets its own layout: the three opponents as small cards along the top
+  (left · opposite · right), a rectangular table the full width of the screen with every pond and larger
+  opponent hands, then your avatar, flowers and melds, and your hand in two rows of up to 7 tiles, kept clear
+  of the rounded screen corners and the home indicator.
+- **Install as an app (PWA)**, named *Ayo Mahjong!* (*Ayo Mahjong! (offline)* for the standalone build): both builds have a web app manifest, icons and a service worker
+  (`frontend/public/sw.js`), so they can be installed to the home screen and open full screen. On the first
+  visit a card offers to install it (asked once, `jmi.installAsked`); the *New game* screen keeps an install
+  button while the game is not installed yet. Chrome / Edge / Samsung Internet show their install dialog;
+  on iPhone / iPad the Share → Add to Home Screen steps are shown.
+  **Updates in the background**: the page opens at once from the service worker's cache, while the worker
+  fetches `index.html` from the server (on every open, and whenever the app comes back to the foreground).
+  When it changed, it downloads every JS/CSS file of the new build first, then swaps the cached page, drops
+  the old build's files and shows "A new version is ready · Reload" (otherwise the new version shows on the
+  next open). The standalone build (`/mahjong/ts/`) therefore also starts offline after one visit; the
+  server build still needs the server to play. The API and WebSocket are never cached.
+  `index.html`, `sw.js` and `manifest.webmanifest` are served with `Cache-Control: no-cache`.
 - **Claim offer in the Joker card**: while you are offered a Chi/Pong/Kong/Win, the Joker card shows the
   offered tile big ("Sari's discard") and the set each claim would make, so you can see exactly what you would
   take; it returns to the Joker once you choose or skip.
@@ -65,6 +81,9 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - Tournament settlement: the official PB ORAMA conversion (self-drawn ×8 to the winner; discard win ×6 to the
   winner and ×1 to the two non-discarders; nobody loses points).
   Tournament scores are points (🏆), not money. A drawn hand pays nobody.
+- **Match mode per table**: picking a table in the New game screen also picks its mode: ORAMA 108 starts as a
+  tournament (it is a tournament table), Mahjong KIM, Hong Kong and MCR start in gambling mode. Both can still
+  be changed.
 - **Gambling mode** (coins, endless): everyone starts with 10,000 coins. Self-drawn → each opponent pays
   points × rate; discard win → the discarder pays 3 × points × rate. Only the winner gains (Kongs of non-winners are
   not paid). The rate is configurable; the default is **100**
@@ -97,6 +116,10 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - Player faces are flat SVG portraits drawn in the page (`src/avatar.ts`, no outside service): you, Sari, Budi
   and Wayan have their own faces; a replacement bot gets a face built from a hash of its name.
 - **Standalone build**: the whole game also runs in the browser without the server (see below).
+- Points reference: click any pattern for a popup with an example hand (the tiles that make the pattern
+  highlighted, the winning tile in blue) and what that hand scores, computed by the engine for the current
+  table. The examples live in `frontend/src/examples.ts`; a test checks that every row of every table has one
+  that really scores it.
 
 ## Requirements
 Python 3.12+, Node 20+.

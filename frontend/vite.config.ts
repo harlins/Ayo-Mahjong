@@ -1,5 +1,43 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import type { Plugin } from 'vite'
+
+/** The web app manifest (installable PWA). start_url and scope are relative to the manifest, so the same file
+ * works under /mahjong/ and /mahjong/ts/; the standalone build gets its own name and id, so both can be
+ * installed side by side. */
+function manifest(standalone: boolean): Plugin {
+  return {
+    name: 'web-manifest',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'manifest.webmanifest',
+        source: JSON.stringify(
+          {
+            id: standalone ? './?app=offline' : './',
+            name: standalone ? 'Ayo Mahjong! (offline)' : 'Ayo Mahjong!',
+            short_name: 'Ayo Mahjong',
+            description: 'Joker Mahjong Indonesia: you against three bots.',
+            start_url: './',
+            scope: './',
+            display: 'standalone',
+            orientation: 'any',
+            background_color: '#164f30',
+            theme_color: '#164f30',
+            icons: [
+              { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+              { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+              { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+              { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+            ],
+          },
+          null,
+          2,
+        ),
+      })
+    },
+  }
+}
 
 const backend = process.env.BACKEND_PORT ?? '8765'
 // Must match the backend's BASE_PATH (default /mahjong).
@@ -13,14 +51,14 @@ export default defineConfig(({ mode }) =>
   mode === 'standalone'
     ? {
         base: './',
-        plugins: [react()],
+        plugins: [react(), manifest(true)],
         define: { 'import.meta.env.VITE_STANDALONE': JSON.stringify('1') },
         // one ~520 kB bundle (167 kB gzip) is fine for a game page
         build: { outDir: 'dist-standalone', emptyOutDir: true, chunkSizeWarningLimit: 800 },
       }
     : {
         base: basePrefix + '/',
-        plugins: [react()],
+        plugins: [react(), manifest(false)],
         server: {
           port: 5173,
           proxy: {

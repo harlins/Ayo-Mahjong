@@ -6,12 +6,19 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- The app is named **Ayo Mahjong!** (banner, page title, installed app).
+- Installable as an app (PWA): manifest, icons and a service worker for both builds; an install offer on the
+  first visit and an install button in the New game screen; the standalone build starts offline.
+- Phone layout (portrait, ≤ 600 px wide): opponents as cards along the top, a rectangular full-width table,
+  and your hand in two rows clear of the screen edges.
+- Points reference: click a pattern to see an example hand and what it scores (every table, every row).
 - Standalone build (`npm run build:standalone`): the engine, bots and session are ported to TypeScript, so the
   game runs fully in the browser from plain static files (no server, no LLM); the game and wallet are kept in
   localStorage. The server also serves it at `/mahjong/ts/` when built.
 - Player faces are SVG portraits drawn in the page instead of DiceBear images (works offline).
 
 ### Changed
+- Picking a point table also picks its match mode: ORAMA 108 → tournament, every other table → gambling.
 - Hong Kong: flower faan (No Flowers, Own Flower, a full set) no longer count toward the minimum faan to win;
   they are still paid.
 
