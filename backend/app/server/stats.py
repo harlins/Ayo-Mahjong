@@ -60,16 +60,21 @@ class StatsStore:
             "games": q("SELECT COUNT(*) FROM events WHERE event = 'game'")[0][0],
             "games_installed": q("SELECT COUNT(*) FROM events WHERE event = 'game' AND installed = 1")[0][0],
             "opens": q("SELECT COUNT(*) FROM events WHERE event = 'open'")[0][0],
+            "installs": q("SELECT COUNT(DISTINCT device) FROM events WHERE event = 'install'")[0][0],
+            "games_by_platform": dict(q(
+                "SELECT platform, COUNT(*) FROM events WHERE event = 'game' GROUP BY 1 ORDER BY 2 DESC")),
             "games_by_table": dict(q(
                 "SELECT COALESCE(ruleset, '?'), COUNT(*) FROM events WHERE event = 'game' GROUP BY 1 ORDER BY 2 DESC")),
             "games_by_mode": dict(q(
                 "SELECT COALESCE(mode, '?'), COUNT(*) FROM events WHERE event = 'game' GROUP BY 1 ORDER BY 2 DESC")),
             "by_app": dict(q("SELECT app, COUNT(DISTINCT device) FROM events GROUP BY app")),
             "per_day": [
-                {"day": d, "devices": dv, "games": g, "opens": o}
-                for d, dv, g, o in q(
+                {"day": d, "devices": dv, "games": g, "opens": o, "installs": i, "new": n}
+                for d, dv, g, o, i, n in q(
                     "SELECT date(ts, 'unixepoch', 'localtime') AS d, COUNT(DISTINCT device), "
-                    "SUM(event = 'game'), SUM(event = 'open') FROM events WHERE ts >= ? GROUP BY d ORDER BY d",
+                    "SUM(event = 'game'), SUM(event = 'open'), COUNT(DISTINCT CASE WHEN event = 'install' "
+                    "THEN device END), COUNT(DISTINCT CASE WHEN ts = (SELECT MIN(ts) FROM events f WHERE "
+                    "f.device = e.device) THEN device END) FROM events e WHERE ts >= ? GROUP BY d ORDER BY d",
                     now - days * day,
                 )
             ],

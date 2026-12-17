@@ -9,7 +9,7 @@ from typing import Literal
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -88,6 +88,25 @@ def _record(app_name: str, e: StatsEvent) -> None:
 @app.post(f"{BASE}/api/stats", status_code=204)
 def stats_event(e: StatsEvent) -> None:
     _record("main", e)
+
+
+def _stats_allowed(key: str | None) -> None:
+    if settings.stats_key and key != settings.stats_key:
+        raise HTTPException(404)
+
+
+@app.get(f"{BASE}/api/stats/summary", include_in_schema=False)
+def stats_summary(days: int = 30, key: str | None = None) -> dict:
+    _stats_allowed(key)
+    return get_stats().summary(days=max(1, min(days, 365)))
+
+
+@app.get(f"{BASE}/stats", include_in_schema=False)
+def stats_page(key: str | None = None) -> HTMLResponse:
+    """The statistics dashboard: one page that reads /api/stats/summary."""
+    _stats_allowed(key)
+    html = (Path(__file__).parent / "server" / "stats_page.html").read_text(encoding="utf-8")
+    return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
 
 
 @app.post(f"{BASE}/api/games")

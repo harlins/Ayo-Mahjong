@@ -225,6 +225,11 @@ a new game, and the build time. No IP address or other personal data is stored. 
 ```bash
 cd backend && .venv/bin/python scripts/stats.py [days]
 ```
+The same numbers are on a dashboard at **`/mahjong/stats`** (tiles, games and active devices per day, games per
+table, mode and platform, a daily table; 7 / 30 / 90 days, refreshed every minute); its data is
+`GET /mahjong/api/stats/summary?days=30`. Both are open to anyone with the link (they only show totals); set
+`STATS_KEY=...` in `backend/.env` to require `?key=...` on both.
+
 A "device" is one browser's storage: Chrome and its installed app on Android share it, but an iPhone
 home-screen app has its own storage apart from Safari, and clearing the site's data makes a new id. iPhone
 installs only show once the app is opened from the home screen (Safari has no install event).

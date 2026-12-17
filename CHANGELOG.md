@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 ### Added
 - Usage statistics: install / open / new-game events with a random device id in `backend/data/stats.sqlite3`;
   `scripts/stats.py` prints installed devices, active devices and games per day, table and mode.
+- Statistics dashboard at `/mahjong/stats` (optional `STATS_KEY`).
+- Pattern names unified on every table: All Chows/Chi, All Pongs, Half Flush, Full Flush (ORAMA's own names shown
+  beside them); Hong Kong shows a 0-faan Chicken Hand (雞糊) line.
 - Beginner table (default, top of the list): Hong Kong with no minimum faan, limit 8, Seven Pairs, discarder
   pays all, gambling at rate 100, Easy opponents.
 - Offline limit: after 10 games in a row started without reaching the server, the game is locked until it is
