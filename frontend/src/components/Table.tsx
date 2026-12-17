@@ -382,6 +382,7 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
   const t = DICTS[lang]
   const [confirm, setConfirm] = useState<number | null>(null)
   const [hint, setHint] = useState<string | null>(null)
+  const showLeft = useStore((s) => s.showLeft)
   const hoverKind = useStore((s) => s.hoverKind)
   const setHoverKind = useStore((s) => s.setHoverKind)
   const me = view.players[HUMAN]
@@ -474,7 +475,7 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
           onClick={myTurn ? () => click(tile) : undefined}
         />
         {/* learning aid: how many of this tile are still out there (0 = none left to draw or claim) */}
-        {tileKind(tile) < 34 && !jokers.has(tileKind(tile)) && (() => {
+        {showLeft && tileKind(tile) < 34 && !jokers.has(tileKind(tile)) && (() => {
           const left = leftOf(tileKind(tile))
           return (
             <span className={`left-bubble l${Math.min(left, 2)}`} style={{ fontSize: Math.max(9, tileW * 0.24) }} title={t.leftBubble(left)}>
@@ -510,6 +511,7 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
       ) : (
         <>
           <div className="hand-tiles">
+            <LeftToggle />
             {main.map(renderTile)}
             {drawn !== null && <div className="drawn-gap" style={{ width: tileW * 0.35 }} />}
             {drawn !== null && renderTile(drawn)}
@@ -724,7 +726,7 @@ function PhoneStrip({ view, bottom, width }: { view: GameView; bottom: number; w
   const fw = 16
   // melds share what is left after the avatar (≈ 96 px) and the flowers
   const meldTiles = me.melds.reduce((n, m) => n + m.tiles.length, 0) + me.melds.length * 0.3
-  const avail = width - 100 - me.flowers.length * (fw + 2) - 8
+  const avail = width - 100 - me.flowers.length * (fw + 2) - 8 - 84 // 84: the Tiles left button
   const mw = Math.max(12, Math.min(26, avail / Math.max(meldTiles, 1)))
   return (
     <div className="phone-strip" style={{ bottom, left: PH_PAD, right: PH_PAD, height: PH_STRIP }}>
@@ -751,6 +753,20 @@ function PhoneStrip({ view, bottom, width }: { view: GameView; bottom: number; w
           <MeldView key={i} m={m} width={mw} jokers={jokers} fresh={spotlight?.seat === HUMAN && spotlight.meldIndex === i} />
         ))}
       </div>
+      <LeftToggle />
     </div>
+  )
+}
+
+/** The "Tiles left" button: shows or hides the tiles-left bubbles on your hand. Above the top right of your hand,
+ *  or on a phone at the end of your own row (avatar, coins, flowers, melds). */
+function LeftToggle() {
+  const showLeft = useStore((s) => s.showLeft)
+  const toggleLeft = useStore((s) => s.toggleLeft)
+  const t = DICTS[useStore((s) => s.lang)]
+  return (
+    <button type="button" className={`left-toggle${showLeft ? ' on' : ''}`} aria-pressed={showLeft} onClick={toggleLeft} title={t.leftToggleTip}>
+      {t.leftToggle}
+    </button>
   )
 }

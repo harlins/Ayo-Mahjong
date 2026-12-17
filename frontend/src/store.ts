@@ -62,6 +62,9 @@ interface Store {
   wallet: Wallet | null
   hoverKind: number | null
   setHoverKind: (k: number | null) => void
+  /** the tiles-left bubbles on your hand (a learning aid shown on demand, remembered in the browser) */
+  showLeft: boolean
+  toggleLeft: () => void
   loadWallet: () => Promise<void>
   resetWallet: () => Promise<boolean>
   startGame: (opts: NewGameOptions) => Promise<void>
@@ -122,6 +125,22 @@ export const useStore = create<Store>((set, get) => ({
   wallet: null,
   hoverKind: null,
   setHoverKind: (k) => set({ hoverKind: k }),
+  showLeft: (() => {
+    try {
+      return localStorage.getItem('jmi.showLeft') === '1'
+    } catch {
+      return false
+    }
+  })(),
+  toggleLeft: () => {
+    const v = !get().showLeft
+    try {
+      localStorage.setItem('jmi.showLeft', v ? '1' : '0')
+    } catch {
+      /* no storage: the choice lasts this visit */
+    }
+    set({ showLeft: v })
+  },
   loadWallet: async () => {
     if (STANDALONE) {
       set({ wallet: walletInfo() })
