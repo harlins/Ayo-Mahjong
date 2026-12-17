@@ -20,6 +20,8 @@ const DEFAULT_RULES: Rules = {
   claim_timeout_s: 10,
   hk_spicy: 'half',
   hk_discard_pays: 'all',
+  hk_seven_pairs: false,
+  hk_flower_win: false,
 }
 
 /** What each point table starts with when you pick it (the server fixes the rest). */
@@ -181,6 +183,15 @@ export function Lobby() {
                       <option key={k} value={k}>{v}</option>
                     ))}
                   </select>
+                </label>
+                {/* variants some Hong Kong tables play, off by default */}
+                <label className="check">
+                  <input type="checkbox" checked={!!rules.hk_seven_pairs} onChange={(e) => set('hk_seven_pairs', e.target.checked)} />
+                  {t.hkSevenPairs}
+                </label>
+                <label className="check">
+                  <input type="checkbox" checked={!!rules.hk_flower_win} onChange={(e) => set('hk_flower_win', e.target.checked)} />
+                  {t.hkFlowerWin}
                 </label>
               </>
             ) : !mcr && (

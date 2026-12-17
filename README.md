@@ -15,7 +15,8 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   game. See [docs/RULES.md](docs/RULES.md#orama-108-ruleset-orama108). The other table is `kim_classic`, the
   Mahjong KIM (classic) table from the original rulebook, with its own house-rule options.
 - Two international tables without Jokers: `hk`, **Hong Kong** faan scoring (minimum 0/1/3 faan, limit
-  8/10/13, half or full spicy, discarder pays all or half; flowers count), and `mcr`, **Chinese Official
+  8/10/13, half or full spicy, discarder pays all or half; flowers count; Seven Pairs and the eight-flowers win
+  are house rules, off by default), and `mcr`, **Chinese Official
   (MCR)** with all 81 fan (8 points minimum without flowers, payment 8 + points, 16 hands). The Joker card is
   hidden for both. See [docs/RULES.md](docs/RULES.md#hong-kong-ruleset-hk).
 - Gambling rate: the New game screen suggests a stake per table so one limit hand costs at most about 6,400 of
@@ -91,7 +92,7 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - UI: white banner, green table, no wall drawn (saves space). Each player's discards sit in front of them and
   revealed flowers sit beside their avatar, off the table (under it on narrow screens), so a long discard
   pond never covers them. Animated Chi/Pong/Kong/Win call-outs. A right panel shows the Joker
-  card and the pattern-points reference. ID/EN language toggle.
+  card and the pattern-points reference. The UI is in Indonesian (pattern names English first).
 - Player faces from DiceBear (`jonna-kids`), hashed from each player's name. The browser loads them from
   api.dicebear.com, so they need internet access; the name is sent as the seed.
 

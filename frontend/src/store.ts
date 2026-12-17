@@ -80,7 +80,8 @@ let seq = 1
 const CALL_EVENTS: Record<string, keyof typeof DICTS.en> = { chi: 'chi', pong: 'pong', kong: 'kong' }
 
 export const useStore = create<Store>((set, get) => ({
-  lang: (localStorage.getItem('jmi.lang') as Lang) || 'id',
+  // the language switcher is gone: the UI is Indonesian (the English strings stay for a later switch)
+  lang: 'id',
   setLang: (l) => {
     localStorage.setItem('jmi.lang', l)
     set({ lang: l })

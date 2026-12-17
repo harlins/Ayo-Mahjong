@@ -56,6 +56,10 @@ class HouseRules:
     # (all: the discarder pays it all, 全銃; half: the discarder half, the other two a quarter each, 半銃)
     hk_spicy: HkSpicy = "half"
     hk_discard_pays: HkDiscardPays = "all"
+    # Hong Kong variants (Wikipedia: "played by some variants" / "certain custom rules"), off by default:
+    # Seven Pairs 七對子 4 faan, and eight flowers/seasons as an instant limit win (八仙過海)
+    hk_seven_pairs: bool = False
+    hk_flower_win: bool = False
     values: ScoreValues = field(default_factory=ScoreValues)
 
     def __post_init__(self) -> None:
@@ -110,6 +114,11 @@ class HouseRules:
                 self.hk_spicy = "half"
             if self.hk_discard_pays not in ("all", "half"):
                 self.hk_discard_pays = "all"
+
+    @property
+    def seven_pairs_ok(self) -> bool:
+        """Seven Pairs is a winning shape everywhere except Hong Kong without its house rule."""
+        return self.ruleset != "hk" or self.hk_seven_pairs
 
     @property
     def dealer_stays_on_win(self) -> bool:

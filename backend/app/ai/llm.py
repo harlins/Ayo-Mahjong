@@ -33,7 +33,7 @@ REPLAN_EVERY = 3  # own turns between routine re-plans
 LATE_WALL = 20  # live tiles left that count as "late"
 
 HK_TEXT = ("Point table Hong Kong (faan; replaces the summary above, no Jokers): Common Hand all chows 1, "
-           "All Triplets 3, Mixed One Suit 3, All One Suit 7, Mixed Orphans 1, Seven Pairs 4, Small Dragons 5, "
+           "All Triplets 3, Mixed One Suit 3, All One Suit 7, Mixed Orphans 1, Small Dragons 5, "
            "Great Dragons 8, Small Winds 6, seat / prevailing wind pong 1, each dragon pong 1, Self-drawn 1, "
            "Concealed 1, own flower or season 1, no flowers 1; limit hands (All Honors, All Terminals, Four "
            "Concealed Pungs, Nine Gates 10; Great Winds, Thirteen Orphans, All Kongs 13) are capped at the table "
@@ -108,7 +108,9 @@ class LLMBot:
              "All Flush 15/25, Big 3 Dragons 20/30, All Honors 20/30, each Joker +1, No Joker +2, Self-drawn +1, "
              "Closed +1 (both: +3), red dragon pong +2, other dragon / seat / round wind pong +1, pair of 2s or 8s "
              "+1. Kongs are paid apart and do not count toward the minimum.")
-            if game.rules.orama else HK_TEXT if game.rules.ruleset == "hk"
+            if game.rules.orama else HK_TEXT + (" Seven Pairs 4 (house rule)." if game.rules.hk_seven_pairs
+                                                else " Seven Pairs is NOT a winning hand here.")
+            if game.rules.ruleset == "hk"
             else MCR_TEXT if game.rules.ruleset == "mcr" else "Point table: as in the rules summary.",
             (f"Joker indicator {kind_code(game.wall.indicator_kind)}; Jokers: "
              + ", ".join(kind_code(k) for k in sorted(game.jokers)) + " (marked * in hands).")
