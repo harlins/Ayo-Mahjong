@@ -22,6 +22,7 @@ from ..engine.rules import HouseRules
 from ..engine.scoring import reference_table
 from ..engine.settlement import Match
 from .persist import SessionDB
+from .stats import StatsStore
 from .wallets import WalletStore, fresh_wallet, replace_bankrupt_bots
 
 log = logging.getLogger(__name__)
@@ -44,6 +45,17 @@ def get_wallets() -> WalletStore:
     if _wallets is None or _wallets.path != path:
         _wallets = WalletStore(path)
     return _wallets
+
+
+_stats: StatsStore | None = None
+
+
+def get_stats() -> StatsStore:
+    global _stats
+    path = settings.data_dir / "stats.sqlite3"
+    if _stats is None or _stats.path != path:
+        _stats = StatsStore(path)
+    return _stats
 
 
 _sessions_db: SessionDB | None = None

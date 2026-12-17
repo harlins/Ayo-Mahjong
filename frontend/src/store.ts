@@ -142,7 +142,9 @@ export const useStore = create<Store>((set, get) => ({
   },
   startGame: async (opts) => {
     // offline limit (online-guard.ts): locked after too many games without reaching the server
-    if (!(await checkBeforeGame())) {
+    const ru = opts.rules as { ruleset?: string; min_points?: number; match_mode?: string }
+    const table = ru.ruleset === 'hk' && Number(ru.min_points) === 0 ? 'beginner' : ru.ruleset
+    if (!(await checkBeforeGame({ ruleset: table, mode: ru.match_mode }))) {
       set({ showLobby: false, lastOptions: opts })
       return
     }

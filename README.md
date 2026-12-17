@@ -213,6 +213,22 @@ the running game and the gambling wallet are kept in the browser's localStorage,
 When the folder exists, the FastAPI server also serves it at `/mahjong/ts/`. `npm run dev:standalone` runs
 it on the Vite dev server.
 
+### Usage statistics
+The app reports how many devices installed it and how often it is played. It posts a small event to
+`./api/stats` next to the page (so `/mahjong/`, `/ts/` and `/ts-dev/` are told apart): `install` (the
+browser's `appinstalled`), `open` (each page load) and `game` (each New game, the same call as the offline-limit
+check). Each event carries the browser's random device id (`crypto.randomUUID()`, kept in localStorage as
+`jmi.device`), whether it runs as an installed app, the platform (android / ios / desktop), the table and mode of
+a new game, and the build time. No IP address or other personal data is stored. Events go to
+`backend/data/stats.sqlite3`; read a summary (devices, installed devices per platform, active devices
+1/7/30 days, games per table and mode, a per-day table) with:
+```bash
+cd backend && .venv/bin/python scripts/stats.py [days]
+```
+A "device" is one browser's storage: Chrome and its installed app on Android share it, but an iPhone
+home-screen app has its own storage apart from Safari, and clearing the site's data makes a new id. iPhone
+installs only show once the app is opened from the home screen (Safari has no install event).
+
 ### Live and development
 The TypeScript standalone build is the game: the server serves it at `/mahjong/` (and still at `/mahjong/ts/`
 for apps installed from there). The Python engine and its server build (`frontend/dist`, bots in the server

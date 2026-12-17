@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { framed } from './install'
+import { sendStats } from './stats'
 
 /**
- * Offline limit: every New game first tries to reach the server the app came from. Each failure counts; after
+ * Offline limit: every New game first tries to reach the server the app came from (the usage-statistics call). Each failure counts; after
  * LIMIT games in a row without reaching it the game is locked until it gets through again (then the count
  * starts over). Not applied inside another page's frame (an embed has no server of its own to reach).
  * This is a client-side rule: clearing the site's data resets it.
@@ -22,24 +23,11 @@ const setFailed = (n: number) => {
   listeners.forEach((f) => f())
 }
 
-/** Any answer from the server counts as reached (the service worker never answers a HEAD request). */
-export async function reachServer(timeoutMs = 5000): Promise<boolean> {
-  const ctl = new AbortController()
-  const timer = setTimeout(() => ctl.abort(), timeoutMs)
-  try {
-    await fetch(`${import.meta.env.BASE_URL}manifest.webmanifest?ping=${Date.now()}`, { method: 'HEAD', cache: 'no-store', signal: ctl.signal })
-    return true
-  } catch {
-    return false
-  } finally {
-    clearTimeout(timer)
-  }
-}
-
 /** Before a new game: true when it may start. */
-export async function checkBeforeGame(): Promise<boolean> {
+export async function checkBeforeGame(game: { ruleset?: string; mode?: string } = {}): Promise<boolean> {
   if (framed()) return true
-  if (await reachServer()) {
+  // the same call counts the game in the usage statistics (stats.ts)
+  if (await sendStats('game', game)) {
     if (failed) setFailed(0)
     return true
   }
@@ -49,7 +37,7 @@ export async function checkBeforeGame(): Promise<boolean> {
 
 /** Locked: try again (the lock screen's button, coming back online). */
 export async function retryServer(): Promise<boolean> {
-  const ok = await reachServer()
+  const ok = await sendStats('open')
   if (ok) setFailed(0)
   return ok
 }

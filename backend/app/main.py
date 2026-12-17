@@ -21,7 +21,8 @@ mimetypes.add_type("application/manifest+json", ".webmanifest")
 # files that must be revalidated on every load, or an installed app keeps an old build
 NO_CACHE = {"sw.js", "manifest.webmanifest"}
 from .engine.scoring import reference_table
-from .server.session import get_wallets, store
+from .server.session import get_stats, get_wallets, store
+from .server.stats import EVENTS, PLATFORMS
 from .server.wallets import START_COINS, valid_device
 
 logging.basicConfig(level=logging.INFO)
@@ -62,6 +63,31 @@ def config() -> dict:
         "defaults": rules.to_dict(),
         "reference": reference_table(rules),
     }
+
+
+class StatsEvent(BaseModel):
+    device: str = Field(max_length=64)
+    event: str = Field(max_length=16)
+    installed: bool = False  # opened as an installed app (display-mode standalone)
+    platform: str = Field("other", max_length=16)
+    ruleset: str | None = Field(None, max_length=24)
+    mode: str | None = Field(None, max_length=24)
+    version: str | None = Field(None, max_length=40)
+
+
+def _record(app_name: str, e: StatsEvent) -> None:
+    """Usage statistics (server/stats.py); anything malformed is dropped. Always 204: the app also uses this
+    call as its "can I reach the server" check, where any answer counts."""
+    if e.event in EVENTS and valid_device(e.device):
+        d = e.model_dump()
+        d["app"] = app_name
+        d["platform"] = e.platform if e.platform in PLATFORMS else "other"
+        get_stats().add(d)
+
+
+@app.post(f"{BASE}/api/stats", status_code=204)
+def stats_event(e: StatsEvent) -> None:
+    _record("main", e)
 
 
 @app.post(f"{BASE}/api/games")
@@ -158,6 +184,11 @@ def _mount_standalone(prefix: str, directory: Path, name: str) -> None:
     @app.get(f"{BASE}/{prefix}", include_in_schema=False)
     def redirect() -> RedirectResponse:
         return RedirectResponse(f"{BASE}/{prefix}/")
+
+    # the page posts its statistics next to itself (./api/stats), so each copy is told apart
+    @app.post(f"{BASE}/{prefix}/api/stats", status_code=204, include_in_schema=False)
+    def stats(e: StatsEvent) -> None:
+        _record(prefix, e)
 
     app.mount(f"{BASE}/{prefix}", _NoCacheHtml(directory=directory, html=True), name=name)
 

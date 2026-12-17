@@ -43,6 +43,8 @@ const backend = process.env.BACKEND_PORT ?? '8765'
 // Must match the backend's BASE_PATH (default /mahjong).
 const base = '/' + (process.env.BASE_PATH ?? '/mahjong').replace(/^\/+|\/+$/g, '')
 const basePrefix = base === '/' ? '' : base
+// the build's time, sent with the usage statistics so they show which version people run
+const build = { __BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16)) }
 
 // `vite build --mode standalone` (npm run build:standalone): the game runs fully in the browser (the engine is
 // in src/engine), so the output in dist-standalone/ is plain static files with relative paths that work from any
@@ -54,13 +56,14 @@ export default defineConfig(({ mode }) =>
     ? {
         base: './',
         plugins: [react(), manifest(true, mode === 'standalone-dev')],
-        define: { 'import.meta.env.VITE_STANDALONE': JSON.stringify('1') },
+        define: { 'import.meta.env.VITE_STANDALONE': JSON.stringify('1'), ...build },
         // one ~520 kB bundle (167 kB gzip) is fine for a game page
         build: { outDir: 'dist-standalone', emptyOutDir: true, chunkSizeWarningLimit: 800 },
       }
     : {
         base: basePrefix + '/',
         plugins: [react(), manifest(false)],
+        define: build,
         server: {
           port: 5173,
           proxy: {

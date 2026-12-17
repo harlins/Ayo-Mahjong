@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Usage statistics: install / open / new-game events with a random device id in `backend/data/stats.sqlite3`;
+  `scripts/stats.py` prints installed devices, active devices and games per day, table and mode.
 - Beginner table (default, top of the list): Hong Kong with no minimum faan, limit 8, Seven Pairs, discarder
   pays all, gambling at rate 100, Easy opponents.
 - Offline limit: after 10 games in a row started without reaching the server, the game is locked until it is
