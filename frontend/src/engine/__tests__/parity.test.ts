@@ -55,6 +55,7 @@ describe('bot games match Python', () => {
       const rules = HouseRules.fromDict(c.rules)
       const g = new Game(rules, { wall_tiles: [...c.wall], dealer: c.dealer, prevalent_wind: c.prevalent_wind })
       const bots = (c.levels as Level[]).map((l) => new HeuristicBot(l))
+      const replay = rules.ruleset === 'hk' && rules.min_points > 0 && (c.levels as Level[]).some((l) => l !== 'easy')
       const fcs = new Map<number, unknown>(c.forecasts.map((f: [number, unknown]) => [f[0], f[1]]))
       const actions: unknown[] = []
       let steps = 0
@@ -62,7 +63,9 @@ describe('bot games match Python', () => {
         steps++
         for (const s of g.awaiting()) {
           if (g.phase === 'ended' || !g.awaiting().includes(s)) continue
-          const a = bots[s].decide(g, s, g.legalActions(s))
+          // the TS bot plans its faan on a Hong Kong table with a minimum (the frozen Python bot does not):
+          // there the recorded Python actions are replayed, so the engine is still compared move by move
+          const a = replay ? c.actions[actions.length][1] : bots[s].decide(g, s, g.legalActions(s))
           expect([actions.length, s, a]).toEqual([actions.length, ...c.actions[actions.length]])
           actions.push([s, a])
           g.submit(s, a)

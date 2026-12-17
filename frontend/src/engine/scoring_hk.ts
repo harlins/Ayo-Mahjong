@@ -210,8 +210,9 @@ export function scoreWinHk(ctx: WinContext, rules: HouseRules): ScoreResult | nu
   if (best) {
     const b: ScoreResult = best
     cap(b, rules)
-    // 花不計起糊: flower faan are paid but do not count toward the minimum faan needed to win
-    const base = sumPoints(b.items.filter((i) => !FLOWER_KEYS.includes(i.key)))
+    // 花不計起糊: flower faan are paid but do not count toward the minimum faan needed to win, unless the
+    // table's house rule counts them
+    const base = rules.hk_flowers_count ? sumPoints(b.items) : sumPoints(b.items.filter((i) => !FLOWER_KEYS.includes(i.key)))
     b.min_total = Math.min(base, rules.point_cap || FULL_LIMIT)
   }
   return best

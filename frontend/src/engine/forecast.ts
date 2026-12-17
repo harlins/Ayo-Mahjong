@@ -153,7 +153,8 @@ function forecastHkMcr(game: Game, seat: number, counts: Counts, pongKinds: Set<
   const dragons = DRAGONS.filter((k) => have.has(k)).length
   if (game.rules.ruleset === 'hk') {
     items.push(...hkFlowerItems(flowers, seatWind))
-    extra = sumPoints(items) // flower faan do not count toward the minimum (花不計起糊)
+    // flower faan do not count toward the minimum (花不計起糊) unless the table's house rule counts them
+    if (!game.rules.hk_flowers_count) extra = sumPoints(items)
     if (have.has(27 + seatWind)) items.push(item('h_seat_wind', 1))
     if (have.has(27 + game.prevalent_wind)) items.push(item('h_prevalent_wind', 1))
     if (dragons) items.push(item('h_dragon', dragons, dragons))

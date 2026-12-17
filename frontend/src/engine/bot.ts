@@ -3,7 +3,8 @@
 import type { Action, Game } from './game'
 import { countsFromKinds, needed } from './hand'
 import { scoreWin } from './scoring'
-import { qualifying, winContext } from './stypes'
+import { hkFlowerItems } from './scoring_hk'
+import { type Meld, qualifying, sumPoints, winContext } from './stypes'
 import { NUM_PLAY_KINDS, Rng, argmax, countOf, isDragon, isHonor, isWind, tileKind } from './tiles'
 
 export type Level = 'easy' | 'normal' | 'hard'
@@ -130,7 +131,8 @@ export class HeuristicBot {
     for (const p of game.players) {
       if (p.seat !== seat && p.discards.slice(-6).some((d) => tileKind(d.tile) === kind)) base *= 0.5
     }
-    return base * threat
+    // on a table with a faan minimum most open hands are still far from winning: fold much less
+    return base * threat * (this.plans(game, seat) ? 0.3 : 1)
   }
 
   private waitPointsOk(game: Game, seat: number, kinds: number[], jokers: number, unseen: number[]): boolean {
@@ -171,9 +173,11 @@ export class HeuristicBot {
       const n = this.needed(game, kinds, j, setsNeeded)
       const acc = this.level === 'easy' ? 0 : this.acceptance(game, kinds, j, setsNeeded, n, unseen)
       let val = this.valueBias(game, seat, handKinds, k)
-      if (this.level !== 'easy' && n === 1 && game.rules.min_points > 0 && !this.waitPointsOk(game, seat, kinds, j, unseen)) val -= 8
+      // Hong Kong with a minimum: rank by the cheapest plan that still reaches the minimum faan, not raw speed
+      const plan = this.plans(game, seat) ? this.planNeeded(game, seat, kinds, p.melds, n, unseen) : n
+      if (plan === n && this.level !== 'easy' && n === 1 && game.rules.min_points > 0 && !this.waitPointsOk(game, seat, kinds, j, unseen)) val -= 8
       const dng = this.danger(game, seat, k, unseen)
-      let score = -100 * n + acc + 2 * val - dng * (n >= 3 ? 6 : 2.5)
+      let score = -100 * plan + acc + 2 * (plan === n ? val : 0) - dng * (n >= 3 ? 6 : 2.5)
       if (this.level === 'easy') score += this.rng.uniform(0, 170)
       cands.push({ action: a, needed: n, score })
     }
@@ -236,13 +240,124 @@ export class HeuristicBot {
         score = gain + (a.type === 'pong' ? 0.3 : 0)
       }
       if (this.level === 'easy' && this.rng.random() < 0.4) continue
-      if (this.level === 'hard' && a.type === 'chi' && this.prefersConcealed(game, seat)) continue
-      if (tile !== null && this.level !== 'easy' && a.type !== 'kong' && !this.claimKeepsValue(game, seat, a.type, tileKind(tile))) continue
+      if (tile !== null && this.plans(game, seat)) {
+        // Hong Kong with a minimum: claim when the plan that reaches the minimum gets closer, whatever the meld is
+        if (a.type !== 'kong' || a.tiles.length) {
+          const g = this.claimPlanGain(game, seat, a.type === 'chi' ? 'chow' : a.type, a.tiles.slice(0, a.type === 'kong' ? 3 : 2), tile)
+          if (g <= 0) continue
+          score = g + (a.type === 'pong' ? 0.3 : 0)
+        }
+      } else {
+        if (this.level === 'hard' && a.type === 'chi' && this.prefersConcealed(game, seat)) continue
+        if (tile !== null && this.level !== 'easy' && a.type !== 'kong' && !this.claimKeepsValue(game, seat, a.type, tileKind(tile))) continue
+      }
       if (best === null || score > best[0]) best = [score, a]
     }
     if (best === null) return { type: 'pass' }
     const a = best[1]
     return a.type === 'chi' ? { type: 'chi', tiles: a.tiles } : { type: a.type }
+  }
+
+  // ------------------------------------------------------------------ Hong Kong faan plans
+  /** Normal and Hard plan their faan on a Hong Kong table that has a minimum; Easy just builds fast. */
+  private plans(game: Game, _seat: number): boolean {
+    return this.level !== 'easy' && game.rules.ruleset === 'hk' && game.rules.min_points > 0
+  }
+
+  /** Faan the hand is sure to carry whatever shape it ends in: valuable honour pongs (a pair counts half),
+   *  a concealed hand, and flowers when the table counts them. */
+  private baseFaan(game: Game, seat: number, kinds: number[], melds: Meld[]): number {
+    const sw = 27 + game.seatWind(seat)
+    const pw = 27 + game.prevalent_wind
+    const worth = (k: number) => (isDragon(k) ? 1 : 0) + (k === sw ? 1 : 0) + (k === pw ? 1 : 0)
+    let f = 0
+    for (const m of melds) if (m.type !== 'chow') f += worth(m.kind)
+    const counts = countsFromKinds(kinds)
+    let pairs = 0
+    for (let k = 27; k < 34; k++) {
+      const w = worth(k)
+      if (!w) continue
+      if (counts[k] >= 3) f += w
+      else if (counts[k] === 2 && pairs++ < 2) f += 0.6 * w
+    }
+    if (melds.every((m) => m.type === 'kong' && m.concealed)) f += 0.5 // a concealed hand only adds faan with a self-draw or as part of a pattern
+    if (game.rules.hk_flowers_count) f += sumPoints(hkFlowerItems(game.players[seat].flowers.map(tileKind), game.seatWind(seat)))
+    return f
+  }
+
+  /** The tiles still needed by the cheapest plan that reaches the minimum faan, with a faan short counted as
+   *  extra tiles. Plans: as it stands, Half / Full Flush in each suit, All Pongs. */
+  planNeeded(game: Game, seat: number, kinds: number[], melds: Meld[], n0: number, unseen: number[]): number {
+    const min = game.rules.min_points
+    const setsNeeded = 4 - melds.length
+    const base = this.baseFaan(game, seat, kinds, melds)
+    const short = (v: number) => Math.max(0, min - v) * (this.level === 'hard' ? 1.6 : 1.2)
+    const allChows = melds.every((m) => m.type === 'chow')
+    // as it stands; a tenpai hand whose waits score enough is worth exactly its waits
+    let best = n0 + short(base + (allChows ? 0.5 : 0))
+    if (n0 === 1) {
+      const w = this.waitValue(game, seat, kinds, melds, unseen)
+      if (w.discard) best = 1
+      else if (w.zimo) best = Math.min(best, 1.5) // only a self-draw reaches the minimum
+    }
+    const counts = countsFromKinds(kinds)
+    for (let s = 0; s < 3; s++) {
+      if (melds.some((m) => m.kind < 27 && Math.floor(m.kind / 9) !== s)) continue
+      const c = counts.map((v, k) => (k >= 27 || Math.floor(k / 9) === s ? v : 0))
+      best = Math.min(best, needed(c, 0, setsNeeded, false) + short(base + 3))
+      if (!melds.some((m) => m.kind >= 27)) {
+        const pure = counts.map((v, k) => (k < 27 && Math.floor(k / 9) === s ? v : 0))
+        best = Math.min(best, needed(pure, 0, setsNeeded, false) + short(base + 7))
+      }
+    }
+    if (!melds.some((m) => m.type === 'chow')) best = Math.min(best, pongMissing(counts, setsNeeded, unseen) + short(base + 3))
+    return best
+  }
+
+  /** Live winning tiles of a tenpai hand that reach the minimum on a discard, or only on a self-draw. */
+  private waitValue(game: Game, seat: number, kinds: number[], melds: Meld[], unseen: number[]): { discard: number; zimo: number } {
+    const p = game.players[seat]
+    const setsNeeded = 4 - melds.length
+    const counts = countsFromKinds(kinds)
+    const out = { discard: 0, zimo: 0 }
+    for (let k = 0; k < NUM_PLAY_KINDS; k++) {
+      if (unseen[k] === 0) continue
+      counts[k]++
+      if (needed(counts, 0, setsNeeded, setsNeeded === 4 && game.rules.sevenPairsOk) === 0) {
+        for (const zimo of [false, true]) {
+          const ctx = winContext([...kinds, k], 0, melds, p.flowers.map(tileKind), game.seatWind(seat), game.prevalent_wind, { zimo, win_kind: k })
+          const res = scoreWin(ctx, game.rules)
+          if (res && qualifying(res) >= game.rules.min_points) {
+            out[zimo ? 'zimo' : 'discard'] += unseen[k]
+            break
+          }
+        }
+      }
+      counts[k]--
+    }
+    return out
+  }
+
+  /** How much closer a claim brings the best plan (before and after its best discard). */
+  private claimPlanGain(game: Game, seat: number, type: Meld['type'], used: number[], tile: number): number {
+    const p = game.players[seat]
+    const unseen = HeuristicBot.unseen(game, seat)
+    const [kinds] = this.split(game, p.hand)
+    const before = this.planNeeded(game, seat, kinds, p.melds, this.needed(game, kinds, 0, 4 - p.melds.length), unseen)
+    const rest = [...p.hand]
+    for (const t of used) rest.splice(rest.indexOf(t), 1)
+    const [rk] = this.split(game, rest)
+    const all = [...used, tile].map(tileKind)
+    const m: Meld = { type, kind: Math.min(...all), tiles: [...used, tile], concealed: false, from_seat: null, added: false }
+    const melds = [...p.melds, m]
+    if (type === 'kong') return before - this.planNeeded(game, seat, rk, melds, this.needed(game, rk, 0, 4 - melds.length), unseen) + 0.5
+    let after = 99
+    for (const k of new Set(rk)) {
+      const r = [...rk]
+      r.splice(r.indexOf(k), 1)
+      after = Math.min(after, this.planNeeded(game, seat, r, melds, this.needed(game, r, 0, 4 - melds.length), unseen))
+    }
+    return before - after
   }
 
   private claimKeepsValue(game: Game, seat: number, typ: string, k: number): boolean {
@@ -271,3 +386,25 @@ export class HeuristicBot {
     return this.needed(game, kinds, j, 4) <= 2
   }
 }
+
+/** Tiles missing for setsNeeded pongs + a pair, using only kinds that still have enough tiles left. */
+export function pongMissing(counts: number[], setsNeeded: number, unseen: number[]): number {
+  // dp[sets][pair] = fewest tiles missing
+  let dp = [[0, INF], ...Array.from({ length: setsNeeded }, () => [INF, INF])]
+  for (let k = 0; k < NUM_PLAY_KINDS; k++) {
+    const c = Math.min(counts[k], 3)
+    const avail = counts[k] + unseen[k]
+    const nd = dp.map((r) => [...r])
+    for (let s = 0; s <= setsNeeded; s++) {
+      for (let pr = 0; pr < 2; pr++) {
+        const v = dp[s][pr]
+        if (v >= INF) continue
+        if (s < setsNeeded && avail >= 3) nd[s + 1][pr] = Math.min(nd[s + 1][pr], v + 3 - c)
+        if (!pr && avail >= 2) nd[s][1] = Math.min(nd[s][1], v + Math.max(0, 2 - c))
+      }
+    }
+    dp = nd
+  }
+  return dp[setsNeeded][1]
+}
+const INF = 99

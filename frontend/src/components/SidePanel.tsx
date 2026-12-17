@@ -111,8 +111,8 @@ export function SidePanel() {
           <span className="min-badge">
             {t.minNeeded}: {minPoints}
             {ruleset === 'hk' && ` ${t.faan.toLowerCase()}`}
-            {/* Hong Kong and MCR leave flowers out of the minimum (ORAMA / KIM count them) */}
-            {(ruleset === 'hk' || ruleset === 'mcr') && <small className="min-note">{t.noFlowers}</small>}
+            {/* Hong Kong (unless its house rule counts them) and MCR leave flowers out of the minimum */}
+            {(ruleset === 'mcr' || (ruleset === 'hk' && !(rules as { hk_flowers_count?: boolean } | null)?.hk_flowers_count)) && <small className="min-note">{t.noFlowers}</small>}
           </span>
         </h3>
         <div className="ruleset-line">

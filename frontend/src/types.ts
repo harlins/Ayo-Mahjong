@@ -171,6 +171,7 @@ export interface Rules {
   hk_discard_pays?: 'all' | 'half'
   hk_seven_pairs?: boolean
   hk_flower_win?: boolean
+  hk_flowers_count?: boolean
 }
 
 export interface Wallet {

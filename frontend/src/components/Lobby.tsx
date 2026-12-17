@@ -23,6 +23,7 @@ const DEFAULT_RULES: Rules = {
   hk_discard_pays: 'all',
   hk_seven_pairs: false,
   hk_flower_win: false,
+  hk_flowers_count: false,
 }
 
 /** What each point table starts with when you pick it (the server fixes the rest). ORAMA 108 is a tournament
@@ -40,7 +41,7 @@ const TABLE_DEFAULTS: Record<Rules['ruleset'], Partial<Rules>> = {
  * lobby and the side panel recognise it by Hong Kong + minimum 0. */
 const BEGINNER: Partial<Rules> = {
   ruleset: 'hk', min_points: 0, point_cap: 8, use_jokers: false, match_mode: 'gambling', hk_spicy: 'half',
-  hk_discard_pays: 'all', hk_seven_pairs: true, hk_flower_win: false,
+  hk_discard_pays: 'all', hk_seven_pairs: true, hk_flower_win: false, hk_flowers_count: false,
 }
 export const isBeginner = (r: { ruleset?: string; min_points?: number } | null | undefined) => r?.ruleset === 'hk' && Number(r.min_points) === 0
 
@@ -236,6 +237,12 @@ export function Lobby() {
                   <input type="checkbox" checked={!!rules.hk_flower_win} onChange={(e) => set('hk_flower_win', e.target.checked)} />
                   {t.hkFlowerWin}
                 </label>
+                {!beginner && (
+                  <label className="check">
+                    <input type="checkbox" checked={!!rules.hk_flowers_count} onChange={(e) => set('hk_flowers_count', e.target.checked)} />
+                    {t.hkFlowersCount}
+                  </label>
+                )}
               </>
             ) : !mcr && (
               <>
