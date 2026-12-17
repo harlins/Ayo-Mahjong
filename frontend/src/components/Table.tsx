@@ -382,29 +382,7 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
   const t = DICTS[lang]
   const [confirm, setConfirm] = useState<number | null>(null)
   const [hint, setHint] = useState<string | null>(null)
-  // the tiles-left bubbles are a learning aid shown on demand (a button at the top right of your hand)
-  const [showLeft, setShowLeft] = useState(() => {
-    try {
-      return localStorage.getItem('jmi.showLeft') === '1'
-    } catch {
-      return false
-    }
-  })
-  const toggleLeft = () => {
-    setShowLeft((v) => {
-      try {
-        localStorage.setItem('jmi.showLeft', v ? '0' : '1')
-      } catch {
-        /* no storage: the choice lasts this visit */
-      }
-      return !v
-    })
-  }
-  const leftButton = (
-    <button type="button" className={`left-toggle${showLeft ? ' on' : ''}`} aria-pressed={showLeft} onClick={toggleLeft} title={t.leftToggleTip}>
-      {t.leftToggle}
-    </button>
-  )
+  const showLeft = useStore((s) => s.showLeft)
   const hoverKind = useStore((s) => s.hoverKind)
   const setHoverKind = useStore((s) => s.setHoverKind)
   const me = view.players[HUMAN]
@@ -521,10 +499,7 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
     >
       {phone ? (
         <>
-          <div className="hint-row">
-            <div className={`turn-hint${myTurn ? '' : ' idle'}`}>{myTurn ? hintText : '\u00a0'}</div>
-            {leftButton}
-          </div>
+          <div className={`turn-hint${myTurn ? '' : ' idle'}`}>{myTurn ? hintText : '\u00a0'}</div>
           {rows.map((row, i) => (
             <div key={i} className="hand-tiles">
               {row.map(renderTile)}
@@ -536,7 +511,7 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
       ) : (
         <>
           <div className="hand-tiles">
-            {leftButton}
+            <LeftToggle />
             {main.map(renderTile)}
             {drawn !== null && <div className="drawn-gap" style={{ width: tileW * 0.35 }} />}
             {drawn !== null && renderTile(drawn)}
@@ -751,7 +726,7 @@ function PhoneStrip({ view, bottom, width }: { view: GameView; bottom: number; w
   const fw = 16
   // melds share what is left after the avatar (≈ 96 px) and the flowers
   const meldTiles = me.melds.reduce((n, m) => n + m.tiles.length, 0) + me.melds.length * 0.3
-  const avail = width - 100 - me.flowers.length * (fw + 2) - 8
+  const avail = width - 100 - me.flowers.length * (fw + 2) - 8 - 84 // 84: the Tiles left button
   const mw = Math.max(12, Math.min(26, avail / Math.max(meldTiles, 1)))
   return (
     <div className="phone-strip" style={{ bottom, left: PH_PAD, right: PH_PAD, height: PH_STRIP }}>
@@ -778,6 +753,20 @@ function PhoneStrip({ view, bottom, width }: { view: GameView; bottom: number; w
           <MeldView key={i} m={m} width={mw} jokers={jokers} fresh={spotlight?.seat === HUMAN && spotlight.meldIndex === i} />
         ))}
       </div>
+      <LeftToggle />
     </div>
+  )
+}
+
+/** The "Tiles left" button: shows or hides the tiles-left bubbles on your hand. Above the top right of your hand,
+ *  or on a phone at the end of your own row (avatar, coins, flowers, melds). */
+function LeftToggle() {
+  const showLeft = useStore((s) => s.showLeft)
+  const toggleLeft = useStore((s) => s.toggleLeft)
+  const t = DICTS[useStore((s) => s.lang)]
+  return (
+    <button type="button" className={`left-toggle${showLeft ? ' on' : ''}`} aria-pressed={showLeft} onClick={toggleLeft} title={t.leftToggleTip}>
+      {t.leftToggle}
+    </button>
   )
 }
