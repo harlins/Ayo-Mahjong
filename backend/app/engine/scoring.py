@@ -10,6 +10,8 @@ from dataclasses import dataclass, field
 
 from .hand import Group, counts_from_kinds, decompositions, seven_pairs
 from .rules import HouseRules
+from .scoring_hk import HK_NAMES, hk_instant, hk_reference, score_win_hk
+from .scoring_mcr import MCR_NAMES, mcr_reference, score_win_mcr
 from .scoring_orama import INSTANT_POINTS, ORAMA_NAMES, orama_reference, score_win_orama
 from .tiles import (
     GREEN_DRAGON,
@@ -85,7 +87,8 @@ class ScoreItem:
     count: int = 1
 
     def to_dict(self) -> dict:
-        en, local, zh = NAMES.get(self.key) or ORAMA_NAMES[self.key]
+        en, local, zh = NAMES.get(self.key) or ORAMA_NAMES.get(self.key) or HK_NAMES.get(self.key) \
+            or MCR_NAMES[self.key]
         return {"key": self.key, "en": en, "local": local, "zh": zh, "points": self.points,
                 "count": self.count}
 
@@ -120,6 +123,12 @@ class WinContext:
     robbing_kong: bool = False
     heavenly: bool = False
     earthly: bool = False
+    # used by the Hong Kong and MCR tables
+    win_kind: int | None = None  # kind of the winning tile (None: a dealt hand, nothing drawn yet)
+    win_visible: int = 0  # other copies of the winning tile visible on the table (discards, exposed melds)
+    last_discard: bool = False  # won on the very last discard of the hand
+    replacement_kong: bool = False  # self-drawn on a Kong replacement (``replacement`` includes flowers)
+    knitted: list[int] | None = None  # MCR: the knitted straight in this reading
 
 
 @dataclass
@@ -129,11 +138,17 @@ class ScoreResult:
     groups: list[Group]
     capped: bool = False
     instant: str | None = None
+    min_total: int | None = None  # what counts toward the minimum when it differs (MCR: without flowers)
+
+    @property
+    def qualifying(self) -> int:
+        return self.total if self.min_total is None else self.min_total
 
     def to_dict(self) -> dict:
         return {
             "items": [i.to_dict() for i in self.items],
             "total": self.total,
+            "min_total": self.qualifying,
             "capped": self.capped,
             "instant": self.instant,
             "groups": [
@@ -177,6 +192,8 @@ def is_instant_win(jokers_in_hand: int, flowers: list[int], joker_set_size: int)
 
 
 def instant_score(kind: str, rules: HouseRules) -> ScoreResult:
+    if rules.ruleset == "hk":
+        return hk_instant(rules)
     if rules.orama:
         key = "o_eight_flowers" if kind == "eight_flowers" else "o_four_jokers"
         return ScoreResult([ScoreItem(key, INSTANT_POINTS)], INSTANT_POINTS, [], instant=kind)
@@ -303,6 +320,10 @@ def score_win(ctx: WinContext, rules: HouseRules) -> ScoreResult | None:
     """Best score for a structurally complete hand, or None if the hand is not complete."""
     if rules.orama:
         return score_win_orama(ctx, rules)
+    if rules.ruleset == "hk":
+        return score_win_hk(ctx, rules)
+    if rules.ruleset == "mcr":
+        return score_win_mcr(ctx, rules)
     counts = counts_from_kinds(ctx.concealed_kinds)
     sets_needed = 4 - len(ctx.melds)
     candidates: list[tuple[list[Group], bool]] = []
@@ -333,6 +354,10 @@ def kong_points(meld: Meld) -> int:
 def reference_table(rules: HouseRules) -> list[dict]:
     if rules.orama:
         return orama_reference(rules)
+    if rules.ruleset == "hk":
+        return hk_reference(rules)
+    if rules.ruleset == "mcr":
+        return mcr_reference(rules)
     v = rules.values
 
     def row(key: str, pts: str, section: str) -> dict:

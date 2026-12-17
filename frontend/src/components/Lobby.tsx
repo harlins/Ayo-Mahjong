@@ -18,7 +18,26 @@ const DEFAULT_RULES: Rules = {
   rate: 100,
   gambling_kong_pay: false,
   claim_timeout_s: 10,
+  hk_spicy: 'half',
+  hk_discard_pays: 'all',
 }
+
+/** What each point table starts with when you pick it (the server fixes the rest). */
+const TABLE_DEFAULTS: Record<Rules['ruleset'], Partial<Rules>> = {
+  kim_classic: { min_points: 5, point_cap: null, use_jokers: true },
+  orama108: { min_points: 5, point_cap: null, use_jokers: true },
+  hk: { min_points: 3, point_cap: 10, use_jokers: false, rate: 50 },
+  mcr: { min_points: 8, point_cap: null, use_jokers: false, rate: 50 },
+}
+
+/** The biggest single payment of one hand, in points before the rate: HK = the limit's base (faan table),
+ *  MCR = 8 + an 88-point hand with a few extras. Used to keep one limit hand inside the 10,000-coin start. */
+const hkLimitBase = (cap: number, spicy: string) => (spicy === 'full' ? 2 ** cap : [1, 2, 4, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384][cap])
+const MCR_TOP = 8 + 100
+
+/** Suggested rate: the largest round stake where one limit hand costs at most about 6,400 of the 10,000 coins
+ *  (as much as ORAMA's biggest simulated loss at its rate 100). Half spicy at limit 10 gives 50. */
+const suggestRate = (top: number) => [100, 50, 25, 20, 10, 5, 2, 1].find((r) => top * r <= 6400) ?? 1
 
 /** New game / settings: opponents' difficulty and every house rule from rulebook §7. */
 export function Lobby() {
@@ -36,7 +55,7 @@ export function Lobby() {
   const [rules, setRules] = useState<Rules>(() => {
     const r = { ...DEFAULT_RULES, ...(last?.rules ?? {}) } as Rules
     // 50 was the old default: a remembered 50 most likely was never chosen, so move it to the new 100
-    if (r.rate === 50) r.rate = DEFAULT_RULES.rate
+    if (r.rate === 50 && (r.ruleset === 'orama108' || r.ruleset === 'kim_classic')) r.rate = DEFAULT_RULES.rate
     // ORAMA 108 became the default: a remembered classic table was most likely never chosen, so move it once
     if (!localStorage.getItem('jmi.orama-default')) {
       r.ruleset = DEFAULT_RULES.ruleset
@@ -48,6 +67,18 @@ export function Lobby() {
   const llm = !!config?.llm_available
   // ORAMA 108 fixes these table rules itself (the server enforces them too)
   const orama = rules.ruleset === 'orama108'
+  const hk = rules.ruleset === 'hk'
+  const mcr = rules.ruleset === 'mcr'
+  // Hong Kong and MCR are played without Jokers and set their own table rules
+  const fixedTable = orama || hk || mcr
+  const pickTable = (rs: Rules['ruleset']) => setRules((r) => ({ ...r, ruleset: rs, ...TABLE_DEFAULTS[rs] }))
+  // Hong Kong: the limit and the faan table decide how big one hand can get, so the stake follows them
+  const setHk = (patch: Partial<Rules>) =>
+    setRules((r) => {
+      const n = { ...r, ...patch }
+      return { ...n, rate: suggestRate(hkLimitBase(n.point_cap ?? 10, n.hk_spicy ?? 'half')) }
+    })
+  const topLoss = hk ? hkLimitBase(rules.point_cap ?? 10, rules.hk_spicy ?? 'half') : mcr ? MCR_TOP : null
   const botNames = ['Sari', 'Budi', 'Wayan']
 
   const start = () => {
@@ -105,32 +136,73 @@ export function Lobby() {
             <legend>{t.houseRules}</legend>
             <label>
               {t.ruleset}
-              <select value={rules.ruleset} onChange={(e) => set('ruleset', e.target.value as Rules['ruleset'])}>
-                <option value="kim_classic">{t.rulesets.kim_classic}</option>
+              <select value={rules.ruleset} onChange={(e) => pickTable(e.target.value as Rules['ruleset'])}>
                 <option value="orama108">{t.rulesets.orama108}</option>
+                <option value="kim_classic">{t.rulesets.kim_classic}</option>
+                <option value="hk">{t.rulesets.hk}</option>
+                <option value="mcr">{t.rulesets.mcr}</option>
               </select>
             </label>
-            {orama && (
+            {fixedTable && (
               <div className="rate-note">
-                <small>{t.oramaFixed}</small>
+                <small>{orama ? t.oramaFixed : hk ? t.hkFixed : t.mcrFixed}</small>
               </div>
             )}
-            <label>
-              {t.minPoints}
-              <select value={rules.min_points} onChange={(e) => set('min_points', Number(e.target.value))}>
-                {[0, 3, 5].map((v) => (
-                  <option key={v} value={v}>{t.minOpts[v]}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {t.jokerMode}
-              <select value={rules.use_jokers ? 'on' : 'off'} onChange={(e) => set('use_jokers', e.target.value === 'on')}>
-                <option value="on">{t.jokerModes.on}</option>
-                <option value="off">{t.jokerModes.off}</option>
-              </select>
-            </label>
-            {rules.use_jokers && !orama && (
+            {hk ? (
+              <>
+                <label>
+                  {t.minFaan}
+                  <select value={rules.min_points} onChange={(e) => set('min_points', Number(e.target.value))}>
+                    {[0, 1, 3].map((v) => (
+                      <option key={v} value={v}>{t.minOptsHk[v]}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t.hkCap}
+                  <select value={rules.point_cap ?? 10} onChange={(e) => setHk({ point_cap: Number(e.target.value) })}>
+                    {[8, 10, 13].map((v) => (
+                      <option key={v} value={v}>{t.hkCapOpts[v]}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t.hkSpicy}
+                  <select value={rules.hk_spicy ?? 'half'} onChange={(e) => setHk({ hk_spicy: e.target.value as Rules['hk_spicy'] })}>
+                    {Object.entries(t.hkSpicyOpts).map(([k, v]) => (
+                      <option key={k} value={k}>{v}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t.hkPays}
+                  <select value={rules.hk_discard_pays ?? 'all'} onChange={(e) => set('hk_discard_pays', e.target.value as Rules['hk_discard_pays'])}>
+                    {Object.entries(t.hkPaysOpts).map(([k, v]) => (
+                      <option key={k} value={k}>{v}</option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            ) : !mcr && (
+              <>
+                <label>
+                  {t.minPoints}
+                  <select value={rules.min_points} onChange={(e) => set('min_points', Number(e.target.value))}>
+                    {[0, 3, 5].map((v) => (
+                      <option key={v} value={v}>{t.minOpts[v]}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t.jokerMode}
+                  <select value={rules.use_jokers ? 'on' : 'off'} onChange={(e) => set('use_jokers', e.target.value === 'on')}>
+                    <option value="on">{t.jokerModes.on}</option>
+                    <option value="off">{t.jokerModes.off}</option>
+                  </select>
+                </label>
+              </>
+            )}
+            {rules.use_jokers && !fixedTable && (
               <label>
                 {t.jokerDiscard}
                 <select value={rules.kim_discard_rule} onChange={(e) => set('kim_discard_rule', e.target.value as Rules['kim_discard_rule'])}>
@@ -140,7 +212,7 @@ export function Lobby() {
                 </select>
               </label>
             )}
-            {!orama && (
+            {!fixedTable && (
               <label>
                 {t.pointCap}
                 <select value={rules.point_cap ?? ''} onChange={(e) => set('point_cap', e.target.value ? Number(e.target.value) : null)}>
@@ -153,7 +225,7 @@ export function Lobby() {
             <label>
               {t.matchMode}
               <select value={rules.match_mode} onChange={(e) => set('match_mode', e.target.value as Rules['match_mode'])}>
-                <option value="tournament">{t.tournament}</option>
+                <option value="tournament">{t.tournamentN(mcr ? 16 : 8)}</option>
                 <option value="gambling">{t.gambling}</option>
               </select>
             </label>
@@ -164,8 +236,9 @@ export function Lobby() {
                   <input type="number" min={1} max={10000} value={rules.rate} onChange={(e) => set('rate', Math.max(1, Number(e.target.value) || 100))} />
                 </label>
                 <div className="rate-note">
-                  <small>{t.rateHint}</small>
-                  <small>{t.rateRule(rules.rate)}</small>
+                  <small>{topLoss ? t.rateHintTable(suggestRate(topLoss), topLoss * rules.rate) : t.rateHint}</small>
+                  <small>{hk ? t.rateRuleHk(rules.rate) : mcr ? t.rateRuleMcr(rules.rate) : t.rateRule(rules.rate)}</small>
+                  {(hk || mcr) && <small>{hk ? t.rateRefHk : t.rateRefMcr}</small>}
                   <small>{t.freshCoins}</small>
                 </div>
               </>
@@ -174,7 +247,7 @@ export function Lobby() {
               {t.claimTimer}
               <input type="number" min={3} max={60} value={rules.claim_timeout_s} onChange={(e) => set('claim_timeout_s', Number(e.target.value) || 10)} />
             </label>
-            {!orama && (<>
+            {!orama && !mcr && (<>
             <label className="check">
               <input type="checkbox" checked={rules.allow_multiple_winners} onChange={(e) => set('allow_multiple_winners', e.target.checked)} />
               {t.multiWin}
@@ -184,16 +257,18 @@ export function Lobby() {
               {t.missedLock}
             </label>
             {/* gambling never pays Kong points, so this option only applies to tournaments */}
-            {rules.match_mode === 'tournament' && (
+            {rules.match_mode === 'tournament' && !hk && (
               <label className="check">
                 <input type="checkbox" checked={rules.kong_paid_on_draw} onChange={(e) => set('kong_paid_on_draw', e.target.checked)} />
                 {t.kongOnDraw}
               </label>
             )}
-            <label className="check">
-              <input type="checkbox" checked={rules.added_kong_from_discard} onChange={(e) => set('added_kong_from_discard', e.target.checked)} />
-              {t.kongFromDiscard}
-            </label>
+            {!hk && (
+              <label className="check">
+                <input type="checkbox" checked={rules.added_kong_from_discard} onChange={(e) => set('added_kong_from_discard', e.target.checked)} />
+                {t.kongFromDiscard}
+              </label>
+            )}
             </>)}
           </fieldset>
         </div>

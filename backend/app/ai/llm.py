@@ -32,6 +32,21 @@ SUIT_NAMES = ["characters", "dots", "bamboo"]
 REPLAN_EVERY = 3  # own turns between routine re-plans
 LATE_WALL = 20  # live tiles left that count as "late"
 
+HK_TEXT = ("Point table Hong Kong (faan; replaces the summary above, no Jokers): Common Hand all chows 1, "
+           "All Triplets 3, Mixed One Suit 3, All One Suit 7, Mixed Orphans 1, Seven Pairs 4, Small Dragons 5, "
+           "Great Dragons 8, Small Winds 6, seat / prevailing wind pong 1, each dragon pong 1, Self-drawn 1, "
+           "Concealed 1, own flower or season 1, no flowers 1; limit hands (All Honors, All Terminals, Four "
+           "Concealed Pungs, Nine Gates 10; Great Winds, Thirteen Orphans, All Kongs 13) are capped at the table "
+           "limit. The minimum is in faan.")
+MCR_TEXT = ("Point table Chinese Official MCR (replaces the summary above, no Jokers): 81 fan; at least 8 points "
+            "without flowers to win. Useful routes: Mixed Triple Chow 8 (same chow in all three suits), Mixed "
+            "Straight 8 (123/456/789 across the suits), Pure Straight 16, Half Flush 6, All Pungs 6, Full Flush "
+            "24, Seven Pairs 24, All Types 6, Chicken Hand 8 (no other fan at all). Small extras: All Chows 2, "
+            "Concealed Hand 2, dragon / seat / prevalent wind pong 2, Pure or Mixed Double Chow 1, Short Straight "
+            "1, No Honors 1, One Voided Suit 1, Self-drawn 1, waits on a single tile 1. Flowers 1 each but not "
+            "toward the 8.")
+
+
 SYSTEM_PROMPT = """You are the strategist for a bot playing Joker Mahjong Indonesia (Indonesian mahjong with Jokers).
 Rules summary:
 - 144 tiles: Characters (M), Dots (P), Bamboo (S) 1-9, winds E S W N, dragons RD GD WD, red flowers RF1-4, black flowers BF1-4.
@@ -93,7 +108,8 @@ class LLMBot:
              "All Flush 15/25, Big 3 Dragons 20/30, All Honors 20/30, each Joker +1, No Joker +2, Self-drawn +1, "
              "Closed +1 (both: +3), red dragon pong +2, other dragon / seat / round wind pong +1, pair of 2s or 8s "
              "+1. Kongs are paid apart and do not count toward the minimum.")
-            if game.rules.orama else "Point table: as in the rules summary.",
+            if game.rules.orama else HK_TEXT if game.rules.ruleset == "hk"
+            else MCR_TEXT if game.rules.ruleset == "mcr" else "Point table: as in the rules summary.",
             (f"Joker indicator {kind_code(game.wall.indicator_kind)}; Jokers: "
              + ", ".join(kind_code(k) for k in sorted(game.jokers)) + " (marked * in hands).")
             if game.jokers else "No Jokers in this game: every tile is itself.",

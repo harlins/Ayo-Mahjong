@@ -54,7 +54,13 @@ export interface Winner {
   zimo: boolean
   points: number
   hand: number[]
-  score: { items: ScoreItem[]; total: number; capped: boolean; instant: string | null }
+  score: {
+    items: ScoreItem[]
+    total: number
+    capped: boolean
+    instant: string | null
+    groups?: { type: string; kind: number; jokers: number; concealed: boolean }[]
+  }
 }
 
 export interface HandResult {
@@ -86,7 +92,9 @@ export interface HandRecord {
   prevalent_wind: number
   result: HandResult
   deltas: number[]
-  lines: { from: number | null; to: number; amount: number; why: string }[]
+  lines: { from: number | null; to: number; amount: number; why: string; calc?: string }[]
+  // Hong Kong / MCR: how the winner's score became payments
+  conv?: { seat: number; kind: 'hk' | 'mcr'; faan?: number; base?: number; spicy?: string; points?: number }[]
   scores: number[]
   match_over: boolean
   replaced?: { seat: number; old: string; new: string }[]
@@ -145,7 +153,7 @@ export interface StateMsg {
 }
 
 export interface Rules {
-  ruleset: 'kim_classic' | 'orama108'
+  ruleset: 'kim_classic' | 'orama108' | 'hk' | 'mcr'
   use_jokers: boolean
   min_points: number
   kim_discard_rule: 'locked' | 'allow_burn' | 'allow_deadhand'
@@ -159,6 +167,8 @@ export interface Rules {
   rate: number
   gambling_kong_pay: boolean
   claim_timeout_s: number
+  hk_spicy?: 'half' | 'full'
+  hk_discard_pays?: 'all' | 'half'
 }
 
 export interface Wallet {

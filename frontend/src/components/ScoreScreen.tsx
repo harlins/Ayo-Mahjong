@@ -4,7 +4,7 @@ import { useStore } from '../store'
 import { DICTS } from '../i18n'
 import { Tile } from './Tile'
 import { MeldView } from './Table'
-import { sortTiles, tileKind } from '../tiles'
+import { groupHand, sortTiles, tileKind } from '../tiles'
 import { avatarUrl } from '../avatar'
 
 const AVATAR_COLORS = ['#3b82f6', '#e8743b', '#a855f7', '#14b8a6']
@@ -24,6 +24,7 @@ export function ScoreScreen() {
   const t = DICTS[lang]
   const [peek, setPeek] = useState(false)
   const [openSeat, setOpenSeat] = useState<number | null>(null)
+  const [award, setAward] = useState(false)
   const rec = state?.hand_end
   if (!state || !rec) return null
   const view = state.view
@@ -33,6 +34,8 @@ export function ScoreScreen() {
   const matchOver = rec.match_over
   const tournament = state.match.mode === 'tournament'
   const orama = tournament
+  // Hong Kong / MCR: the server says how the score became payments (faan table, 8 + points)
+  const convOf = (seat: number) => (rec.conv ?? []).find((c) => c.seat === seat)
 
   // kong points are paid to the kong maker on top of the win; show them so the deltas add up
   const kongPay = new Map<number, { total: number; lines: number[] }>()
@@ -61,7 +64,8 @@ export function ScoreScreen() {
       let label = t.why[l.why] ?? l.why
       if (l.why === 'kong') label += ` ${t.kongKind(l.amount / rate >= 6)}`
       if (l.from !== null) label += ` · ${gain ? t.fromWho(names[l.from]) : t.toWho(names[l.to])}`
-      out.push({ label, calc: formula(l.why, l.amount, l.why === 'defended' ? res.winners[0]?.seat ?? l.to : l.to), amount: gain ? l.amount : -l.amount })
+      const calc = l.calc ?? formula(l.why, l.amount, l.why === 'defended' ? res.winners[0]?.seat ?? l.to : l.to)
+      out.push({ label, calc, amount: gain ? l.amount : -l.amount })
     }
     // say why a seat got nothing from the win itself (a Kong line alone does not explain that)
     if (!out.some((o) => !o.label.startsWith(t.why.kong))) {
@@ -80,7 +84,11 @@ export function ScoreScreen() {
 
   const ranking = [0, 1, 2, 3]
     .map((s) => ({ seat: s, delta: rec.deltas[s], total: rec.scores[s] }))
-    .sort((a, b) => (matchOver ? b.total - a.total : b.delta - a.delta))
+    .sort((a, b) => b.delta - a.delta)
+
+  if (award) {
+    return <AwardScreen onBack={() => setAward(false)} />
+  }
 
   if (peek) {
     return (
@@ -98,6 +106,8 @@ export function ScoreScreen() {
           const melds = view.players[w.seat].melds
           const concealed = sortTiles(w.hand.filter((x) => x !== res.tile || w.zimo))
           const winTile = res.tile
+          // the hand split into the sets it was scored with; the winning tile sits inside its set
+          const grouped = groupHand(w.hand, w.score.groups ?? [], jokers)
           return (
             <div key={w.seat} className="winner-block">
               <div className="winner-title">
@@ -108,12 +118,22 @@ export function ScoreScreen() {
                 {melds.map((m, i) => (
                   <MeldView key={i} m={m} width={HAND_W} jokers={jokers} />
                 ))}
-                <div className="meld">
-                  {concealed.map((x) => (
+                {grouped ? (
+                  grouped.map((set, gi) => (
+                    <div key={gi} className="meld">
+                      {set.map((x) => (
+                        <Tile key={x} id={x} width={HAND_W} joker={jokers.has(tileKind(x))} highlight={x === winTile} />
+                      ))}
+                    </div>
+                  ))
+                ) : (
+                  <div className="meld">
+                    {concealed.map((x) => (
                       <Tile key={x} id={x} width={HAND_W} joker={jokers.has(tileKind(x))} highlight={w.zimo && x === winTile} />
-                  ))}
-                </div>
-                {!w.zimo && winTile !== null && (
+                    ))}
+                  </div>
+                )}
+                {!grouped && !w.zimo && winTile !== null && (
                   <div className="meld win-tile">
                     <Tile id={winTile} width={HAND_W} highlight joker={jokers.has(tileKind(winTile))} />
                   </div>
@@ -155,17 +175,24 @@ export function ScoreScreen() {
               </div>
               <div className="score-total">
                 <span className="total-badge">
-                  {w.points} {t.points}
+                  {w.points} {convOf(w.seat)?.kind === 'hk' ? t.faan : t.points}
                 </span>
                 {w.score.capped && <small> (cap)</small>}
-                {!tournament && state.match.rate && (
+                {convOf(w.seat) ? (
+                  <span className="conversion">
+                    {convOf(w.seat)!.kind === 'hk'
+                      ? t.hkConv(convOf(w.seat)!.faan ?? w.points, convOf(w.seat)!.base ?? 0, convOf(w.seat)!.spicy ?? 'half')
+                      : t.mcrConv(w.points)}
+                    {!tournament && state.match.rate ? ` · × ${state.match.rate}` : ''}
+                  </span>
+                ) : !tournament && state.match.rate && (
                   <span className="conversion">
                     {w.zimo ? `Zi-Mo: 3 × ${w.points} × ${state.match.rate}` : `${t.winOnDiscard}: 3 × ${w.points} × ${state.match.rate}`}
                     {' = '}
                     {(3 * w.points * state.match.rate).toLocaleString()}
                   </span>
                 )}
-                {tournament && (
+                {tournament && !convOf(w.seat) && (
                   <span className="conversion">{w.zimo ? (orama ? t.conversion.zimo : t.conversion.zimoSplit) : (orama ? t.conversion.discard : t.conversion.discardPays)}{orama ? ' · ORAMA' : ''}</span>
                 )}
               </div>
@@ -190,9 +217,7 @@ export function ScoreScreen() {
       <div className="score-right">
         {rec.player_bankrupt ? (
           <div className="match-over broke">{t.bankrupt} {t.bankruptMsg}</div>
-        ) : (
-          matchOver && <div className="match-over">{t.final}</div>
-        )}
+        ) : null}
         {(rec.replaced ?? []).map((r) => (
           <div key={r.seat} className="replaced-note">{t.replacedBot(r.old, r.new)}</div>
         ))}
@@ -255,14 +280,83 @@ export function ScoreScreen() {
               {t.resetCoins(10000)}
             </button>
           ) : matchOver ? (
-            <button className="btn primary big" onClick={() => setShowLobby(true)}>
-              {t.newMatch}
+            <button className="btn primary big" onClick={() => setAward(true)}>
+              {t.seeFinal}
             </button>
           ) : (
             <button className="btn primary big" onClick={next}>
               {t.ok}
             </button>
           )}
+        </div>
+      </div>
+    </motion.div>
+  )
+}
+
+/** After the last game of a tournament: the champion big in the middle, every player's total beside it. */
+function AwardScreen({ onBack }: { onBack: () => void }) {
+  const state = useStore((s) => s.state)
+  const lang = useStore((s) => s.lang)
+  const setShowLobby = useStore((s) => s.setShowLobby)
+  const t = DICTS[lang]
+  if (!state?.hand_end) return null
+  const names = state.match.names
+  const scores = state.hand_end.scores
+  const order = [0, 1, 2, 3].sort((a, b) => scores[b] - scores[a] || a - b)
+  // equal totals share a place
+  const place = (seat: number) => 1 + order.filter((o) => scores[o] > scores[seat]).length
+  const champs = order.filter((s) => place(s) === 1)
+  const nameOf = (seat: number) => (seat === 0 ? names[0] || t.you : names[seat])
+  return (
+    <motion.div className="score-overlay award" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+      <div className="award-main">
+        <motion.div className="award-trophy" initial={{ scale: 0.2, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 12 }}>
+          🏆
+        </motion.div>
+        <div className="award-title">{champs.length > 1 ? t.champions : t.champion}</div>
+        <div className="award-champs">
+          {champs.map((s) => (
+            <motion.div key={s} className="award-champ" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.35 }}>
+              <div className="award-pic" style={{ background: AVATAR_COLORS[s] }}>
+                <img className="face" src={avatarUrl(names[s])} alt={names[s]} draggable={false} />
+              </div>
+              <div className="award-name">{nameOf(s)}</div>
+              <div className="award-points">
+                {scores[s].toLocaleString()} {t.points}
+              </div>
+            </motion.div>
+          ))}
+        </div>
+        {state.match.games_total && <div className="award-sub">{t.afterGames(state.match.games_total)}</div>}
+      </div>
+      <div className="score-right award-list">
+        <div className="match-over">{t.final}</div>
+        {order.map((s, i) => (
+          <motion.div
+            key={s}
+            className={`rank-row${place(s) === 1 ? ' first' : ''}`}
+            initial={{ opacity: 0, x: 30 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.5 + i * 0.12 }}
+          >
+            <span className="rank-ord">{ORD[place(s) - 1]}</span>
+            <div className="rank-pic" style={{ background: AVATAR_COLORS[s] }}>
+              <img className="face" src={avatarUrl(names[s])} alt={names[s]} draggable={false} />
+            </div>
+            <div className="rank-info">
+              <div className="rank-name">{nameOf(s)}</div>
+              <div className="rank-delta">{scores[s].toLocaleString()}</div>
+            </div>
+          </motion.div>
+        ))}
+        <div className="score-buttons">
+          <button className="btn ghost" onClick={onBack} title={t.back}>
+            ←
+          </button>
+          <button className="btn primary big" onClick={() => setShowLobby(true)}>
+            {t.newMatch}
+          </button>
         </div>
       </div>
     </motion.div>

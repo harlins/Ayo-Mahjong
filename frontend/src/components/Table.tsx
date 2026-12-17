@@ -32,6 +32,8 @@ export function Table() {
   const { w, h } = useSize(wrap)
   const spotlight = useStore((s) => s.spotlight)
   const t = DICTS[useStore((s) => s.lang)]
+  const ruleset = useStore((s) => (s.rules as { ruleset?: string } | null)?.ruleset)
+  const jokerless = ruleset === 'hk' || ruleset === 'mcr'
   if (!state) return <div className="table-wrap" ref={wrap} />
   const view = state.view
   const handW = Math.max(30, Math.min(64, (w - 40) / 19.5))
@@ -49,7 +51,9 @@ export function Table() {
           <span className="coin" /> {t.rateBadge(state.match.rate)}
         </div>
       )}
-      {/* portrait only (CSS): the side panel is below the table, so keep the Joker in view here */}
+      {/* portrait only (CSS): the side panel is below the table, so keep the Joker in view here (Hong Kong and
+          MCR have no Jokers: then only for an offer or a claim spotlight) */}
+      {(view.indicator !== null || spotlight || offerOf(view) !== null || !jokerless) && (
       <div className={`mini-joker${spotlight || offerOf(view) !== null ? ' spotlit' : ''}`}>
         {offerOf(view) !== null ? (
           <OfferView />
@@ -66,6 +70,7 @@ export function Table() {
           </>
         )}
       </div>
+      )}
       </div>
       <div className="plane" style={{ width: S, height: S, left: w / 2 - S / 2, top: cy - S / 2 }}>
         <div className="plane-inner">
@@ -77,6 +82,9 @@ export function Table() {
       </div>
       {view.players.map((p) => (
         <Avatar key={p.seat} p={p} view={view} w={w} h={h} S={S} cy={cy} barH={handBarH} />
+      ))}
+      {view.players.map((p) => (
+        <SideFlowers key={p.seat} p={p} lay={flowerLayout(rel(p.seat), w, h, S, cy, handBarH)} />
       ))}
       <Callouts w={w} h={h} S={S} cy={cy} />
       <HumanHand view={view} tileW={handW} barH={handBarH} />
@@ -91,7 +99,8 @@ function Compass({ view, S }: { view: GameView; S: number }) {
   const match = useStore((s) => s.state!.match)
   const t = DICTS[lang]
   const C = S * 0.27
-  const gameLabel = match.games_total ? `${match.game_no + 1}/${match.games_total}` : `${match.game_no + 1}`
+  // after the last game game_no is already past the end: stay on n/n instead of showing 9/8
+  const gameLabel = match.games_total ? `${Math.min(match.game_no + 1, match.games_total)}/${match.games_total}` : `${match.game_no + 1}`
   return (
     <div className="compass" style={{ width: C, height: C, left: S / 2 - C / 2, top: S / 2 - C / 2 }}>
       {view.players.map((p) => {
@@ -134,7 +143,6 @@ function SeatFrame({ p, view, S }: { p: PlayerView; view: GameView; S: number })
   const stride = rows > 3 ? (pw * 1.22 * 3) / rows : pw * 1.22
   const oppW = S * 0.05
   const meldW = S * 0.066
-  const flowerW = S * 0.046
   return (
     <div className="seat-frame" style={{ transform: `rotate(${-90 * r}deg)` }}>
       {/* discard pond in front of the player */}
@@ -146,14 +154,6 @@ function SeatFrame({ p, view, S }: { p: PlayerView; view: GameView; S: number })
             style={{ left: (i % COLS) * pw, top: Math.floor(i / COLS) * stride, zIndex: 10 + Math.floor(i / COLS) }}
           >
             <Tile id={d.tile} width={pw} match={hoverKind === tileKind(d.tile)} latest={d.tile === lastDiscard && i === pond.length - 1} joker={jokers.has(tileKind(d.tile))} className={d.burned ? 'burned' : ''} />
-          </div>
-        ))}
-      </div>
-      {/* revealed flowers, stacked near the player's corner */}
-      <div className="flowers" style={{ left: -S * 0.4, top: S * 0.3 }}>
-        {p.flowers.map((f, i) => (
-          <div key={f} style={{ position: 'absolute', left: (i % 4) * flowerW, top: -Math.floor(i / 4) * flowerW * 1.45 }}>
-            <Tile id={f} width={flowerW} />
           </div>
         ))}
       </div>
@@ -260,23 +260,59 @@ const HOLD_MS = 350 // press-and-hold to check a tile on touch screens
 const TOUCH = typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches
 const AVATAR_H = 136 // picture + name + score badge
 
+const AVATAR_W = 104
+
+function avatarPos(r: number, w: number, h: number, S: number, cy: number, barH: number): { left: number; top: number } {
+  return r === 0
+    ? // your own avatar: low on the left, but never under the hand bar (short tablet screens), and below
+      // the left player's avatar
+      { left: Math.max(8, w / 2 - S / 2 - 120), top: Math.max(cy + 90, Math.min(cy + S * 0.3, h - barH - AVATAR_H - 6)) }
+    : r === 1
+      ? { left: Math.min(w - 112, w / 2 + S / 2 + 16), top: cy - 50 }
+      : r === 2
+        ? // opposite player: outside the table, top-right corner above the right player (inside the table
+          // it covered the end of their tile row)
+          { left: Math.min(w - 112, w / 2 + S / 2 + 16), top: Math.max(6, Math.min(cy - S / 2, cy - 50 - AVATAR_H - 8)) }
+        : { left: Math.max(8, w / 2 - S / 2 - 112), top: cy - 50 }
+}
+
+type FlowerLayout = { left: number; top: number; tw: number; cols: number; right: boolean }
+
+/** Revealed flowers sit beside the avatar, on the side away from the table (right-hand players to the right,
+ * left-hand players to the left), in up to 4 columns; when that strip is too narrow (portrait / tablet), under
+ * the avatar. Never on the table: a long neighbouring discard pond reaches every corner. */
+function flowerLayout(r: number, w: number, h: number, S: number, cy: number, barH: number): FlowerLayout {
+  const a = avatarPos(r, w, h, S, cy, barH)
+  const right = r === 1 || r === 2
+  const avail = right ? w - (a.left + AVATAR_W) - 10 : a.left - 10
+  for (const tw of [30, 22]) {
+    const cols = Math.min(4, Math.floor((avail + 3) / (tw + 3)))
+    if (cols >= 2) {
+      const width = cols * (tw + 3)
+      return { left: right ? a.left + AVATAR_W + 6 : a.left - 6 - width, top: a.top + 4, tw, cols, right }
+    }
+  }
+  // portrait / narrow: no room beside the avatar, so put them under it (4 small tiles a row)
+  return { left: a.left, top: a.top + AVATAR_H + 2, tw: 22, cols: 4, right: true }
+}
+
+function SideFlowers({ p, lay }: { p: PlayerView; lay: FlowerLayout }) {
+  if (p.flowers.length === 0) return null
+  return (
+    <div className="side-flowers" style={{ left: lay.left, top: lay.top, width: lay.cols * (lay.tw + 3), justifyContent: lay.right ? 'flex-start' : 'flex-end' }}>
+      {p.flowers.map((f) => (
+        <Tile key={f} id={f} width={lay.tw} />
+      ))}
+    </div>
+  )
+}
+
 function Avatar({ p, view, w, h, S, cy, barH }: { p: PlayerView; view: GameView; w: number; h: number; S: number; cy: number; barH: number }) {
   const match = useStore((s) => s.state!.match)
   const lang = useStore((s) => s.lang)
   const t = DICTS[lang]
   const r = rel(p.seat)
-  const pos: React.CSSProperties =
-    r === 0
-      ? // your own avatar: low on the left, but never under the hand bar (short tablet screens), and below
-        // the left player's avatar
-        { left: Math.max(8, w / 2 - S / 2 - 120), top: Math.max(cy + 90, Math.min(cy + S * 0.3, h - barH - AVATAR_H - 6)) }
-      : r === 1
-        ? { left: Math.min(w - 112, w / 2 + S / 2 + 16), top: cy - 50 }
-        : r === 2
-          ? // opposite player: outside the table, top-right corner above the right player (inside the table
-            // it covered the end of their tile row)
-            { left: Math.min(w - 112, w / 2 + S / 2 + 16), top: Math.max(6, Math.min(cy - S / 2, cy - 50 - AVATAR_H - 8)) }
-          : { left: Math.max(8, w / 2 - S / 2 - 112), top: cy - 50 }
+  const pos: React.CSSProperties = avatarPos(r, w, h, S, cy, barH)
   const name = match.names[p.seat]
   const level = match.levels[p.seat]
   const active = view.current === p.seat && view.phase === 'play'

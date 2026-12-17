@@ -243,7 +243,7 @@ class HeuristicBot:
                                  game.seat_wind(seat), game.prevalent_wind, zimo=False)
                 res = score_win(ctx, game.rules)
                 counts[k] -= 1
-                if res and res.total >= game.rules.min_points:
+                if res and res.qualifying >= game.rules.min_points:
                     return True
                 continue
             counts[k] -= 1
@@ -356,6 +356,9 @@ class HeuristicBot:
                 continue
             if tile is not None and not self._claim_fits_plan(a["type"], tile_kind(tile), score):
                 continue
+            if (tile is not None and self.level != "easy" and a["type"] != "kong"
+                    and not self._claim_keeps_value(game, seat, a["type"], tile_kind(tile))):
+                continue
             if best is None or score > best[0]:
                 best = (score, a)
         if best is None:
@@ -382,6 +385,29 @@ class HeuristicBot:
             return False
         # opening the hand while defending only helps if it clearly improves it
         return not (plan.mode == "defend" and score < 2.0)
+
+    def _claim_keeps_value(self, game: Game, seat: int, typ: str, k: int) -> bool:
+        """Hong Kong: an open hand needs value from somewhere (3 faan), so only open it for a valuable
+        honour pong, toward a flush in the main suit, or toward all pongs. (MCR bots did better without
+        this: its 8 points also come from chow patterns that need open sets.)"""
+        if game.rules.ruleset != "hk":
+            return True
+        if typ == "pong" and self._is_valuable(game, seat, k):
+            return True
+        p = game.players[seat]
+        kinds, _ = self._split(game, p.hand)
+        if any(m.type == "pong" and self._is_valuable(game, seat, m.kind) for m in p.melds):
+            return True
+        suit_cnt = [0, 0, 0]
+        for x in kinds + [m.kind for m in p.melds for _ in range(3)]:
+            if x < 27:
+                suit_cnt[x // 9] += 1
+        dom = max(range(3), key=lambda i: suit_cnt[i])
+        honors = sum(1 for x in kinds if is_honor(x))
+        if suit_cnt[dom] + honors >= 10 and (k >= 27 or k // 9 == dom):
+            return True
+        pairs = sum(1 for x in set(kinds) if kinds.count(x) >= 2)
+        return typ == "pong" and pairs >= 3 and not any(m.type == "chow" for m in p.melds)
 
     @staticmethod
     def _is_valuable(game: Game, seat: int, kind: int) -> bool:

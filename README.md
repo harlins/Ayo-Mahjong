@@ -14,9 +14,16 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   a passed Win locks every Win until your own turn is done, and a discarded Joker means you cannot win that
   game. See [docs/RULES.md](docs/RULES.md#orama-108-ruleset-orama108). The other table is `kim_classic`, the
   Mahjong KIM (classic) table from the original rulebook, with its own house-rule options.
+- Two international tables without Jokers: `hk`, **Hong Kong** faan scoring (minimum 0/1/3 faan, limit
+  8/10/13, half or full spicy, discarder pays all or half; flowers count), and `mcr`, **Chinese Official
+  (MCR)** with all 81 fan (8 points minimum without flowers, payment 8 + points, 16 hands). The Joker card is
+  hidden for both. See [docs/RULES.md](docs/RULES.md#hong-kong-ruleset-hk).
+- Gambling rate: the New game screen suggests a stake per table so one limit hand costs at most about 6,400 of
+  the 10,000 coins: 100 for ORAMA 108 / KIM, 50 for Hong Kong (half spicy, limit 10) and MCR; Hong Kong's
+  suggestion follows the limit and spicy choice.
 - Jokers on or off (`use_jokers`, New game screen). Without Jokers no indicator is revealed, nothing is wild,
   patterns score their without-Joker value and the "No Joker" +2 bonus is dropped. The in-game title is
-  "Mahjong Indonesia".
+  "Mahjong".
 - Full rules as implemented, with every interpretation: [docs/RULES.md](docs/RULES.md).
 
 ## Features
@@ -49,8 +56,10 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - Tile counting aid: on your turn, hovering a tile in your hand highlights the same tile in every discard pile
   and exposed meld, and shows how many are in your hand, visible on the table, and still unseen. On touch
   screens, press and hold the tile instead (a short tap still discards; lifting after a hold does not).
-- Itemised scoring. The score screen shows each item in **English and Chinese** (plus the local name). Click a
-  player in the ranking to see where their points came from (e.g. `12 × 6`, not the discarder, Kong).
+- Itemised scoring. The score screen shows each item in **English and Chinese** (plus the local name). The winning hand is
+  split into the sets it was scored with (pair, Chows, Pongs). Click a
+  player in the ranking to see where their points came from (e.g. `12 × 6`, not the discarder, Kong). After the
+  last tournament game, *Final result* opens an award screen: the champion and everyone's final points.
 - Tournament settlement: the official PB ORAMA conversion (self-drawn ×8 to the winner; discard win ×6 to the
   winner and ×1 to the two non-discarders; nobody loses points).
   Tournament scores are points (🏆), not money. A drawn hand pays nobody.
@@ -80,7 +89,8 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
     flowers, everyone's discards and exposed melds, the Joker indicator and the tiles left. A test checks that
     changing opponents' concealed tiles never changes the prompt.
 - UI: white banner, green table, no wall drawn (saves space). Each player's discards sit in front of them and
-  flowers are stacked near their seat. Animated Chi/Pong/Kong/Win call-outs. A right panel shows the Joker
+  revealed flowers sit beside their avatar, off the table (under it on narrow screens), so a long discard
+  pond never covers them. Animated Chi/Pong/Kong/Win call-outs. A right panel shows the Joker
   card and the pattern-points reference. ID/EN language toggle.
 - Player faces from DiceBear (`jonna-kids`), hashed from each player's name. The browser loads them from
   api.dicebear.com, so they need internet access; the name is sent as the seed.

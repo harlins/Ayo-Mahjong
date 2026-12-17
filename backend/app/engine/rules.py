@@ -7,10 +7,13 @@ from typing import Any, Literal
 
 KimDiscardRule = Literal["locked", "allow_burn", "allow_deadhand"]
 MatchMode = Literal["tournament", "gambling"]
-# Point table: the community "Mahjong KIM (classic)" table, or the official PB ORAMA "Peraturan Poin 108"
-# (Panduan Ringkas v1.0.0 Deklarasi). orama108 also fixes the table rules the rulebook sets (see apply_ruleset).
-Ruleset = Literal["kim_classic", "orama108"]
-RULESETS: tuple[str, ...] = ("kim_classic", "orama108")
+# Point table: the community "Mahjong KIM (classic)" table, the official PB ORAMA "Peraturan Poin 108"
+# (Panduan Ringkas v1.0.0 Deklarasi), Hong Kong faan scoring, or Chinese Official (MCR, 81 fan). The last
+# three also fix the table rules their rulebooks set (see apply_ruleset).
+Ruleset = Literal["kim_classic", "orama108", "hk", "mcr"]
+RULESETS: tuple[str, ...] = ("kim_classic", "orama108", "hk", "mcr")
+HkSpicy = Literal["half", "full"]
+HkDiscardPays = Literal["all", "half"]
 
 
 @dataclass
@@ -49,6 +52,10 @@ class HouseRules:
     gambling_kong_pay: bool = False  # gambling: opponents also pay a non-winner's kong points x rate
     start_coins: int = 10000  # gambling: every player and every new bot starts with this
     claim_timeout_s: float = 10.0
+    # Hong Kong: faan -> points table (half spicy 半辣 / full spicy 全辣) and who pays a discard win
+    # (all: the discarder pays it all, 全銃; half: the discarder half, the other two a quarter each, 半銃)
+    hk_spicy: HkSpicy = "half"
+    hk_discard_pays: HkDiscardPays = "all"
     values: ScoreValues = field(default_factory=ScoreValues)
 
     def __post_init__(self) -> None:
@@ -62,6 +69,10 @@ class HouseRules:
         - Direct points (BAB X): kongs score even without winning, also on a draw.
         - One winner per game; a Pong becomes a Kong only with your own drawn tile; no point cap.
         """
+        if self.ruleset in ("hk", "mcr"):
+            self._apply_hk_mcr()
+            return
+        self.games_per_match = 8
         if self.ruleset != "orama108":
             return
         self.missed_win_lock = True
@@ -70,6 +81,40 @@ class HouseRules:
         self.allow_multiple_winners = False
         self.added_kong_from_discard = False
         self.point_cap = None
+
+    def _apply_hk_mcr(self) -> None:
+        """Hong Kong and MCR have no Jokers and no direct Kong payments.
+
+        - hk: minimum faan as chosen (default 3), table limit 8 / 10 / 13 faan (default 10, HK Mahjong
+          Association), a winning dealer stays dealer; 8 games.
+        - mcr: 8-point minimum without flowers, no point cap, one winner, no missed-win lock, the dealer
+          always moves on; 16 hands (East, South, West, North rounds) as in competition.
+        """
+        self.use_jokers = False
+        self.kim_discard_rule = "locked"
+        self.kong_paid_on_draw = False
+        self.gambling_kong_pay = False
+        self.added_kong_from_discard = False
+        if self.ruleset == "mcr":
+            self.min_points = 8
+            self.point_cap = None
+            self.allow_multiple_winners = False
+            self.missed_win_lock = False
+            self.games_per_match = 16
+        else:
+            self.min_points = max(0, min(13, int(self.min_points)))
+            if self.point_cap not in (8, 10, 13):
+                self.point_cap = 10
+            self.games_per_match = 8
+            if self.hk_spicy not in ("half", "full"):
+                self.hk_spicy = "half"
+            if self.hk_discard_pays not in ("all", "half"):
+                self.hk_discard_pays = "all"
+
+    @property
+    def dealer_stays_on_win(self) -> bool:
+        """Tournament: a winning dealer keeps the deal (PB ORAMA BAB II, Hong Kong); else it always moves."""
+        return self.ruleset in ("orama108", "hk")
 
     @property
     def orama(self) -> bool:
@@ -94,7 +139,7 @@ class HouseRules:
             rules.match_mode = "tournament"
         rules.rate = max(1, min(10_000, int(rules.rate)))
         rules.start_coins = 10_000  # fixed: the wallet is shared across games
-        if rules.min_points not in (0, 3, 5):
+        if rules.min_points not in (0, 3, 5) and rules.ruleset not in ("hk", "mcr"):
             rules.min_points = max(0, int(rules.min_points))
         rules.apply_ruleset()
         return rules
