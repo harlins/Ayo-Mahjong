@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useStore } from '../store'
+import { STANDALONE, useStore } from '../store'
 import { DICTS } from '../i18n'
 import type { Rules } from '../types'
 
@@ -28,8 +28,8 @@ const DEFAULT_RULES: Rules = {
 const TABLE_DEFAULTS: Record<Rules['ruleset'], Partial<Rules>> = {
   kim_classic: { min_points: 5, point_cap: null, use_jokers: true },
   orama108: { min_points: 5, point_cap: null, use_jokers: true },
-  hk: { min_points: 3, point_cap: 10, use_jokers: false, rate: 50 },
-  mcr: { min_points: 8, point_cap: null, use_jokers: false, rate: 50 },
+  hk: { min_points: 3, point_cap: 10, use_jokers: false },
+  mcr: { min_points: 8, point_cap: null, use_jokers: false },
 }
 
 /** The biggest single payment of one hand, in points before the rate: HK = the limit's base (faan table),
@@ -40,6 +40,12 @@ const MCR_TOP = 8 + 100
 /** Suggested rate: the largest round stake where one limit hand costs at most about 6,400 of the 10,000 coins
  *  (as much as ORAMA's biggest simulated loss at its rate 100). Half spicy at limit 10 gives 50. */
 const suggestRate = (top: number) => [100, 50, 25, 20, 10, 5, 2, 1].find((r) => top * r <= 6400) ?? 1
+
+/** The stake a table starts with: ORAMA 108 / KIM 100; Hong Kong from its limit and faan table; MCR 50. */
+const tableRate = (r: Rules) =>
+  r.ruleset === 'hk' ? suggestRate(hkLimitBase(r.point_cap ?? 10, r.hk_spicy ?? 'half'))
+    : r.ruleset === 'mcr' ? suggestRate(MCR_TOP)
+      : DEFAULT_RULES.rate
 
 /** New game / settings: opponents' difficulty and every house rule from rulebook §7. */
 export function Lobby() {
@@ -56,13 +62,13 @@ export function Lobby() {
   const [speed, setSpeed] = useState(last?.bot_speed ?? 'normal')
   const [rules, setRules] = useState<Rules>(() => {
     const r = { ...DEFAULT_RULES, ...(last?.rules ?? {}) } as Rules
-    // 50 was the old default: a remembered 50 most likely was never chosen, so move it to the new 100
-    if (r.rate === 50 && (r.ruleset === 'orama108' || r.ruleset === 'kim_classic')) r.rate = DEFAULT_RULES.rate
     // ORAMA 108 became the default: a remembered classic table was most likely never chosen, so move it once
     if (!localStorage.getItem('jmi.orama-default')) {
       r.ruleset = DEFAULT_RULES.ruleset
       localStorage.setItem('jmi.orama-default', '1')
     }
+    // the stake always starts at the table's suggestion (a remembered rate may belong to another table)
+    r.rate = tableRate(r)
     return r
   })
   const set = <K extends keyof Rules>(k: K, v: Rules[K]) => setRules((r) => ({ ...r, [k]: v }))
@@ -73,12 +79,16 @@ export function Lobby() {
   const mcr = rules.ruleset === 'mcr'
   // Hong Kong and MCR are played without Jokers and set their own table rules
   const fixedTable = orama || hk || mcr
-  const pickTable = (rs: Rules['ruleset']) => setRules((r) => ({ ...r, ruleset: rs, ...TABLE_DEFAULTS[rs] }))
+  const pickTable = (rs: Rules['ruleset']) =>
+    setRules((r) => {
+      const n = { ...r, ruleset: rs, ...TABLE_DEFAULTS[rs] }
+      return { ...n, rate: tableRate(n) }
+    })
   // Hong Kong: the limit and the faan table decide how big one hand can get, so the stake follows them
   const setHk = (patch: Partial<Rules>) =>
     setRules((r) => {
       const n = { ...r, ...patch }
-      return { ...n, rate: suggestRate(hkLimitBase(n.point_cap ?? 10, n.hk_spicy ?? 'half')) }
+      return { ...n, rate: tableRate(n) }
     })
   const topLoss = hk ? hkLimitBase(rules.point_cap ?? 10, rules.hk_spicy ?? 'half') : mcr ? MCR_TOP : null
   const botNames = ['Sari', 'Budi', 'Wayan']
@@ -128,10 +138,13 @@ export function Lobby() {
                   ))}
                 </div>
               </div>
-              <label className="check">
-                <input type="checkbox" checked={llm && useLlm} disabled={!llm} onChange={(e) => setUseLlm(e.target.checked)} />
-                {llm ? `${t.useLlm} (${config?.llm_model})` : t.llmOff}
-              </label>
+              {/* the standalone build has no server, so no LLM opponent either: no point showing the option */}
+              {!STANDALONE && (
+                <label className="check">
+                  <input type="checkbox" checked={llm && useLlm} disabled={!llm} onChange={(e) => setUseLlm(e.target.checked)} />
+                  {llm ? `${t.useLlm} (${config?.llm_model})` : t.llmOff}
+                </label>
+              )}
             </fieldset>
           </div>
           <fieldset>

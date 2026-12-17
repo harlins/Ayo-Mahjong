@@ -188,7 +188,7 @@ def _achieved_orama(counts: Counter[int], jokers: int, melds: list, have: set[in
 
 def _forecast_hk_mcr(game: Game, seat: int, counts: Counter[int], pong_kinds: set[int]) -> dict[str, Any]:
     """Hong Kong / MCR: flowers, honour pongs, kongs (MCR) and the one-suit patterns the tiles already meet.
-    MCR flowers are shown but do not count toward the 8-point minimum."""
+    Flowers are shown but do not count toward the minimum (HK minimum faan, MCR 8 points)."""
     p = game.players[seat]
     seat_wind = game.seat_wind(seat)
     flowers = [tile_kind(t) for t in p.flowers]
@@ -200,6 +200,7 @@ def _forecast_hk_mcr(game: Game, seat: int, counts: Counter[int], pong_kinds: se
     extra = 0  # points shown but not counted toward the minimum
     if game.rules.ruleset == "hk":
         items += hk_flower_items(flowers, seat_wind)
+        extra = sum(i.points for i in items)  # flower faan do not count toward the minimum (花不計起糊)
         if 27 + seat_wind in have:
             items.append(ScoreItem("h_seat_wind", 1))
         if 27 + game.prevalent_wind in have:

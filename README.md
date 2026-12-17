@@ -15,7 +15,8 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   game. See [docs/RULES.md](docs/RULES.md#orama-108-ruleset-orama108). The other table is `kim_classic`, the
   Mahjong KIM (classic) table from the original rulebook, with its own house-rule options.
 - Two international tables without Jokers: `hk`, **Hong Kong** faan scoring (minimum 0/1/3 faan, limit
-  8/10/13, half or full spicy, discarder pays all or half; flowers count; Seven Pairs and the eight-flowers win
+  8/10/13, half or full spicy, discarder pays all or half; flower faan are paid but do not count toward the minimum
+  (花不計起糊); Seven Pairs and the eight-flowers win
   are house rules, off by default), and `mcr`, **Chinese Official
   (MCR)** with all 81 fan (8 points minimum without flowers, payment 8 + points, 16 hands). The Joker card is
   hidden for both. See [docs/RULES.md](docs/RULES.md#hong-kong-ruleset-hk).
@@ -93,8 +94,9 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   revealed flowers sit beside their avatar, off the table (under it on narrow screens), so a long discard
   pond never covers them. Animated Chi/Pong/Kong/Win call-outs. A right panel shows the Joker
   card and the pattern-points reference. The UI is in Indonesian (pattern names English first).
-- Player faces from DiceBear (`jonna-kids`), hashed from each player's name. The browser loads them from
-  api.dicebear.com, so they need internet access; the name is sent as the seed.
+- Player faces are flat SVG portraits drawn in the page (`src/avatar.ts`, no outside service): you, Sari, Budi
+  and Wayan have their own faces; a replacement bot gets a face built from a hash of its name.
+- **Standalone build**: the whole game also runs in the browser without the server (see below).
 
 ## Requirements
 Python 3.12+, Node 20+.
@@ -161,6 +163,17 @@ location = /mahjong { return 301 /mahjong/; }
 ```
 The browser connects with `wss://` automatically when the page is served over HTTPS.
 
+### Standalone build (no server)
+`frontend/src/engine/` is a TypeScript port of the Python engine, bots and session (scoring, settlement, the
+match, the easy/normal/hard bots, pacing and the claim timer). With it the game runs fully in the browser:
+```bash
+cd frontend && npm run build:standalone   # -> frontend/dist-standalone/ (index.html + assets/*.js, *.css)
+```
+Copy `dist-standalone/` to any static web host (any folder: paths are relative). There is no LLM opponent, and
+the running game and the gambling wallet are kept in the browser's localStorage, so a refresh resumes the game.
+When the folder exists, the FastAPI server also serves it at `/mahjong/ts/`. `npm run dev:standalone` runs
+it on the Vite dev server.
+
 ## Tests and tools
 ```bash
 cd backend
@@ -168,6 +181,7 @@ cd backend
 .venv/bin/ruff check app tests
 .venv/bin/python -m app.sim --games 200 --levels easy,normal,hard,normal   # bot-vs-bot simulation
 cd ../frontend && npm run build         # strict type-check + bundle
+npm test                                # TypeScript engine: plays and scores exactly like the Python engine
 ```
 
 ## Architecture
@@ -184,7 +198,9 @@ backend/app/
   sim.py     headless simulator
 frontend/src/
   components/ Table (felt, compass, ponds, flowers, avatars, your hand), ActionBar, ScoreScreen, SidePanel, Lobby, Tile (SVG)
-  store.ts    Zustand store + WebSocket client;  i18n.ts  ID/EN strings
+  store.ts    Zustand store + WebSocket client (or the local session in the standalone build);  i18n.ts  ID/EN strings
+  engine/     TypeScript port of backend/app/engine + ai/heuristic.py + server/session.py (standalone build);
+              __tests__/parity.test.ts replays scored hands and whole bot games exported from Python
 ```
 The server is authoritative and sends each client only its own view; opponents' hands stay hidden until the
 hand ends.

@@ -5,6 +5,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Standalone build (`npm run build:standalone`): the engine, bots and session are ported to TypeScript, so the
+  game runs fully in the browser from plain static files (no server, no LLM); the game and wallet are kept in
+  localStorage. The server also serves it at `/mahjong/ts/` when built.
+- Player faces are SVG portraits drawn in the page instead of DiceBear images (works offline).
+
+### Changed
+- Hong Kong: flower faan (No Flowers, Own Flower, a full set) no longer count toward the minimum faan to win;
+  they are still paid.
+
 ### Changed
 - The title is now "Mahjong". Gambling suggests a rate per point table (Hong Kong and MCR 50).
 - ORAMA 108 is now the default point table; Mahjong KIM (classic) stays available in the New game screen. A remembered classic choice is moved to ORAMA 108 once.

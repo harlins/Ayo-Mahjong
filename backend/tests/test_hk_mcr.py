@@ -176,3 +176,12 @@ def test_mcr_settlement_eight_plus_points():
     g.result["winners"][0]["zimo"] = True
     g.result["from_seat"] = None
     assert settle(g, rules)["deltas"] == [-20, 60, -20, -20]
+
+
+def test_hk_flowers_do_not_count_toward_the_minimum():
+    # 花不計起糊: common hand 1 + own flower 1 + concealed 1 = 3 faan paid, but only 2 count toward the minimum
+    r = win("hk", "123M 456M 789P 234S 5S", "5S", flowers=[K["RF1"]], seat=0)
+    assert r.total == 3 and keys(r)["h_seat_flower"] == 1
+    assert r.qualifying == 2
+    r = win("hk", "123M 456M 789P 234S 5S", "5S")  # No Flowers is a flower faan too
+    assert keys(r)["h_no_flowers"] == 1 and r.qualifying == r.total - 1

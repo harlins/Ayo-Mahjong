@@ -130,6 +130,16 @@ if BASE:
         return RedirectResponse(f"{BASE}/")
 
 
+# The standalone build (npm run build:standalone: the whole game in the browser, TypeScript engine) under
+# {BASE}/ts/. It uses relative paths, so it is plain static files; mounted before the SPA catch-all below.
+standalone = settings.frontend_dist.parent / "dist-standalone"
+if standalone.exists():
+    @app.get(BASE + "/ts", include_in_schema=False)
+    def standalone_redirect() -> RedirectResponse:
+        return RedirectResponse(f"{BASE}/ts/")
+
+    app.mount(f"{BASE}/ts", StaticFiles(directory=standalone, html=True), name="standalone")
+
 # Serve the built frontend (npm run build) when present.
 dist = settings.frontend_dist
 if dist.exists():
