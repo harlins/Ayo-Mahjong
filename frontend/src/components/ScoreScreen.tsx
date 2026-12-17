@@ -31,8 +31,9 @@ export function ScoreScreen() {
   const names = state.match.names
   const jokers = new Set(view.joker_kinds)
   const res = rec.result
-  const matchOver = rec.match_over
   const tournament = state.match.mode === 'tournament'
+  // only a tournament (points, a fixed number of games) ends in the award screen; gambling just goes on
+  const matchOver = tournament && rec.match_over
   const orama = tournament
   // Hong Kong / MCR: the server says how the score became payments (faan table, 8 + points)
   const convOf = (seat: number) => (rec.conv ?? []).find((c) => c.seat === seat)
