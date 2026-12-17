@@ -86,7 +86,7 @@ export function ScoreScreen() {
     .map((s) => ({ seat: s, delta: rec.deltas[s], total: rec.scores[s] }))
     .sort((a, b) => b.delta - a.delta)
 
-  if (award) {
+  if (award && matchOver) {
     return <AwardScreen onBack={() => setAward(false)} />
   }
 

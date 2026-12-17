@@ -47,7 +47,8 @@ export default function App() {
           <Table />
           {gameId && !state && <div className="center-note">{t.connecting}</div>}
           {gameId && state && !connected && <div className="center-note">{t.connecting}</div>}
-          <ScoreScreen />
+          {/* a fresh score screen for every hand: the award / detail / peek state must not carry into the next */}
+          <ScoreScreen key={`${gameId}:${state?.hand_end?.game_no ?? "-"}`} />
           {error && <div className="toast">{error}</div>}
         </div>
         <SidePanel />
