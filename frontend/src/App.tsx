@@ -6,7 +6,7 @@ import { SidePanel } from './components/SidePanel'
 import { ScoreScreen } from './components/ScoreScreen'
 import { Lobby } from './components/Lobby'
 import { isBeginner } from './components/Lobby'
-import { AutoUpdate, InstallOffer, OfflineLock } from './components/Install'
+import { AutoUpdate, OfflineLock } from './components/Install'
 
 export default function App() {
   const lang = useStore((s) => s.lang)
@@ -55,7 +55,6 @@ export default function App() {
         <SidePanel />
       </main>
       {showLobby && <Lobby />}
-      <InstallOffer />
       <AutoUpdate />
       <OfflineLock />
     </div>

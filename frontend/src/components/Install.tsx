@@ -1,45 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { DICTS } from '../i18n'
-import { markAsked, promptInstall, useInstall, useUpdateReady, wasAsked } from '../install'
+import { promptInstall, useInstall, useUpdateReady } from '../install'
 import { LIMIT, retryServer, useOfflineGames } from '../online-guard'
-
-/** Asks once, on the first visit, whether to install the game as an app (dismissed for good either way; the
- * lobby keeps an install button). */
-export function InstallOffer() {
-  const mode = useInstall()
-  const t = DICTS[useStore((s) => s.lang)].install
-  const [open, setOpen] = useState(() => !wasAsked())
-  const [ios, setIos] = useState(false)
-  if (!open || !mode) return null
-  const close = () => {
-    markAsked()
-    setOpen(false)
-  }
-  if (ios) return <IosSteps onClose={close} />
-  return (
-    <div className="install-offer" role="dialog">
-      <img src={import.meta.env.BASE_URL + 'icon-192.png'} alt="" />
-      <div className="install-text">
-        <b>{t.title}</b>
-        <span>{t.body}</span>
-      </div>
-      <div className="install-buttons">
-        <button className="btn" onClick={close}>{t.later}</button>
-        <button
-          className="btn primary"
-          onClick={async () => {
-            if (mode === 'ios') return setIos(true)
-            await promptInstall()
-            close()
-          }}
-        >
-          {t.button}
-        </button>
-      </div>
-    </div>
-  )
-}
 
 /** The install button in the New game screen (shown while the game can still be installed). */
 export function InstallButton() {
@@ -53,7 +16,6 @@ export function InstallButton() {
         className="btn install-btn"
         title={t.title}
         onClick={() => {
-          markAsked()
           if (mode === 'ios') setIos(true)
           else void promptInstall()
         }}
