@@ -73,6 +73,23 @@ export function groupHand(tiles: number[], groups: ScoreGroup[], jokers: Set<num
 
 /** The open Pong a discard would belong with: its 4th tile, which could still make an added Kong. An exposed
  *  Chi (or Kong) can never take another tile, so nothing matches it. */
+/** A complete run in your concealed hand (three in a row, one suit) that discarding `tile` would break, as the
+ *  three tile ids; null when there is none, or another copy of the tile keeps the run whole. Jokers do not count
+ *  (they are wild only when declaring a win). Two neighbours alone are no run. */
+export function handRun(hand: number[], tile: number, jokerKinds: Set<number>): number[] | null {
+  const k = tileKind(tile)
+  if (k >= 27 || jokerKinds.has(k)) return null
+  const pick = (kind: number) => (kind === k ? tile : hand.find((x) => tileKind(x) === kind && !jokerKinds.has(kind)))
+  if (hand.filter((x) => tileKind(x) === k).length > 1) return null
+  const suit = Math.floor(k / 9)
+  for (const lo of [k - 2, k - 1, k]) {
+    if (lo < suit * 9 || lo + 2 >= suit * 9 + 9) continue
+    const ids = [lo, lo + 1, lo + 2].map(pick)
+    if (ids.every((x) => x !== undefined)) return ids as number[]
+  }
+  return null
+}
+
 export function meldMatch(melds: Meld[], k: number): Meld | null {
   return melds.find((m) => m.type === 'pong' && m.tiles.some((x) => tileKind(x) === k)) ?? null
 }

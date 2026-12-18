@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { meldMatch } from '../../tiles'
+import { handRun, meldMatch } from '../../tiles'
 import type { Meld } from '../../types'
 
 // tile id = kind * 4 + copy
@@ -21,5 +21,27 @@ describe('discard confirmation: only the 4th tile of an open Pong', () => {
   })
   it('never asks for a Kong', () => {
     expect(meldMatch([meld('kong', [31, 31, 31, 31])], 31)).toBeNull()
+  })
+})
+
+describe('discard confirmation: a complete run in the concealed hand', () => {
+  const none = new Set<number>()
+  // 5-6-7 Dots (kinds 13, 14, 15), 2 Characters (1), East (27)
+  const hand = [13 * 4, 14 * 4, 15 * 4, 1 * 4, 27 * 4]
+  it('asks for any tile of a 3-tile run and shows the run', () => {
+    expect(handRun(hand, 14 * 4, none)).toEqual([13 * 4, 14 * 4, 15 * 4])
+    expect(handRun(hand, 13 * 4, none)).toEqual([13 * 4, 14 * 4, 15 * 4])
+  })
+  it('does not ask for two neighbours, a loose tile or an honour', () => {
+    expect(handRun([13 * 4, 14 * 4, 1 * 4], 13 * 4, none)).toBeNull()
+    expect(handRun(hand, 1 * 4, none)).toBeNull()
+    expect(handRun(hand, 27 * 4, none)).toBeNull()
+  })
+  it('does not ask when another copy keeps the run whole', () => {
+    expect(handRun([...hand, 13 * 4 + 1], 13 * 4, none)).toBeNull()
+  })
+  it('stays in one suit and leaves Jokers out', () => {
+    expect(handRun([7 * 4, 8 * 4, 9 * 4], 8 * 4, none)).toBeNull() // 8-9 Characters + 1 Dots
+    expect(handRun(hand, 14 * 4, new Set([15]))).toBeNull() // the 7 Dots is a Joker
   })
 })
