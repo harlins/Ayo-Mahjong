@@ -407,13 +407,18 @@ button { font: inherit; cursor: pointer; }
 .forecast-now b.ok { color: #7dffa8; }
 .ref-row.active { background: rgba(255, 214, 74, .16); border-left: 3px solid var(--gold); padding-left: 6px; border-radius: 4px; }
 .ref-row.active .ref-pts { color: #fff; }
+/* a flower item you have, but flowers do not count toward the minimum: no gold, dimmed, with a note */
+.ref-row.active.off-min { background: rgba(255, 255, 255, .04); border-left-color: rgba(255, 255, 255, .25); opacity: .6; }
+.ref-row.active.off-min .ref-pts { color: inherit; text-align: right; }
+.off-min-note { display: block; font-size: 10px; font-weight: 400; white-space: nowrap; }
 /* press-and-hold on a hand tile must not select text or open the long-press menu */
 .hand-tile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .hand-tile { position: relative; }
 .hand-tiles { position: relative; }
-/* "Tiles left" button: above the top-right corner of your hand; when on, each tile shows its bubble */
+/* "Tiles left" button: at the right end of the table, above your hand bar, clear of the turn hint in the middle
+   (melds can make the hand reach the hint); when on, each tile shows its bubble */
 .left-toggle {
-  position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 3; padding: 3px 10px; border-radius: 999px;
+  position: absolute; right: 14px; bottom: calc(100% + 2px); z-index: 3; padding: 3px 10px; border-radius: 999px;
   font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1.3; color: #fff; background: rgba(0, 0, 0, .45); border: 1.5px solid rgba(255, 255, 255, .55);
   cursor: pointer; white-space: nowrap;
 }

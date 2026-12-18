@@ -517,7 +517,6 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
       ) : (
         <>
           <div className="hand-tiles">
-            <LeftToggle />
             {main.map(renderTile)}
             {drawn !== null && <div className="drawn-gap" style={{ width: tileW * 0.35 }} />}
             {drawn !== null && renderTile(drawn)}
@@ -528,6 +527,7 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
             ))}
           </div>
           {myTurn && <div className="turn-hint">{hintText}</div>}
+          <LeftToggle />
         </>
       )}
       {confirm !== null && (

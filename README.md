@@ -75,10 +75,12 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - **Points toward the minimum** ("Poin syarat menang", side panel, shown as points / minimum): what your hand already scores (flowers, Jokers, honour pongs, kongs) plus
   the patterns its tiles already meet right now (e.g. every tile one suit = Full Flush; no guesses about later
   tiles). The number turns green at the minimum, and every row behind it is listed, highlighted, in a
-  "Scored by your hand now" group at the top of the list. Pattern points read "with Joker / without Joker": the
+  "Scored by your hand now" group at the top of the list. Flower items on a table where flowers do not count
+  toward the minimum (Hong Kong without its house rule, MCR) are listed last there, dimmed rather than
+  highlighted, marked "not for the minimum". Pattern points read "with Joker / without Joker": the
   column that applies to your hand now (Joker in hand or not) is bold. Computed on the server from your own
   tiles and public info (`app/engine/forecast.py`).
-- Tiles-left bubbles: the **Tiles left** button at the top right of your hand (on a phone, at the end of your own row
+- Tiles-left bubbles: the **Tiles left** button at the right end of the table, above your hand (on a phone, at the end of your own row
   with your coins) toggles a small number on the top-left corner of every tile in your hand (all tables, off by default,
   remembered in the browser): how many
   more of that tile you cannot see yet (4 minus your own copies, every discard and meld and the Joker indicator):
