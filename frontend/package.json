@@ -9,7 +9,6 @@
     "preview": "vite preview",
     "test": "vitest run",
     "build:standalone": "tsc -b && vite build --mode standalone",
-    "build:dev": "tsc -b && vite build --mode standalone-dev",
     "dev:standalone": "vite --mode standalone"
   },
   "dependencies": {

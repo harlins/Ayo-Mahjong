@@ -5,8 +5,8 @@ import { framed, isIOS, isStandalone } from './install'
  * Usage statistics (backend/app/server/stats.py): how many devices installed or play the game, and how
  * often. Sent: the random device id this browser keeps, the event, whether it runs as an installed app, the
  * platform (android / ios / desktop), the table and mode of a new game, and the build. Nothing personal.
- * Posted next to the page (./api/stats), so /mahjong/, /ts/ and /ts-dev/ are told apart. Not sent inside
- * another page's frame. A copy hosted elsewhere (no backend of its own) is built with VITE_STATS_URL, e.g.
+ * Posted next to the page (./api/stats): the development preview at demo.devoutsys.com/mahjong/. Not sent inside
+ * another page's frame. Production on GitHub Pages, or any copy hosted elsewhere (no backend of its own), is built with VITE_STATS_URL, e.g.
  * https://demo.devoutsys.com/mahjong/ext/api/stats: it posts there as a plain-text body in no-cors mode, so the
  * server needs no CORS set-up and counts it by the page's host.
  */

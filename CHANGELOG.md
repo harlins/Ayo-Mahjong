@@ -32,6 +32,10 @@ All notable changes to this project are documented here. The format follows
 - Player faces are SVG portraits drawn in the page instead of DiceBear images (works offline).
 
 ### Changed
+- Production moved to GitHub Pages; demo.devoutsys.com/mahjong/ is the development preview, served from
+  `STANDALONE_DIR` (replaces `STANDALONE_DEV_DIR`) and updated with `scripts/deploy-demo.sh` (was
+  `deploy-live.sh`). `/mahjong/ts/` and `/mahjong/ts-dev/` redirect to `/mahjong/`; its statistics are counted
+  as development (app `dev`).
 - Hong Kong bots (Normal, Hard) plan their faan toward the table minimum and fold less: the draw rate at
   minimum 3 faan fell from about 62% to about 30% in 4-bot simulations.
 - `/mahjong/` now serves the TypeScript standalone game; the Python server build (and its Qwen opponent) is
