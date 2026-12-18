@@ -86,11 +86,13 @@ function IosSteps({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** A new version was downloaded in the background: switch to it by itself, but only at a safe moment (the New
- * game screen, a score screen, no game running; or while the app is hidden, see install.ts), never mid-hand. */
+/** A new version was downloaded in the background: switch to it by itself, but only at a safe moment (a score
+ * screen, no game running; or while the app is hidden, see install.ts), never mid-hand and never while the New
+ * game screen is open: the reload would close it under the player's finger. Started from there, the new game
+ * runs on the old version until its first hand ends. */
 export function AutoUpdate() {
   const ready = useUpdateReady()
-  const safe = useStore((s) => s.showLobby || !s.gameId || !!s.state?.hand_end)
+  const safe = useStore((s) => !s.showLobby && (!s.gameId || !!s.state?.hand_end))
   useEffect(() => {
     if (ready && safe) location.reload()
   }, [ready, safe])
