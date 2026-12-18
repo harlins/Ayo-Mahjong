@@ -112,9 +112,9 @@ def _stats_allowed(key: str | None) -> None:
 
 
 @app.get(f"{BASE}/api/stats/summary", include_in_schema=False)
-def stats_summary(days: int = 30, key: str | None = None) -> dict:
+def stats_summary(days: int = 30, key: str | None = None, dev: bool = False) -> dict:
     _stats_allowed(key)
-    return get_stats().summary(days=max(1, min(days, 365)))
+    return get_stats().summary(days=max(1, min(days, 365)), include_dev=dev)
 
 
 @app.get(f"{BASE}/stats", include_in_schema=False)

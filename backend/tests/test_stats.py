@@ -49,3 +49,23 @@ def test_stats_from_a_copy_hosted_elsewhere(tmp_path, monkeypatch):
     assert c.post(f"{BASE}/ext/api/stats", content="not json", headers={"Content-Type": "text/plain"}).status_code == 204
     s = get_stats().summary()
     assert s["games"] == 1 and s["by_app"] == {"ext:game.example.com": 1}
+
+
+def test_stats_new_installs_and_plays_per_source(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    c = TestClient(app)
+    ios, droid, web, dev = "eeeeeeee-0001", "eeeeeeee-0002", "eeeeeeee-0003", "eeeeeeee-0004"
+    # an iPhone has no appinstalled event: its first event from the installed app is its install
+    c.post(f"{BASE}/api/stats", json={"device": ios, "event": "open", "platform": "ios"})
+    c.post(f"{BASE}/api/stats", json={"device": ios, "event": "game", "installed": True, "platform": "ios"})
+    c.post(f"{BASE}/api/stats", json={"device": droid, "event": "install", "installed": True, "platform": "android"})
+    c.post(f"{BASE}/api/stats", json={"device": droid, "event": "game", "installed": True, "platform": "android"})
+    c.post(f"{BASE}/ext/api/stats", content='{"device": "%s", "event": "game", "platform": "desktop"}' % web,
+           headers={"Content-Type": "text/plain", "Origin": "https://harlins.github.io"})
+    # the development build (only mounted with STANDALONE_DEV_DIR) is left out unless asked for
+    get_stats().add({"device": dev, "event": "game", "app": "ts-dev", "installed": False, "platform": "desktop"})
+    r = get_stats().summary(days=7)["range"]
+    assert r["new_installs"] == {"main": {"ios": 1, "android": 1}}
+    assert r["games"] == {"main": {"ios": 1, "android": 1}, "ext:harlins.github.io": {"desktop": 1}}
+    assert get_stats().summary(days=7)["per_day"][-1]["new_installs"] == 2
+    assert "ts-dev" in get_stats().summary(days=7, include_dev=True)["range"]["games"]

@@ -42,41 +42,77 @@ class StatsStore:
             )
             self.db.commit()
 
-    def summary(self, now: float | None = None, days: int = 14) -> dict[str, Any]:
-        """Devices (all, installed, active), games and opens, per platform, table, mode and day."""
+    def summary(self, now: float | None = None, days: int = 14, include_dev: bool = False) -> dict[str, Any]:
+        """Devices (all, installed, active), games and opens, per platform, table, mode and day; and for the last
+        `days` days the new installs and the games per source (app) and platform. The development build
+        (app ts-dev) is left out unless include_dev."""
         now = now or time.time()
-        q = lambda sql, *a: self.db.execute(sql, a).fetchall()
+        since = now - days * 86400
+        src = "events" if include_dev else "(SELECT * FROM events WHERE app != 'ts-dev')"
+        q = lambda sql, *a: self.db.execute(sql.replace("{E}", src), a).fetchall()
         day = 86400
-        installed = "device IN (SELECT device FROM events WHERE event = 'install' OR installed = 1)"
+        installed = "device IN (SELECT device FROM {E} WHERE event = 'install' OR installed = 1)"
+        # a device's first sign of being installed: the appinstalled event (Android, desktop Chrome) or its first
+        # event from the installed app (the only sign on an iPhone, which has no appinstalled event)
+        first_install = (
+            "SELECT device, app, platform, MIN(ts) AS ts FROM {E} WHERE event = 'install' OR installed = 1 "
+            "GROUP BY device"
+        )
+
+        def matrix(rows: list[tuple[str, str, int]]) -> dict[str, dict[str, int]]:
+            out: dict[str, dict[str, int]] = {}
+            for app, plat, n in rows:
+                out.setdefault(app, {})[plat] = n
+            return out
+
         out: dict[str, Any] = {
-            "devices": q("SELECT COUNT(DISTINCT device) FROM events")[0][0],
-            "installed_devices": q(f"SELECT COUNT(DISTINCT device) FROM events WHERE {installed}")[0][0],
+            "devices": q("SELECT COUNT(DISTINCT device) FROM {E}")[0][0],
+            "installed_devices": q(f"SELECT COUNT(DISTINCT device) FROM {{E}} WHERE {installed}")[0][0],
             "installed_by_platform": dict(q(
-                f"SELECT platform, COUNT(DISTINCT device) FROM events WHERE {installed} GROUP BY platform")),
+                f"SELECT platform, COUNT(DISTINCT device) FROM {{E}} WHERE {installed} GROUP BY platform")),
             "active": {
-                f"{n}d": q("SELECT COUNT(DISTINCT device) FROM events WHERE ts >= ?", now - n * day)[0][0]
+                f"{n}d": q("SELECT COUNT(DISTINCT device) FROM {E} WHERE ts >= ?", now - n * day)[0][0]
                 for n in (1, 7, 30)
             },
-            "games": q("SELECT COUNT(*) FROM events WHERE event = 'game'")[0][0],
-            "games_installed": q("SELECT COUNT(*) FROM events WHERE event = 'game' AND installed = 1")[0][0],
-            "opens": q("SELECT COUNT(*) FROM events WHERE event = 'open'")[0][0],
-            "installs": q("SELECT COUNT(DISTINCT device) FROM events WHERE event = 'install'")[0][0],
+            "games": q("SELECT COUNT(*) FROM {E} WHERE event = 'game'")[0][0],
+            "games_installed": q("SELECT COUNT(*) FROM {E} WHERE event = 'game' AND installed = 1")[0][0],
+            "opens": q("SELECT COUNT(*) FROM {E} WHERE event = 'open'")[0][0],
+            "installs": q("SELECT COUNT(DISTINCT device) FROM {E} WHERE event = 'install'")[0][0],
             "games_by_platform": dict(q(
-                "SELECT platform, COUNT(*) FROM events WHERE event = 'game' GROUP BY 1 ORDER BY 2 DESC")),
+                "SELECT platform, COUNT(*) FROM {E} WHERE event = 'game' GROUP BY 1 ORDER BY 2 DESC")),
             "games_by_table": dict(q(
-                "SELECT COALESCE(ruleset, '?'), COUNT(*) FROM events WHERE event = 'game' GROUP BY 1 ORDER BY 2 DESC")),
+                "SELECT COALESCE(ruleset, '?'), COUNT(*) FROM {E} WHERE event = 'game' GROUP BY 1 ORDER BY 2 DESC")),
             "games_by_mode": dict(q(
-                "SELECT COALESCE(mode, '?'), COUNT(*) FROM events WHERE event = 'game' GROUP BY 1 ORDER BY 2 DESC")),
-            "by_app": dict(q("SELECT app, COUNT(DISTINCT device) FROM events GROUP BY app")),
+                "SELECT COALESCE(mode, '?'), COUNT(*) FROM {E} WHERE event = 'game' GROUP BY 1 ORDER BY 2 DESC")),
+            "by_app": dict(q("SELECT app, COUNT(DISTINCT device) FROM {E} GROUP BY app")),
+            # the last `days` days, per source (app) and platform
+            "range": {
+                "days": days,
+                "include_dev": include_dev,
+                "games": matrix(q(
+                    "SELECT app, platform, COUNT(*) FROM {E} WHERE event = 'game' AND ts >= ? GROUP BY 1, 2", since)),
+                "games_installed": q(
+                    "SELECT COUNT(*) FROM {E} WHERE event = 'game' AND installed = 1 AND ts >= ?", since)[0][0],
+                "new_installs": matrix(q(
+                    f"SELECT app, platform, COUNT(*) FROM ({first_install}) WHERE ts >= ? GROUP BY 1, 2", since)),
+                "players": matrix(q(
+                    "SELECT app, platform, COUNT(DISTINCT device) FROM {E} WHERE event = 'game' AND ts >= ? "
+                    "GROUP BY 1, 2", since)),
+            },
             "per_day": [
                 {"day": d, "devices": dv, "games": g, "opens": o, "installs": i, "new": n}
                 for d, dv, g, o, i, n in q(
                     "SELECT date(ts, 'unixepoch', 'localtime') AS d, COUNT(DISTINCT device), "
                     "SUM(event = 'game'), SUM(event = 'open'), COUNT(DISTINCT CASE WHEN event = 'install' "
-                    "THEN device END), COUNT(DISTINCT CASE WHEN ts = (SELECT MIN(ts) FROM events f WHERE "
-                    "f.device = e.device) THEN device END) FROM events e WHERE ts >= ? GROUP BY d ORDER BY d",
-                    now - days * day,
+                    "THEN device END), COUNT(DISTINCT CASE WHEN ts = (SELECT MIN(ts) FROM {E} f WHERE "
+                    "f.device = e.device) THEN device END) FROM {E} e WHERE ts >= ? GROUP BY d ORDER BY d",
+                    since,
                 )
             ],
         }
+        new_per_day = dict(q(
+            f"SELECT date(ts, 'unixepoch', 'localtime'), COUNT(*) FROM ({first_install}) WHERE ts >= ? GROUP BY 1",
+            since))
+        for r in out["per_day"]:
+            r["new_installs"] = new_per_day.get(r["day"], 0)
         return out
