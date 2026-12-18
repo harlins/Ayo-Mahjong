@@ -4,7 +4,7 @@ import { useStore, type Spotlight } from '../store'
 import { DICTS } from '../i18n'
 import { Tile } from './Tile'
 import { ActionBar } from './ActionBar'
-import { handRun, kindName, meldMatch, tileKind, WIND_EN, WIND_ZH } from '../tiles'
+import { handRun, handSet, kindName, meldMatch, tileKind, WIND_EN, WIND_ZH } from '../tiles'
 import { avatarUrl } from '../avatar'
 import type { Action, GameView, Meld, PlayerView } from '../types'
 
@@ -441,8 +441,9 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
       setConfirm({ tile, meld })
       return
     }
-    // so would breaking a complete run you hold (3 in a row; a pair of neighbours is still loose)
-    const run = handRun(hand, tile, jokers)
+    // so would breaking a complete set you hold: a concealed Pong (or 4 alike, a Kong to be), or a run of 3 in a
+    // row; a pair, or two neighbours, is still loose
+    const run = handSet(hand, tile, jokers) ?? handRun(hand, tile, jokers)
     if (run) {
       setConfirm({ tile, run })
       return
@@ -542,7 +543,11 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
       {confirm !== null && (
         <div className="modal-backdrop">
           <div className="modal small">
-            <p>{confirm.meld ? t.confirmMeld : confirm.run ? t.confirmRun : t.confirmJoker}</p>
+            <p>
+              {confirm.meld ? t.confirmMeld
+                : confirm.run ? (new Set(confirm.run.map(tileKind)).size > 1 ? t.confirmRun : confirm.run.length > 3 ? t.confirmHandKong : t.confirmHandPong)
+                : t.confirmJoker}
+            </p>
             {confirm.run ? (
               <div className="confirm-meld">
                 {confirm.run.map((x) => <Tile key={x} id={x} width={42} match={x === confirm.tile} />)}

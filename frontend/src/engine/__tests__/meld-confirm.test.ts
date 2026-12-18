@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { handRun, meldMatch } from '../../tiles'
+import { handRun, handSet, meldMatch } from '../../tiles'
 import type { Meld } from '../../types'
 
 // tile id = kind * 4 + copy
@@ -43,5 +43,17 @@ describe('discard confirmation: a complete run in the concealed hand', () => {
   it('stays in one suit and leaves Jokers out', () => {
     expect(handRun([7 * 4, 8 * 4, 9 * 4], 8 * 4, none)).toBeNull() // 8-9 Characters + 1 Dots
     expect(handRun(hand, 14 * 4, new Set([15]))).toBeNull() // the 7 Dots is a Joker
+  })
+})
+
+describe('discard confirmation: a concealed Pong or four alike', () => {
+  const none = new Set<number>()
+  it('asks for a tile of 3 or 4 alike, not of a pair', () => {
+    expect(handSet([27 * 4, 27 * 4 + 1, 27 * 4 + 2, 5 * 4], 27 * 4, none)).toHaveLength(3)
+    expect(handSet([5 * 4, 5 * 4 + 1, 5 * 4 + 2, 5 * 4 + 3], 5 * 4 + 1, none)).toHaveLength(4)
+    expect(handSet([27 * 4, 27 * 4 + 1, 5 * 4], 27 * 4, none)).toBeNull()
+  })
+  it('leaves Jokers out', () => {
+    expect(handSet([5 * 4, 5 * 4 + 1, 5 * 4 + 2], 5 * 4, new Set([5]))).toBeNull()
   })
 })

@@ -89,8 +89,9 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   and exposed meld, and shows how many are in your hand, visible on the table, and still unseen. On touch
   screens, press and hold the tile instead (a short tap still discards; lifting after a hold does not).
 - Discard guard: the 4th tile of one of your open Pongs (it could still make an added Kong) asks "discard
-  anyway?" first, with the Pong shown beside it; so does a tile that would break a complete run in your
-  concealed hand (three in a row, e.g. 5-6-7: not two neighbours, and not when you hold another copy of it).
+  anyway?" first, with the Pong shown beside it; so does a tile that would break a complete set in your
+  concealed hand: a Pong (3 alike), all four alike (a concealed Kong to be), or a run of three in a row (e.g.
+  5-6-7; not when you hold another copy of the tile). A pair, or two neighbours, gets no question.
   An exposed Chi can never take another tile, so it has no guard.
 - Itemised scoring. The score screen shows each item in **English and Chinese** (plus the local name). The winning hand is
   split into the sets it was scored with (pair, Chows, Pongs). Click a

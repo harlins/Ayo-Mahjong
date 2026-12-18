@@ -73,6 +73,15 @@ export function groupHand(tiles: number[], groups: ScoreGroup[], jokers: Set<num
 
 /** The open Pong a discard would belong with: its 4th tile, which could still make an added Kong. An exposed
  *  Chi (or Kong) can never take another tile, so nothing matches it. */
+/** The concealed Pong (3 alike) or Kong-to-be (4 alike) in your hand that discarding `tile` would break, as
+ *  its tile ids; null for a pair or a single. Jokers do not count (wild only when declaring a win). */
+export function handSet(hand: number[], tile: number, jokerKinds: Set<number>): number[] | null {
+  const k = tileKind(tile)
+  if (k >= 34 || jokerKinds.has(k)) return null
+  const same = hand.filter((x) => tileKind(x) === k)
+  return same.length >= 3 ? same : null
+}
+
 /** A complete run in your concealed hand (three in a row, one suit) that discarding `tile` would break, as the
  *  three tile ids; null when there is none, or another copy of the tile keeps the run whole. Jokers do not count
  *  (they are wild only when declaring a win). Two neighbours alone are no run. */
