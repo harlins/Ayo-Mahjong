@@ -4,7 +4,7 @@ import { useStore, type Spotlight } from '../store'
 import { DICTS } from '../i18n'
 import { Tile } from './Tile'
 import { ActionBar } from './ActionBar'
-import { kindName, meldMatch, tileKind, WIND_EN, WIND_ZH } from '../tiles'
+import { handRun, handSet, kindName, meldMatch, tileKind, WIND_EN, WIND_ZH } from '../tiles'
 import { avatarUrl } from '../avatar'
 import type { Action, GameView, Meld, PlayerView } from '../types'
 
@@ -384,7 +384,7 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
   const lang = useStore((s) => s.lang)
   const act = useStore((s) => s.act)
   const t = DICTS[lang]
-  const [confirm, setConfirm] = useState<{ tile: number; meld: Meld | null } | null>(null)
+  const [confirm, setConfirm] = useState<{ tile: number; meld?: Meld; run?: number[] } | null>(null)
   const [hint, setHint] = useState<string | null>(null)
   const showLeft = useStore((s) => s.showLeft)
   const hoverKind = useStore((s) => s.hoverKind)
@@ -432,13 +432,20 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
       return
     }
     if (a.confirm) {
-      setConfirm({ tile, meld: null })
+      setConfirm({ tile })
       return
     }
-    // a tile that belongs with one of your melds is usually a slip of the finger: ask first
+    // the 4th tile of an open Pong could still make a Kong: discarding it is usually a slip of the finger
     const meld = meldMatch(me.melds, tileKind(tile))
     if (meld) {
       setConfirm({ tile, meld })
+      return
+    }
+    // so would breaking a complete set you hold: a concealed Pong (or 4 alike, a Kong to be), or a run of 3 in a
+    // row; a pair, or two neighbours, is still loose
+    const run = handSet(hand, tile, jokers) ?? handRun(hand, tile, jokers)
+    if (run) {
+      setConfirm({ tile, run })
       return
     }
     act({ type: 'discard', tile })
@@ -536,8 +543,16 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
       {confirm !== null && (
         <div className="modal-backdrop">
           <div className="modal small">
-            <p>{confirm.meld ? t.confirmMeld(confirm.meld.type) : t.confirmJoker}</p>
-            {confirm.meld ? (
+            <p>
+              {confirm.meld ? t.confirmMeld
+                : confirm.run ? (new Set(confirm.run.map(tileKind)).size > 1 ? t.confirmRun : confirm.run.length > 3 ? t.confirmHandKong : t.confirmHandPong)
+                : t.confirmJoker}
+            </p>
+            {confirm.run ? (
+              <div className="confirm-meld">
+                {confirm.run.map((x) => <Tile key={x} id={x} width={42} match={x === confirm.tile} />)}
+              </div>
+            ) : confirm.meld ? (
               <div className="confirm-meld">
                 <Tile id={confirm.tile} width={48} />
                 <span className="confirm-meld-arrow">↔</span>

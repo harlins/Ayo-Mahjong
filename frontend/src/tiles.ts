@@ -71,17 +71,34 @@ export function groupHand(tiles: number[], groups: ScoreGroup[], jokers: Set<num
   return out
 }
 
-/** The open meld a discard would belong with: the 4th tile of a Pong (a Kong given away), or a tile of a Chow
- *  or the one that extends it (3-4-5 → 3, 4, 5, 2 or 6). Kongs are complete, so nothing matches them. */
-export function meldMatch(melds: Meld[], k: number): Meld | null {
-  for (const m of melds) {
-    const kinds = m.tiles.map(tileKind)
-    if (m.type === 'pong' && kinds.includes(k)) return m
-    if (m.type === 'chow' && k < 27) {
-      const lo = Math.min(...kinds), hi = Math.max(...kinds)
-      const suit = Math.floor(lo / 9)
-      if (Math.floor(k / 9) === suit && k >= lo - 1 && k <= hi + 1) return m
-    }
+/** The open Pong a discard would belong with: its 4th tile, which could still make an added Kong. An exposed
+ *  Chi (or Kong) can never take another tile, so nothing matches it. */
+/** The concealed Pong (3 alike) or Kong-to-be (4 alike) in your hand that discarding `tile` would break, as
+ *  its tile ids; null for a pair or a single. Jokers do not count (wild only when declaring a win). */
+export function handSet(hand: number[], tile: number, jokerKinds: Set<number>): number[] | null {
+  const k = tileKind(tile)
+  if (k >= 34 || jokerKinds.has(k)) return null
+  const same = hand.filter((x) => tileKind(x) === k)
+  return same.length >= 3 ? same : null
+}
+
+/** A complete run in your concealed hand (three in a row, one suit) that discarding `tile` would break, as the
+ *  three tile ids; null when there is none, or another copy of the tile keeps the run whole. Jokers do not count
+ *  (they are wild only when declaring a win). Two neighbours alone are no run. */
+export function handRun(hand: number[], tile: number, jokerKinds: Set<number>): number[] | null {
+  const k = tileKind(tile)
+  if (k >= 27 || jokerKinds.has(k)) return null
+  const pick = (kind: number) => (kind === k ? tile : hand.find((x) => tileKind(x) === kind && !jokerKinds.has(kind)))
+  if (hand.filter((x) => tileKind(x) === k).length > 1) return null
+  const suit = Math.floor(k / 9)
+  for (const lo of [k - 2, k - 1, k]) {
+    if (lo < suit * 9 || lo + 2 >= suit * 9 + 9) continue
+    const ids = [lo, lo + 1, lo + 2].map(pick)
+    if (ids.every((x) => x !== undefined)) return ids as number[]
   }
   return null
+}
+
+export function meldMatch(melds: Meld[], k: number): Meld | null {
+  return melds.find((m) => m.type === 'pong' && m.tiles.some((x) => tileKind(x) === k)) ?? null
 }
