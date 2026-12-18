@@ -27,7 +27,8 @@ export const HK_NAMES: Record<string, [string, string, string]> = {
   h_concealed: ['Concealed Hand', 'Tangan Tertutup', '門前清'],
   h_robbing_kong: ['Robbing the Kong', 'Merebut Kong', '搶槓'],
   h_last_catch: ['Win by Last Catch', 'Ubin Terakhir', '海底撈月'],
-  h_kong_win: ['Win by Kong', 'Menang dari Ubin Pengganti', '槓上開花'],
+  h_kong_win: ['Win by Kong', 'Menang dari Ubin Pengganti Kong', '槓上開花'],
+  h_flower_win: ['Win on Flower Replacement', 'Menang dari Ubin Pengganti Bunga', '花上自摸'],
   h_double_kong: ['Win by Double Kong', 'Menang dari Kong Beruntun', '槓上槓'],
   h_all_honors: ['All Honor Tiles', 'Semua Huruf', '字一色'],
   h_four_concealed: ['All Concealed Pongs', 'Empat Trio Tertutup', '坎坎糊'],
@@ -128,8 +129,9 @@ function limits(groups: Group[], shape: string, kinds: number[], ctx: WinContext
 
 function winItems(ctx: WinContext, concealedCounts: boolean): ScoreItem[] {
   const items: ScoreItem[] = []
-  if (ctx.replacement && ctx.kong_chain >= 2) items.push(item('h_double_kong', 8))
-  else if (ctx.replacement) items.push(item('h_kong_win', 2))
+  if (ctx.replacement && ctx.replacement_kong && ctx.kong_chain >= 2) items.push(item('h_double_kong', 8))
+  else if (ctx.replacement && ctx.replacement_kong) items.push(item('h_kong_win', 2))
+  else if (ctx.replacement) items.push(item('h_flower_win', 2)) // a flower's replacement: same faan, its own name
   else if (ctx.zimo) items.push(item('h_zimo', 1))
   if (concealedCounts && ctx.melds.every((m) => m.type === 'kong' && m.concealed)) items.push(item('h_concealed', 1))
   if (ctx.robbing_kong) items.push(item('h_robbing_kong', 1))
@@ -239,7 +241,7 @@ export function hkReference(rules: HouseRules): RefRow[] {
     row('h_small_dragons', '+5', 'patterns'), row('h_great_dragons', '+8', 'patterns'), row('h_small_winds', '+6', 'patterns'),
     row('h_seat_wind', '+1', 'sets'), row('h_prevalent_wind', '+1', 'sets'), row('h_dragon', '+1 each', 'sets'),
     row('h_zimo', '+1', 'win'), row('h_concealed', '+1', 'win'), row('h_kong_win', '+2', 'win'),
-    row('h_double_kong', '+8', 'win'), row('h_robbing_kong', '+1', 'win'), row('h_last_catch', '+1', 'win'),
+    row('h_flower_win', '+2', 'win'), row('h_double_kong', '+8', 'win'), row('h_robbing_kong', '+1', 'win'), row('h_last_catch', '+1', 'win'),
     row('h_no_flowers', '+1', 'flowers'), row('h_seat_flower', '+1 each', 'flowers'), row('h_flower_set', '+2', 'flowers'),
   ]
   // Python sorts the limits by faan, highest first; ties keep their table order

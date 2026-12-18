@@ -49,13 +49,15 @@ const ORPHANS = ['*1M 9M 1P 9P 1S 9S E S W N RD GD WD WD']
 const NINE_GATES = ['*1M 1M 1M 2M 3M 4M 5M 6M 7M 8M 9M 9M 9M 5M']
 const ALL_KONGS = ['*#1M 1M 1M 1M', '*~5P 5P 5P 5P', '*~E E E E', '*~9S 9S 9S 9S', '2S 2S']
 const KONG_HAND = ['~6M 6M 6M 6M', '2M 3M 4M', '5P 6P 7P', '3S 4S 5S', '9P 9P']
+const FLOWER_HAND = ['2M 3M 4M', '5P 6P 7P', '3S 4S 5S', '6M 6M 6M', '9P 9P']
 const FOUR_CONCEALED = ['*2M 2M 2M', '*5P 5P 5P', '*8S 8S 8S', '*N N N', '3M 3M']
 const pong = (code: string, rest = ['2M 3M 4M', '5P 6P 7P', '6S 7S 8S', '9M 9M']) => [`*${code} ${code} ${code}`, ...rest]
 
 const NOTE = {
   zimo: 'Menang dengan ubin tarikan sendiri (Zi-Mo).',
   concealed: 'Semua set dari tangan sendiri, tidak ada Chi/Pong/Kong dari buangan (Kong tertutup boleh).',
-  replacement: 'Menang dengan ubin pengganti setelah Kong (atau bunga).',
+  replacement: 'Menang dengan ubin pengganti setelah Kong.',
+  flowerReplacement: 'Menang dengan ubin pengganti setelah membuka bunga.',
   lastTile: 'Menang dengan ubin terakhir dari dinding.',
   lastDiscard: 'Menang dengan buangan terakhir permainan.',
   robbing: 'Menang dengan ubin yang dipakai lawan untuk menambah Pong jadi Kong.',
@@ -90,6 +92,7 @@ export const EXAMPLES: Record<string, Example> = {
   zimo: { g: BASE, f: { zimo: true }, note: NOTE.zimo },
   concealed: { g: BASE, note: NOTE.concealed },
   replacement_win: { g: KONG_HAND, f: { zimo: true, replacement: true, replacement_kong: true, kong_chain: 1 }, note: NOTE.replacement },
+  flower_replacement_win: { g: FLOWER_HAND, f: { zimo: true, replacement: true }, note: NOTE.flowerReplacement },
   last_tile: { g: BASE, f: { zimo: true, last_tile: true }, note: NOTE.lastTile },
   robbing_kong: { g: BASE, f: { robbing_kong: true }, note: NOTE.robbing },
   heavenly: { g: BASE, f: { zimo: true, heavenly: true }, seat: 0, note: NOTE.heavenly },
@@ -161,6 +164,7 @@ export const EXAMPLES: Record<string, Example> = {
   h_zimo: { g: BASE, f: { zimo: true }, note: NOTE.zimo },
   h_concealed: { g: BASE, note: NOTE.concealed },
   h_kong_win: { g: KONG_HAND, f: { zimo: true, replacement: true, replacement_kong: true, kong_chain: 1 }, note: NOTE.replacement },
+  h_flower_win: { g: FLOWER_HAND, f: { zimo: true, replacement: true }, note: NOTE.flowerReplacement },
   h_double_kong: { g: ['~6M 6M 6M 6M', '~8S 8S 8S 8S', '2M 3M 4M', '5P 6P 7P', '9P 9P'], f: { zimo: true, replacement: true, replacement_kong: true, kong_chain: 2 }, note: NOTE.doubleKong },
   h_robbing_kong: { g: BASE, f: { robbing_kong: true }, note: NOTE.robbing },
   h_last_catch: { g: BASE, f: { zimo: true, last_tile: true }, note: NOTE.lastTile },

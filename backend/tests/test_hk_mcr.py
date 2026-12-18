@@ -93,10 +93,18 @@ def test_hk_seven_pairs_is_a_house_rule():
 
 
 def test_hk_win_by_double_kong():
-    r = win("hk", "234M 567M 345P 678S 9S", "9S", zimo=True, replacement=True, kong_chain=2)
+    r = win("hk", "234M 567M 345P 678S 9S", "9S", zimo=True, replacement=True, replacement_kong=True, kong_chain=2)
     assert keys(r)["h_double_kong"] == 8 and "h_kong_win" not in keys(r) and "h_zimo" not in keys(r)
-    r = win("hk", "234M 567M 345P 678S 9S", "9S", zimo=True, replacement=True, kong_chain=1)
+    r = win("hk", "234M 567M 345P 678S 9S", "9S", zimo=True, replacement=True, replacement_kong=True, kong_chain=1)
     assert keys(r)["h_kong_win"] == 2
+
+
+def test_hk_win_on_flower_replacement_has_its_own_name():
+    r = win("hk", "234M 567M 345P 678S 9S", "9S", zimo=True, replacement=True)
+    assert keys(r)["h_flower_win"] == 2 and "h_kong_win" not in keys(r) and "h_zimo" not in keys(r)
+    # two kongs earlier, then a flower's replacement: not a Double Kong
+    r = win("hk", "234M 567M 345P 678S 9S", "9S", zimo=True, replacement=True, kong_chain=2)
+    assert "h_flower_win" in keys(r) and "h_double_kong" not in keys(r)
 
 
 def test_hk_small_dragons_include_their_pongs():
