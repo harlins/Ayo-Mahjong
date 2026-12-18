@@ -4,7 +4,7 @@ import { useStore, type Spotlight } from '../store'
 import { DICTS } from '../i18n'
 import { Tile } from './Tile'
 import { ActionBar } from './ActionBar'
-import { kindName, tileKind, WIND_EN, WIND_ZH } from '../tiles'
+import { kindName, meldMatch, tileKind, WIND_EN, WIND_ZH } from '../tiles'
 import { avatarUrl } from '../avatar'
 import type { Action, GameView, Meld, PlayerView } from '../types'
 
@@ -380,7 +380,7 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
   const lang = useStore((s) => s.lang)
   const act = useStore((s) => s.act)
   const t = DICTS[lang]
-  const [confirm, setConfirm] = useState<number | null>(null)
+  const [confirm, setConfirm] = useState<{ tile: number; meld: Meld | null } | null>(null)
   const [hint, setHint] = useState<string | null>(null)
   const showLeft = useStore((s) => s.showLeft)
   const hoverKind = useStore((s) => s.hoverKind)
@@ -428,7 +428,13 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
       return
     }
     if (a.confirm) {
-      setConfirm(tile)
+      setConfirm({ tile, meld: null })
+      return
+    }
+    // a tile that belongs with one of your melds is usually a slip of the finger: ask first
+    const meld = meldMatch(me.melds, tileKind(tile))
+    if (meld) {
+      setConfirm({ tile, meld })
       return
     }
     act({ type: 'discard', tile })
@@ -527,14 +533,22 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
       {confirm !== null && (
         <div className="modal-backdrop">
           <div className="modal small">
-            <p>{t.confirmJoker}</p>
-            <Tile id={confirm} width={48} joker />
+            <p>{confirm.meld ? t.confirmMeld(confirm.meld.type) : t.confirmJoker}</p>
+            {confirm.meld ? (
+              <div className="confirm-meld">
+                <Tile id={confirm.tile} width={48} />
+                <span className="confirm-meld-arrow">↔</span>
+                <MeldView m={confirm.meld} width={36} jokers={jokers} />
+              </div>
+            ) : (
+              <Tile id={confirm.tile} width={48} joker />
+            )}
             <div className="modal-buttons">
               <button className="btn" onClick={() => setConfirm(null)}>{t.cancel}</button>
               <button
                 className="btn primary"
                 onClick={() => {
-                  act({ type: 'discard', tile: confirm })
+                  act({ type: 'discard', tile: confirm.tile })
                   setConfirm(null)
                 }}
               >
