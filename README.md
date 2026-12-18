@@ -250,9 +250,13 @@ a new game, and the build time. No IP address or other personal data is stored. 
 ```bash
 cd backend && .venv/bin/python scripts/stats.py [days]
 ```
-The same numbers are on a dashboard at **`/mahjong/stats`** (tiles, games and active devices per day, games per
-table, mode and platform, a daily table; 7 / 30 / 90 days, refreshed every minute); its data is
-`GET /mahjong/api/stats/summary?days=30`. Both are open to anyone with the link (they only show totals); set
+The same numbers are on a dashboard at **`/mahjong/stats`**, led by new installs and games in the chosen 7 / 30 / 90
+days: per source (the live server, GitHub Pages, any other host) × Android / iOS / Web (desktop and other
+browsers), as tables and as one ranked "source · platform" list, then new installs and games per day, games
+per table and mode, and a daily table; refreshed every minute. A new install is a device's first sign of an
+installed app: the `install` event (Android, desktop Chrome) or its first event from the installed app (the
+only one on an iPhone). The development build (`/ts-dev`) is left out unless *Include dev* is ticked. Its data
+is `GET /mahjong/api/stats/summary?days=30[&dev=1]`. Both are open to anyone with the link (they only show totals); set
 `STATS_KEY=...` in `backend/.env` to require `?key=...` on both.
 
 A "device" is one browser's storage: Chrome and its installed app on Android share it, but an iPhone

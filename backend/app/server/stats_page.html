@@ -35,7 +35,7 @@
   .chart g.col:hover .bar { fill: var(--bar-hi); }
   .tip { position: absolute; pointer-events: none; background: #fff; color: #1a2a20; border-radius: 8px; padding: 6px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.35); white-space: nowrap; transform: translate(-50%, -110%); display: none; }
   .breakdowns { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
-  .hbar { display: grid; grid-template-columns: 110px 1fr 48px; gap: 8px; align-items: center; margin: 6px 0; font-size: 14px; }
+  .hbar { display: grid; grid-template-columns: minmax(110px, 46%) 1fr 48px; gap: 8px; align-items: center; margin: 6px 0; font-size: 14px; }
   .hbar .track { height: 10px; background: var(--line); border-radius: 4px; overflow: hidden; }
   .hbar .fill { height: 100%; background: var(--bar); border-radius: 0 4px 4px 0; }
   .hbar .n { text-align: right; font-variant-numeric: tabular-nums; }
@@ -47,11 +47,19 @@
   details summary { cursor: pointer; color: var(--muted); }
   footer { color: var(--muted); font-size: 12px; text-align: center; padding-bottom: 24px; }
   .err { background: #5b1f1f; padding: 12px; border-radius: 8px; }
+  .tile.hero .v { color: var(--accent); }
+  .matrices { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
+  .matrix td.z { color: var(--muted); }
+  .matrix tfoot td, .matrix td.t { font-weight: 700; }
+  .opts { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #1a2a20; }
+  .opts input { width: 18px; height: 18px; }
+  @media (max-width: 600px) { main { padding: 12px; } section.card { padding: 12px; } .matrix th, .matrix td { padding: 6px 4px; font-size: 13px; } }
 </style>
 </head>
 <body>
 <header>
   <h1><span class="logo">M</span> Ayo Mahjong! · Statistik</h1>
+  <label class="opts"><input type="checkbox" id="dev"> Termasuk dev (/ts-dev)</label>
   <div class="range" role="group" aria-label="Rentang waktu">
     <button data-days="7">7 hari</button>
     <button data-days="30" aria-pressed="true">30 hari</button>
@@ -71,7 +79,12 @@
   const TABLES = { beginner: 'Pemula', orama108: 'ORAMA 108', kim_classic: 'KIM Klasik', hk: 'Hong Kong', mcr: 'MCR' }
   const MODES = { gambling: 'Gambling', tournament: 'Turnamen' }
   const PLAT = { android: 'Android', ios: 'iPhone/iPad', desktop: 'Desktop', other: 'Lainnya' }
-  const APPS = { main: '/mahjong', ts: '/mahjong/ts', 'ts-dev': '/mahjong/ts-dev' }
+  const APPS = { main: 'demo.devoutsys.com', ts: 'demo.devoutsys.com/ts', 'ts-dev': 'Dev (/ts-dev)', 'ext:harlins.github.io': 'GitHub Pages', ext: 'Hosting lain' }
+  const appName = (k) => APPS[k] || (k.startsWith('ext:') ? k.slice(4) : k)
+  // the three columns asked for: Android, iPhone/iPad, and Web (desktop browsers and any other device)
+  const COLS = [['android', 'Android'], ['ios', 'iOS'], ['web', 'Web']]
+  const col = (p) => (p === 'android' || p === 'ios' ? p : 'web')
+  let dev = qs.get('dev') === '1'
 
   function fillDays(rows) {
     // every day of the range, also the quiet ones (a gap must read as zero, not be skipped)
@@ -82,7 +95,7 @@
     d.setDate(d.getDate() - (days - 1))
     for (let i = 0; i < days; i++) {
       const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
-      out.push(by[k] || { day: k, devices: 0, games: 0, opens: 0, installs: 0, new: 0 })
+      out.push(by[k] || { day: k, devices: 0, games: 0, opens: 0, installs: 0, new: 0, new_installs: 0 })
       d.setDate(d.getDate() + 1)
     }
     return out
@@ -151,34 +164,77 @@
       <div class="hbar"><span>${esc(names[k] || k)}</span><span class="track"><span class="fill" style="display:block;width:${(100 * v) / max}%"></span></span><span class="n">${fmt(v)}</span></div>`).join('')}</section>`
   }
 
+  /** rows = sources, columns = Android / iOS / Web + total; m = {app: {platform: n}} */
+  function matrix(title, m) {
+    const rows = Object.entries(m || {}).map(([app, byP]) => {
+      const c = { android: 0, ios: 0, web: 0 }
+      for (const [p, n] of Object.entries(byP)) c[col(p)] += n
+      return [app, c, c.android + c.ios + c.web]
+    }).sort((a, b) => b[2] - a[2])
+    if (!rows.length) return `<section class="card"><h2>${esc(title)}</h2><p class="empty">Belum ada data dalam ${days} hari.</p></section>`
+    const tot = { android: 0, ios: 0, web: 0 }
+    rows.forEach(([, c]) => COLS.forEach(([k]) => (tot[k] += c[k])))
+    const cell = (n) => `<td class="${n ? '' : 'z'}">${fmt(n)}</td>`
+    return `<section class="card"><h2>${esc(title)}</h2><table class="matrix">
+      <thead><tr><th>Sumber</th>${COLS.map(([, l]) => `<th>${l}</th>`).join('')}<th>Total</th></tr></thead>
+      <tbody>${rows.map(([app, c, t]) => `<tr><td>${esc(appName(app))}</td>${COLS.map(([k]) => cell(c[k])).join('')}<td class="t">${fmt(t)}</td></tr>`).join('')}</tbody>
+      ${rows.length ? `<tfoot><tr><td>Total</td>${COLS.map(([k]) => `<td>${fmt(tot[k])}</td>`).join('')}<td>${fmt(tot.android + tot.ios + tot.web)}</td></tr></tfoot>` : ''}
+    </table></section>`
+  }
+
+  /** "Android 3 · iOS 1 · Web 2" for a {app: {platform: n}} matrix */
+  function split(m) {
+    const c = { android: 0, ios: 0, web: 0 }
+    for (const byP of Object.values(m || {})) for (const [p, n] of Object.entries(byP)) c[col(p)] += n
+    return [c.android + c.ios + c.web, COLS.map(([k, l]) => `${l} ${fmt(c[k])}`).join(' · ')]
+  }
+
+  /** every source · platform pair as one ranked list */
+  function combos(m) {
+    const out = {}
+    for (const [app, byP] of Object.entries(m || {})) {
+      for (const [p, n] of Object.entries(byP)) {
+        const k = appName(app) + ' · ' + COLS.find(([c]) => c === col(p))[1]
+        out[k] = (out[k] || 0) + n
+      }
+    }
+    return out
+  }
+
   function render(s) {
     const rows = fillDays(s.per_day)
     const sum = (f) => rows.reduce((a, r) => a + (r[f] || 0), 0)
-    const pct = s.games ? Math.round((100 * s.games_installed) / s.games) : 0
+    const R = s.range
+    const [inst, instSplit] = split(R.new_installs)
+    const [games, gamesSplit] = split(R.games)
+    const pct = games ? Math.round((100 * R.games_installed) / games) : 0
     main.innerHTML = `
       <div class="tiles">
-        <div class="tile"><div class="k">Perangkat terpasang (app)</div><div class="v">${fmt(s.installed_devices)}</div><div class="s">${Object.entries(s.installed_by_platform).map(([k, v]) => esc(PLAT[k] || k) + ' ' + fmt(v)).join(' · ') || '–'}</div></div>
-        <div class="tile"><div class="k">Semua perangkat</div><div class="v">${fmt(s.devices)}</div><div class="s">${fmt(sum('new'))} baru dalam ${days} hari</div></div>
+        <div class="tile hero"><div class="k">Install baru · ${days} hari</div><div class="v">${fmt(inst)}</div><div class="s">${instSplit}</div></div>
+        <div class="tile hero"><div class="k">Permainan · ${days} hari</div><div class="v">${fmt(games)}</div><div class="s">${gamesSplit}</div></div>
         <div class="tile"><div class="k">Aktif hari ini</div><div class="v">${fmt(s.active['1d'])}</div><div class="s">7 hari ${fmt(s.active['7d'])} · 30 hari ${fmt(s.active['30d'])}</div></div>
-        <div class="tile"><div class="k">Permainan</div><div class="v">${fmt(s.games)}</div><div class="s">${fmt(sum('games'))} dalam ${days} hari · ${pct}% dari app</div></div>
-        <div class="tile"><div class="k">App dibuka</div><div class="v">${fmt(s.opens)}</div><div class="s">${fmt(sum('opens'))} dalam ${days} hari</div></div>
+        <div class="tile"><div class="k">Total terpasang (app)</div><div class="v">${fmt(s.installed_devices)}</div><div class="s">${pct}% permainan ${days} hari dari app terpasang</div></div>
       </div>
-      <div class="charts">${barChart(rows, 'games', 'Permainan')}${barChart(rows, 'devices', 'Perangkat aktif')}</div>
+      <div class="matrices">${matrix(`Install baru per sumber · ${days} hari`, R.new_installs)}${matrix(`Permainan per sumber · ${days} hari`, R.games)}</div>
       <div class="breakdowns">
-        ${hbars('Permainan per meja', s.games_by_table, TABLES)}
-        ${hbars('Permainan per mode', s.games_by_mode, MODES)}
-        ${hbars('Permainan per platform', s.games_by_platform, PLAT)}
-        ${hbars('Perangkat per alamat', s.by_app, APPS)}
+        ${hbars(`Install baru per sumber & platform · ${days} hari`, combos(R.new_installs), {})}
+        ${hbars(`Permainan per sumber & platform · ${days} hari`, combos(R.games), {})}
+      </div>
+      <div class="charts">${barChart(rows, 'new_installs', 'Install baru')}${barChart(rows, 'games', 'Permainan')}</div>
+      <div class="breakdowns">
+        ${hbars('Permainan per meja (semua waktu)', s.games_by_table, TABLES)}
+        ${hbars('Permainan per mode (semua waktu)', s.games_by_mode, MODES)}
       </div>
       <section class="card"><details><summary>Tabel harian (${days} hari)</summary>
-        <table><thead><tr><th>Tanggal</th><th>Perangkat aktif</th><th>Baru</th><th>Pasang app</th><th>Dibuka</th><th>Permainan</th></tr></thead>
-        <tbody>${rows.slice().reverse().map((r) => `<tr><td>${r.day}</td><td>${fmt(r.devices)}</td><td>${fmt(r.new)}</td><td>${fmt(r.installs)}</td><td>${fmt(r.opens)}</td><td>${fmt(r.games)}</td></tr>`).join('')}</tbody></table>
+        <table><thead><tr><th>Tanggal</th><th>Perangkat aktif</th><th>Perangkat baru</th><th>Install baru</th><th>Dibuka</th><th>Permainan</th></tr></thead>
+        <tbody>${rows.slice().reverse().map((r) => `<tr><td>${r.day}</td><td>${fmt(r.devices)}</td><td>${fmt(r.new)}</td><td>${fmt(r.new_installs)}</td><td>${fmt(r.opens)}</td><td>${fmt(r.games)}</td></tr>`).join('')}</tbody></table>
       </details></section>`
   }
 
   async function load() {
     const p = new URLSearchParams({ days: String(days) })
     if (key) p.set('key', key)
+    if (dev) p.set('dev', '1')
     try {
       const r = await fetch('api/stats/summary?' + p, { cache: 'no-store' })
       if (!r.ok) throw new Error('HTTP ' + r.status)
@@ -188,6 +244,16 @@
     }
   }
 
+  const devBox = document.getElementById('dev')
+  devBox.checked = dev
+  devBox.addEventListener('change', () => {
+    dev = devBox.checked
+    const u = new URL(location.href)
+    if (dev) u.searchParams.set('dev', '1')
+    else u.searchParams.delete('dev')
+    history.replaceState(null, '', u)
+    load()
+  })
   document.querySelectorAll('.range button').forEach((b) => {
     b.setAttribute('aria-pressed', String(+b.dataset.days === days))
     b.addEventListener('click', () => {
