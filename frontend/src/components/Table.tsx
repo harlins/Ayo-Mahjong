@@ -64,6 +64,10 @@ export function Table() {
       ))}
       <Callouts posFor={(r) => (r === 0 ? { left: w / 2 - 80, top: cy + S * 0.3 } : r === 1 ? { left: w / 2 + S * 0.28, top: cy - 30 } : r === 2 ? { left: w / 2 - 80, top: cy - S * 0.38 } : { left: w / 2 - S * 0.28 - 160, top: cy - 30 })} />
       <HumanHand view={view} tileW={handW} barH={handBarH} />
+      {/* the Tiles left button docks on the table's edge, under the right player's hand */}
+      <div className="left-toggle-dock" style={{ left: w / 2 + S * 0.45, top: cy + S / 2 }}>
+        <LeftToggle />
+      </div>
       <ActionBar bottom={handBarH + 8} />
     </div>
   )
@@ -527,7 +531,6 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
             ))}
           </div>
           {myTurn && <div className="turn-hint">{hintText}</div>}
-          <LeftToggle />
         </>
       )}
       {confirm !== null && (

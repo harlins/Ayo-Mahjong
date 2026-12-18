@@ -53,9 +53,9 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   **Updates in the background**: the page opens at once from the service worker's cache, while the worker
   fetches `index.html` from the server (on every open, and whenever the app comes back to the foreground).
   When it changed, it downloads every JS/CSS file of the new build first, then swaps the cached page, drops
-  the old build's files and switches to the new version by itself at a safe moment: in the New game screen,
-  on a score screen, with no game running, or while the app is in the background, never in the middle of a
-  hand (the running game resumes after the reload).
+  the old build's files and switches to the new version by itself at a safe moment: on a score screen, with
+  no game running, or while the app is in the background; never in the middle of a hand, and never while the
+  New game screen is open (it would close under you). The running game resumes after the reload.
   **Offline limit**: every New game first tries to reach the server the app came from (a `HEAD` request for
   the manifest, which the service worker lets through). Each failure counts (`jmi.offlineGames`); the New
   game screen shows how many are used, and after 10 in a row the game is locked behind a "connect to the
@@ -80,7 +80,7 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   highlighted, marked "not for the minimum". Pattern points read "with Joker / without Joker": the
   column that applies to your hand now (Joker in hand or not) is bold. Computed on the server from your own
   tiles and public info (`app/engine/forecast.py`).
-- Tiles-left bubbles: the **Tiles left** button at the right end of the table, above your hand (on a phone, at the end of your own row
+- Tiles-left bubbles: the **Tiles left** button docked on the table edge under the right player's hand (on a phone, at the end of your own row
   with your coins) toggles a small number on the top-left corner of every tile in your hand (all tables, off by default,
   remembered in the browser): how many
   more of that tile you cannot see yet (4 minus your own copies, every discard and meld and the Joker indicator):
