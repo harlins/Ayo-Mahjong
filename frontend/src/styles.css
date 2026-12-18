@@ -270,7 +270,14 @@ button { font: inherit; cursor: pointer; }
 .modal.small { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .modal h2 { margin: 0 0 12px; }
 .modal-buttons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
-.lobby { width: min(920px, 96vw); }
+.lobby { width: min(920px, 96vw); --pad-x: 24px; --pad-b: 20px; }
+/* the Start / Cancel row stays at the bottom of the box while the settings scroll under it */
+.lobby > .modal-buttons {
+  position: sticky; bottom: calc(-1 * var(--pad-b)); z-index: 2; background: #fff;
+  margin: 14px calc(-1 * var(--pad-x)) calc(-1 * var(--pad-b));
+  padding: 12px var(--pad-x) calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid #e5e7eb; box-shadow: 0 -6px 12px rgba(0, 0, 0, .06);
+}
 .lobby-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 18px; }
 .lobby-grid > * { min-width: 0; }
 .lobby label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; margin-bottom: 10px; }
@@ -321,7 +328,7 @@ button { font: inherit; cursor: pointer; }
 }
 @media (max-width: 900px) {
   .lobby-grid { grid-template-columns: minmax(0, 1fr); }
-  .lobby { padding: 16px; }
+  .lobby { padding: 16px; --pad-x: 16px; --pad-b: 16px; }
 }
 /* portrait (or narrow): the table takes the whole visible screen; the side panel moves below it and the
    page scrolls to reach it */
