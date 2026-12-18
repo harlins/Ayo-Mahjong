@@ -1,4 +1,5 @@
 // Tile helpers; mirrors backend/app/engine/tiles.py
+import type { Meld } from './types'
 
 export const SUITS = ['M', 'P', 'S'] as const
 export const WIND_CODES = ['E', 'S', 'W', 'N'] as const
@@ -68,4 +69,19 @@ export function groupHand(tiles: number[], groups: ScoreGroup[], jokers: Set<num
   }
   if (wild.length > 0 || [...natural.values()].some((p) => p.length > 0)) return null
   return out
+}
+
+/** The open meld a discard would belong with: the 4th tile of a Pong (a Kong given away), or a tile of a Chow
+ *  or the one that extends it (3-4-5 → 3, 4, 5, 2 or 6). Kongs are complete, so nothing matches them. */
+export function meldMatch(melds: Meld[], k: number): Meld | null {
+  for (const m of melds) {
+    const kinds = m.tiles.map(tileKind)
+    if (m.type === 'pong' && kinds.includes(k)) return m
+    if (m.type === 'chow' && k < 27) {
+      const lo = Math.min(...kinds), hi = Math.max(...kinds)
+      const suit = Math.floor(lo / 9)
+      if (Math.floor(k / 9) === suit && k >= lo - 1 && k <= hi + 1) return m
+    }
+  }
+  return null
 }

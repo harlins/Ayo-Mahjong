@@ -146,6 +146,9 @@ const en = {
   oramaFixed: 'Set by PB ORAMA: a winning dealer stays dealer (still 8 games); after passing a valid Win you cannot win until your own turn is done; a discarded Joker means you cannot win this game; Kongs score directly (also on a draw); one winner per discard; no point cap.',
   jokerLocked: 'Jokers cannot be discarded',
   confirmJoker: 'This tile is a Joker. Discard it anyway?',
+  confirmMeld: (type: string): string =>
+    type === 'pong' ? 'You already have a Pong of this tile: keeping it can make a Kong. Discard it anyway?'
+      : 'This tile belongs with your Chi. Discard it anyway?',
   yes: 'Yes, discard',
   cancel: 'Cancel',
   ok: 'OK',
@@ -351,6 +354,9 @@ const id: Dict = {
   oramaFixed: 'Ditetapkan PB ORAMA: dealer yang menang tetap jadi dealer (tetap 8 game); setelah melewatkan Menang yang sah, tidak bisa menang sampai giliranmu selesai; membuang Joker = tidak bisa menang di game itu; Kong dapat poin langsung (juga saat seri); satu pemenang per buangan; tanpa batas poin.',
   jokerLocked: 'Joker tidak boleh dibuang',
   confirmJoker: 'Ubin ini adalah Joker. Yakin ingin dibuang?',
+  confirmMeld: (type: string): string =>
+    type === 'pong' ? 'Ubin ini sudah jadi Pong-mu: kalau disimpan bisa jadi Kong. Yakin dibuang?'
+      : 'Ubin ini nyambung dengan Chi-mu. Yakin dibuang?',
   yes: 'Ya, buang',
   cancel: 'Batal',
   nextRound: 'Ronde berikutnya',
