@@ -415,10 +415,11 @@ button { font: inherit; cursor: pointer; }
 .hand-tile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .hand-tile { position: relative; }
 .hand-tiles { position: relative; }
-/* "Tiles left" button: at the right end of the table, above your hand bar, clear of the turn hint in the middle
-   (melds can make the hand reach the hint); when on, each tile shows its bubble */
+/* "Tiles left" button: docked on the table's edge under the right player's hand (desktop), clear of the turn
+   hint in the middle; when on, each tile shows its bubble */
+.left-toggle-dock { position: absolute; z-index: 36; transform: translate(-50%, -50%); }
 .left-toggle {
-  position: absolute; right: 14px; bottom: calc(100% + 2px); z-index: 3; padding: 3px 10px; border-radius: 999px;
+  position: relative; z-index: 3; padding: 3px 10px; border-radius: 999px;
   font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1.3; color: #fff; background: rgba(0, 0, 0, .45); border: 1.5px solid rgba(255, 255, 255, .55);
   cursor: pointer; white-space: nowrap;
 }
