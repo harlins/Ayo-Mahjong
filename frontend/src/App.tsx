@@ -5,6 +5,7 @@ import { Table } from './components/Table'
 import { SidePanel } from './components/SidePanel'
 import { ScoreScreen } from './components/ScoreScreen'
 import { Lobby } from './components/Lobby'
+import { isBeginner } from './components/Lobby'
 import { AutoUpdate, InstallOffer, OfflineLock } from './components/Install'
 
 export default function App() {
@@ -31,7 +32,10 @@ export default function App() {
       <header className="top-banner">
         <div className="brand">
           <span className="brand-tile">M</span>
-          <h1>{t.title}</h1>
+          <div className="brand-text">
+            <h1>{t.title}</h1>
+            <TableTag />
+          </div>
         </div>
         <div className="top-actions">
           <button className="btn ghost-dark" onClick={() => setShowLobby(true)}>
@@ -55,5 +59,30 @@ export default function App() {
       <AutoUpdate />
       <OfflineLock />
     </div>
+  )
+}
+
+/** Which table is being played: the short name under the title on a phone, a chip with the main settings
+ *  beside it where the banner has room (tablet / desktop) */
+function TableTag() {
+  const lang = useStore((s) => s.lang)
+  const rules = useStore((s) => s.rules) as {
+    ruleset?: string; min_points?: number; point_cap?: number | null; match_mode?: string; rate?: number
+  } | null
+  if (!rules?.ruleset) return null
+  const t = DICTS[lang]
+  const beginner = isBeginner(rules)
+  const name = beginner ? t.tableShort.beginner : t.tableShort[rules.ruleset] ?? rules.ruleset
+  const unit = rules.ruleset === 'hk' ? 'faan' : rules.ruleset === 'mcr' ? 'fan' : t.points.toLowerCase()
+  const details = [
+    !beginner && rules.min_points ? t.tableMin(rules.min_points, unit) : null,
+    rules.point_cap ? t.tableCap(rules.point_cap) : null,
+    rules.match_mode === 'tournament' ? t.tableTournament : rules.rate ? t.tableCoins(rules.rate) : null,
+  ].filter(Boolean)
+  return (
+    <span className="table-tag" title={`${t.ruleset}: ${beginner ? t.rulesets.beginner : t.rulesets[rules.ruleset] ?? name}`}>
+      <b>{name}</b>
+      {details.map((d) => <span key={d} className="table-tag-detail">{d}</span>)}
+    </span>
   )
 }

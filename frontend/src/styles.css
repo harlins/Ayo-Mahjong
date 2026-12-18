@@ -30,6 +30,15 @@ button { font: inherit; cursor: pointer; }
   border-bottom-width: 5px; color: #c8202b; font-weight: 900; display: grid; place-items: center;
 }
 .top-actions { display: flex; gap: 8px; }
+/* the table being played: a chip beside the title (tablet / desktop), a subtitle under it (portrait phone) */
+.brand-text { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.table-tag {
+  display: flex; align-items: center; gap: 0; padding: 4px 4px 4px 12px; border-radius: 999px;
+  background: #eef7f0; border: 1px solid #cfe5d5; color: #14532d; font-size: 13px; white-space: nowrap;
+}
+.table-tag b { font-weight: 800; margin-right: 8px; }
+.table-tag-detail { padding: 2px 8px; border-left: 1px solid #cfe5d5; color: #3f6b4f; }
+.table-tag-detail:last-child { padding-right: 8px; }
 
 /* ---------------- buttons */
 .btn { border: 0; border-radius: 10px; padding: 8px 16px; background: #e5e7eb; color: #111; font-weight: 600; }
@@ -343,6 +352,18 @@ button { font: inherit; cursor: pointer; }
 @media (max-height: 700px) {
   :root { --banner-h: 46px; }
   .brand h1 { font-size: 19px; }
+}
+@media (max-width: 900px) {
+  .table-tag-detail:nth-child(n+3) { display: none; }
+}
+@media (orientation: portrait), (max-width: 620px) {
+  .brand-text { flex-direction: column; align-items: flex-start; gap: 1px; }
+  .brand-text h1 { line-height: 1.1; }
+  .table-tag { padding: 0; border: 0; background: none; font-size: 11px; color: #3f6b4f; }
+  .table-tag b { margin-right: 0; font-weight: 700; color: #14532d; }
+  .table-tag-detail { padding: 0 4px; border-left: 0; }
+  .table-tag-detail::before { content: '· '; }
+  .table-tag-detail:nth-child(n+3) { display: none; }
 }
 @media (max-width: 620px) {
   .brand h1 { font-size: 15px; }
