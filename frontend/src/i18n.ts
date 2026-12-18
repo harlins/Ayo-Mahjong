@@ -33,6 +33,11 @@ const en = {
   llmOff: 'AI model not configured on the server',
   houseRules: 'House rules',
   ruleset: 'Point table',
+  tableShort: { orama108: 'ORAMA 108', kim_classic: 'KIM Classic', hk: 'Hong Kong', mcr: 'MCR', beginner: 'Beginner' } as Record<string, string>,
+  tableMin: (n: number, unit: string) => `min ${n} ${unit}`,
+  tableCap: (n: number) => `limit ${n}`,
+  tableTournament: 'Tournament',
+  tableCoins: (r: number) => `${r} coins/pt`,
   rulesets: {
     kim_classic: 'Mahjong KIM (classic)',
     orama108: 'ORAMA 108 (official PB ORAMA)',
@@ -238,6 +243,11 @@ const id: Dict = {
   llmOff: 'Model AI belum diatur di server',
   houseRules: 'Aturan rumah',
   ruleset: 'Tabel poin',
+  tableShort: { orama108: 'ORAMA 108', kim_classic: 'KIM Klasik', hk: 'Hong Kong', mcr: 'MCR', beginner: 'Pemula' },
+  tableMin: (n: number, unit: string) => `min ${n} ${unit}`,
+  tableCap: (n: number) => `limit ${n}`,
+  tableTournament: 'Turnamen',
+  tableCoins: (r: number) => `${r} koin/poin`,
   rulesets: {
     kim_classic: 'Mahjong KIM (klasik)',
     orama108: 'ORAMA 108 (resmi PB ORAMA)',

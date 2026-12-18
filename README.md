@@ -135,7 +135,8 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   - **No peeking:** the prompt holds only what that bot could see at a real table: its own hand, melds and
     flowers, everyone's discards and exposed melds, the Joker indicator and the tiles left. A test checks that
     changing opponents' concealed tiles never changes the prompt.
-- UI: white banner, green table, no wall drawn (saves space). Each player's discards sit in front of them and
+- UI: white banner that names the table being played (a chip beside the title with the minimum, limit and
+  rate on a tablet or desktop; a subtitle under the title on a phone), green table, no wall drawn (saves space). Each player's discards sit in front of them and
   revealed flowers sit beside their avatar, off the table (under it on narrow screens), so a long discard
   pond never covers them. Animated Chi/Pong/Kong/Win call-outs. A right panel shows the Joker
   card and the pattern-points reference. The UI is in Indonesian (pattern names English first).
