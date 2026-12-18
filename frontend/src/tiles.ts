@@ -71,17 +71,8 @@ export function groupHand(tiles: number[], groups: ScoreGroup[], jokers: Set<num
   return out
 }
 
-/** The open meld a discard would belong with: the 4th tile of a Pong (a Kong given away), or a tile of a Chow
- *  or the one that extends it (3-4-5 → 3, 4, 5, 2 or 6). Kongs are complete, so nothing matches them. */
+/** The open Pong a discard would belong with: its 4th tile, which could still make an added Kong. An exposed
+ *  Chi (or Kong) can never take another tile, so nothing matches it. */
 export function meldMatch(melds: Meld[], k: number): Meld | null {
-  for (const m of melds) {
-    const kinds = m.tiles.map(tileKind)
-    if (m.type === 'pong' && kinds.includes(k)) return m
-    if (m.type === 'chow' && k < 27) {
-      const lo = Math.min(...kinds), hi = Math.max(...kinds)
-      const suit = Math.floor(lo / 9)
-      if (Math.floor(k / 9) === suit && k >= lo - 1 && k <= hi + 1) return m
-    }
-  }
-  return null
+  return melds.find((m) => m.type === 'pong' && m.tiles.some((x) => tileKind(x) === k)) ?? null
 }

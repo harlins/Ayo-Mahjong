@@ -435,7 +435,7 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
       setConfirm({ tile, meld: null })
       return
     }
-    // a tile that belongs with one of your melds is usually a slip of the finger: ask first
+    // the 4th tile of an open Pong could still make a Kong: discarding it is usually a slip of the finger
     const meld = meldMatch(me.melds, tileKind(tile))
     if (meld) {
       setConfirm({ tile, meld })
@@ -536,7 +536,7 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
       {confirm !== null && (
         <div className="modal-backdrop">
           <div className="modal small">
-            <p>{confirm.meld ? t.confirmMeld(confirm.meld.type) : t.confirmJoker}</p>
+            <p>{confirm.meld ? t.confirmMeld : t.confirmJoker}</p>
             {confirm.meld ? (
               <div className="confirm-meld">
                 <Tile id={confirm.tile} width={48} />
