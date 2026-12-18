@@ -113,7 +113,7 @@ Tournament scores are match points for ranking only; nobody pays anyone.
 
 **Gambling** (coins; rate default 100 coins per point; everyone starts with 10,000; endless):
 self-drawn → each of the 3 opponents pays points × rate. Discard → the discarder alone pays 3 × points × rate.
-Only the winner gains: Kongs of non-winners are not paid. (The engine still has a `gambling_kong_pay`
+Only the winner gains: Kongs are not paid, on every table (ORAMA 108's direct kong points too). (The engine still has a `gambling_kong_pay`
 flag for API use; the lobby does not offer it.) Nobody pays more than they hold; at 0 coins a
 bot is replaced by a new bot with 10,000, and the player may start again. Every new game starts everyone at 10,000. The dealer keeps the deal after a
 win or a draw (Lian Zhuang). Wallets are stored per device (browser UUID).
@@ -140,7 +140,7 @@ Kong Shang Kai Hua, Hai Di Lao Yue, Robbing the Kong, Heavenly and Earthly Hand 
 rulebook); robbing a kong is still a legal Win.
 
 **Direct points (BAB X):** concealed quad +6, open/promoted quad +3, to the kong maker whether or not they win,
-also on a draw. Interpretation: they are outside the hand total, so the winner's kongs are not ×8 / ×6 and do not
+also on a draw (tournament only: in gambling mode kongs are not paid, see Gambling). Interpretation: they are outside the hand total, so the winner's kongs are not ×8 / ×6 and do not
 count toward the minimum.
 
 **Score conversion (BAB IX):** self-drawn: winner points × 8, others 0. Discard: winner × 6, discarder 0, the two
