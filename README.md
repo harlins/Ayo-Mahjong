@@ -10,7 +10,7 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   Arabic index, including the characters and the flowers.
 - Point table (`ruleset` in the New game screen): `orama108` (default) — the official PB ORAMA Poin 108:
   its 35 combinations (incl. 13 Orphans, 9 Gates, Small 4 Winds),
-  Kongs as direct points (also on a draw, never multiplied), a winning dealer stays dealer within the 8 games,
+  Kongs as direct points in a tournament (also on a draw, never multiplied; not paid in gambling mode), a winning dealer stays dealer within the 8 games,
   a passed Win locks every Win until your own turn is done, and a discarded Joker means you cannot win that
   game. See [docs/RULES.md](docs/RULES.md#orama-108-ruleset-orama108). The other table is `kim_classic`, the
   Mahjong KIM (classic) table from the original rulebook, with its own house-rule options.
@@ -112,8 +112,8 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   tournament (it is a tournament table), Mahjong KIM, Hong Kong and MCR start in gambling mode. Both can still
   be changed.
 - **Gambling mode** (coins, endless): everyone starts with 10,000 coins. Self-drawn → each opponent pays
-  points × rate; discard win → the discarder pays 3 × points × rate. Only the winner gains (Kongs of non-winners are
-  not paid). The rate is configurable; the default is **100**
+  points × rate; discard win → the discarder pays 3 × points × rate. Only the winner gains (Kongs are
+  not paid, on ORAMA 108 too). The rate is configurable; the default is **100**
   for a faster game (mean win 7.5 points: a typical discard loss is ~2,000 coins, a 1-in-100 hand ~7,000). Rate
   50 halves those swings for a slower game. Nobody pays more than they hold. A bankrupt bot is
   replaced by a new bot with 10,000 coins; a bankrupt player gets a *Play again with 10,000* button.

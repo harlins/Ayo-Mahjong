@@ -68,3 +68,13 @@ def test_ruleset_defaults_to_orama108():
     assert OfficialRules.from_dict({"ruleset": "nope"}).ruleset == "orama108"
     assert OfficialRules.from_dict({"ruleset": "orama108"}).ruleset == "orama108"
     assert OfficialRules.from_dict({}).to_dict()["ruleset"] == "orama108"
+
+
+def test_orama_gambling_pays_no_kongs():
+    from app.engine.scoring import Meld
+    g = _game(_win(0, 8, False, from_seat=3))
+    g.players[1].melds.append(Meld("kong", 5, [20, 21, 22, 23], from_seat=2))
+    st = settle(g, OfficialRules(match_mode="gambling", rate=100), balances=[10000] * 4)
+    assert st["deltas"] == [2400, 0, 0, -2400]
+    tour = settle(g, OfficialRules(), balances=None)
+    assert tour["deltas"][1] == 8 + 3  # defended x1 + the kong

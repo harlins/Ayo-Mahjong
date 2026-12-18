@@ -59,7 +59,8 @@ export function settle(game: Game, rules: HouseRules, balances: number[] | null 
       }
     }
   }
-  const kongsPaid = !gambling || rules.gambling_kong_pay || rules.orama
+  // gambling: only the winner gains, on every table (ORAMA's direct kong points are a tournament rule)
+  const kongsPaid = !gambling || rules.gambling_kong_pay
   if (kongsPaid && (res.type === 'win' || rules.kong_paid_on_draw)) {
     for (let s = 0; s < 4; s++) {
       if (winners.has(s) && !rules.orama) continue

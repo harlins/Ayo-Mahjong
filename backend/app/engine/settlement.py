@@ -88,8 +88,8 @@ def settle(game: Game, rules: HouseRules, dealer_streak: int = 0,
                             pay(None, o, pts, "defended")
     # kong points for seats that did not win (a winner's kongs are already in their hand score).
     # orama108: kongs are direct points outside the hand score, so every kong maker gets them, the winner
-    # included, on a win or a draw (gambling too: each opponent pays them x rate).
-    kongs_paid = not gambling or rules.gambling_kong_pay or rules.orama
+    # included, on a win or a draw. Gambling: only the winner gains, on every table.
+    kongs_paid = not gambling or rules.gambling_kong_pay
     if kongs_paid and (res["type"] == "win" or rules.kong_paid_on_draw):
         for s in range(4):
             if s in winners and not rules.orama:
