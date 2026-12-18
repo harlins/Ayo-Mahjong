@@ -411,9 +411,10 @@ button { font: inherit; cursor: pointer; }
 .hand-tile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .hand-tile { position: relative; }
 .hand-tiles { position: relative; }
-/* "Tiles left" button: above the top-right corner of your hand; when on, each tile shows its bubble */
+/* "Tiles left" button: at the right end of the table, above your hand bar, clear of the turn hint in the middle
+   (melds can make the hand reach the hint); when on, each tile shows its bubble */
 .left-toggle {
-  position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 3; padding: 3px 10px; border-radius: 999px;
+  position: absolute; right: 14px; bottom: calc(100% + 2px); z-index: 3; padding: 3px 10px; border-radius: 999px;
   font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1.3; color: #fff; background: rgba(0, 0, 0, .45); border: 1.5px solid rgba(255, 255, 255, .55);
   cursor: pointer; white-space: nowrap;
 }
