@@ -44,11 +44,11 @@ class StatsStore:
 
     def summary(self, now: float | None = None, days: int = 14, include_dev: bool = False) -> dict[str, Any]:
         """Devices (all, installed, active), games and opens, per platform, table, mode and day; and for the last
-        `days` days the new installs and the games per source (app) and platform. The development build
-        (app ts-dev) is left out unless include_dev."""
+        `days` days the new installs and the games per source (app) and platform. The development preview
+        (app dev, and ts-dev before it) is left out unless include_dev."""
         now = now or time.time()
         since = now - days * 86400
-        src = "events" if include_dev else "(SELECT * FROM events WHERE app != 'ts-dev')"
+        src = "events" if include_dev else "(SELECT * FROM events WHERE app NOT IN ('dev', 'ts-dev'))"
         q = lambda sql, *a: self.db.execute(sql.replace("{E}", src), a).fetchall()
         day = 86400
         installed = "device IN (SELECT device FROM {E} WHERE event = 'install' OR installed = 1)"

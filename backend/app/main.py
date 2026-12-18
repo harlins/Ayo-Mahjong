@@ -89,7 +89,9 @@ def _record(app_name: str, e: StatsEvent) -> None:
 
 @app.post(f"{BASE}/api/stats", status_code=204)
 def stats_event(e: StatsEvent) -> None:
-    _record("main", e)
+    # the game at {BASE}/ is the development preview since production moved to GitHub Pages ("main" is its
+    # history from before, when it was the live game)
+    _record("dev", e)
 
 
 @app.post(f"{BASE}/ext/api/stats", status_code=204, include_in_schema=False)
@@ -198,8 +200,6 @@ if BASE:
         return RedirectResponse(f"{BASE}/")
 
 
-# The standalone build (npm run build:standalone: the whole game in the browser, TypeScript engine) under
-# {BASE}/ts/. It uses relative paths, so it is plain static files; mounted before the SPA catch-all below.
 class _NoCacheHtml(StaticFiles):
     """index.html must be revalidated, or a phone keeps the old page (and its old asset names) after a
     deploy; the hashed assets can be cached for good."""
@@ -213,32 +213,23 @@ class _NoCacheHtml(StaticFiles):
         return resp
 
 
-def _mount_standalone(prefix: str, directory: Path, name: str) -> None:
-    """A standalone build (static files, relative paths) under {BASE}/{prefix}/, before the SPA catch-all."""
-
-    @app.get(f"{BASE}/{prefix}", include_in_schema=False)
-    def redirect() -> RedirectResponse:
-        return RedirectResponse(f"{BASE}/{prefix}/")
-
-    # the page posts its statistics next to itself (./api/stats), so each copy is told apart
-    @app.post(f"{BASE}/{prefix}/api/stats", status_code=204, include_in_schema=False)
-    def stats(e: StatsEvent) -> None:
-        _record(prefix, e)
-
-    app.mount(f"{BASE}/{prefix}", _NoCacheHtml(directory=directory, html=True), name=name)
+# /ts/ (the standalone build next to the Python one) and /ts-dev/ (the development preview) are gone: the game
+# at {BASE}/ is the development preview now. Old links and installed copies are sent there.
+def _old_preview(rest: str = "") -> RedirectResponse:
+    return RedirectResponse(f"{BASE}/", status_code=301)
 
 
-standalone = settings.frontend_dist.parent / "dist-standalone"
-if standalone.exists():
-    _mount_standalone("ts", standalone, "standalone")
-# work in progress from the development worktree (STANDALONE_DEV_DIR), at {BASE}/ts-dev/
-if settings.standalone_dev_dir and settings.standalone_dev_dir.exists():
-    _mount_standalone("ts-dev", settings.standalone_dev_dir, "standalone-dev")
+for _old in ("ts", "ts-dev"):
+    app.get(f"{BASE}/{_old}", include_in_schema=False)(_old_preview)
+    app.get(f"{BASE}/{_old}/{{rest:path}}", include_in_schema=False)(_old_preview)
 
-# The game itself at {BASE}/: the standalone build (TypeScript engine), the version that is developed. The
-# Python server build (frontend/dist, engine + bots in this process, the Qwen opponent) is archived: it is only
-# served when there is no standalone build. The API and WebSocket above stay for it.
+
+# The game itself at {BASE}/: the standalone build (TypeScript engine) from STANDALONE_DIR, the development
+# preview (production is GitHub Pages). The Python server build (frontend/dist, engine + bots in this process,
+# the Qwen opponent) is archived: it is only served when there is no standalone build. The API and WebSocket
+# above stay for it.
 dist = settings.frontend_dist
+standalone = settings.standalone_dir
 if standalone.exists():
     app.mount(BASE or "/", _NoCacheHtml(directory=standalone, html=True), name="game")
 elif dist.exists():

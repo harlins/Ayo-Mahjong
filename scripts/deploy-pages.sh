@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Put the standalone game on GitHub Pages (https://harlins.github.io/Ayo-Mahjong/): build it from this checkout
-# and force-push the result as the only commit of the gh-pages branch (Pages serves that branch). Run it in the
-# live checkout (main) after a merge, like deploy-live.sh. The build reports its usage statistics to the live
-# server (VITE_STATS_URL), so /mahjong/stats counts it as app "ext:harlins.github.io".
+# Production: put the standalone game on GitHub Pages (https://harlins.github.io/Ayo-Mahjong/). Builds it from
+# this checkout and force-pushes the result as the only commit of the gh-pages branch (Pages serves that
+# branch). Run it in the main checkout after a merge. The build reports its usage statistics to the server at
+# demo.devoutsys.com (VITE_STATS_URL), so /mahjong/stats counts it as app "ext:harlins.github.io".
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 remote="$(git -C "$root" remote get-url origin)"

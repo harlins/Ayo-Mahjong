@@ -61,7 +61,7 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   game screen shows how many are used, and after 10 in a row the game is locked behind a "connect to the
   internet" screen until the server answers again (retried on the device's `online` event, every 30 s and
   with *Try again*), which resets the count. Not applied inside another page's frame. It is a client-side
-  rule: clearing the site's data resets it. The standalone build (`/mahjong/ts/`) therefore also starts offline after one visit; the
+  rule: clearing the site's data resets it. The standalone build therefore also starts offline after one visit; the
   server build still needs the server to play. The API and WebSocket are never cached.
   `index.html`, `sw.js` and `manifest.webmanifest` are served with `Cache-Control: no-cache`.
 - **Claim offer in the Joker card**: while you are offered a Chi/Pong/Kong/Win, the Joker card shows the
@@ -177,7 +177,7 @@ npm install
 | `LLM_DISABLE_THINKING` | `true` | Sends `chat_template_kwargs.enable_thinking=false` for fast answers |
 | `BOT_DELAY_S` | `1.0` | Multiplier for all bot pacing (thinking, claim reaction, pause after a discard); the lobby also has Slow / Normal / Fast |
 | `CORS_ORIGINS` | `http://localhost:5173` | Allowed browser origins |
-| `STANDALONE_DEV_DIR` | unset | A development standalone build (another worktree's `frontend/dist-standalone`) to serve at `/mahjong/ts-dev/` |
+| `STANDALONE_DIR` | `frontend/dist-standalone` | The standalone build served as the game at `/mahjong/`: the development worktree's `frontend/dist-standalone` (this server is the development preview; production is GitHub Pages) |
 | `DATA_DIR` | `backend/data` | Gambling wallets and running games (SQLite: `wallets.sqlite3`, `sessions.sqlite3`; games are kept 14 days) |
 | `BASE_PATH` | `/mahjong` | URL prefix for the page, `/api` and `/ws` (`""` = site root). The frontend build reads the same `BASE_PATH` env var (default `/mahjong`), so set both if you change it. |
 
@@ -224,12 +224,13 @@ cd frontend && npm run build:standalone   # -> frontend/dist-standalone/ (index.
 ```
 Copy `dist-standalone/` to any static web host (any folder: paths are relative). There is no LLM opponent, and
 the running game and the gambling wallet are kept in the browser's localStorage, so a refresh resumes the game.
-When the folder exists, the FastAPI server also serves it at `/mahjong/ts/`. `npm run dev:standalone` runs
-it on the Vite dev server.
+The FastAPI server serves it at `/mahjong/` (from `STANDALONE_DIR`). `npm run dev:standalone` runs it on the
+Vite dev server.
 
-**GitHub Pages:** `scripts/deploy-pages.sh` (run in the live checkout after a merge) builds this standalone game
-and force-pushes it as the `gh-pages` branch, served at **https://harlins.github.io/Ayo-Mahjong/** (installable as an app too; a separate
-app from the one on the live server, with its own wallet and saved game).
+**GitHub Pages (production):** `scripts/deploy-pages.sh` (run in the main checkout after a merge) builds this
+standalone game and force-pushes it as the `gh-pages` branch, served at **https://harlins.github.io/Ayo-Mahjong/**
+(installable as an app too; a separate app from the development preview on demo.devoutsys.com, with its own
+wallet and saved game).
 
 A copy on a host without this backend (cPanel, GitHub Pages…) can still report its usage statistics to the
 server, so one dashboard counts every player:
@@ -242,8 +243,8 @@ hosts, so a copy there sends nothing.
 
 ### Usage statistics
 The app reports how many devices installed it and how often it is played. It posts a small event to
-`./api/stats` next to the page (so `/mahjong/`, `/ts/` and `/ts-dev/` are told apart; a copy hosted elsewhere
-posts to `/mahjong/ext/api/stats`, see the standalone build): `install` (the
+`./api/stats` next to the page (the development preview at `/mahjong/`, counted as app `dev`); production on
+GitHub Pages and any other copy hosted elsewhere post to `/mahjong/ext/api/stats` (see the standalone build): `install` (the
 browser's `appinstalled`), `open` (each page load) and `game` (each New game, the same call as the offline-limit
 check). Each event carries the browser's random device id (`crypto.randomUUID()`, kept in localStorage as
 `jmi.device`), whether it runs as an installed app, the platform (android / ios / desktop), the table and mode of
@@ -254,11 +255,11 @@ a new game, and the build time. No IP address or other personal data is stored. 
 cd backend && .venv/bin/python scripts/stats.py [days]
 ```
 The same numbers are on a dashboard at **`/mahjong/stats`**, led by new installs and games in the chosen 7 / 30 / 90
-days: per source (the live server, GitHub Pages, any other host) × Android / iOS / Web (desktop and other
+days: per source (GitHub Pages, any other host; and the earlier `/mahjong/` and `/ts/` history) × Android / iOS / Web (desktop and other
 browsers), as tables and as one ranked "source · platform" list, then new installs and games per day, games
 per table and mode, and a daily table; refreshed every minute. A new install is a device's first sign of an
 installed app: the `install` event (Android, desktop Chrome) or its first event from the installed app (the
-only one on an iPhone). The development build (`/ts-dev`) is left out unless *Include dev* is ticked. Its data
+only one on an iPhone). The development preview (app `dev`, and the old `/ts-dev`) is left out unless *Include dev* is ticked. Its data
 is `GET /mahjong/api/stats/summary?days=30[&dev=1]`. Both are open to anyone with the link (they only show totals); set
 `STATS_KEY=...` in `backend/.env` to require `?key=...` on both.
 
@@ -266,21 +267,20 @@ A "device" is one browser's storage: Chrome and its installed app on Android sha
 home-screen app has its own storage apart from Safari, and clearing the site's data makes a new id. iPhone
 installs only show once the app is opened from the home screen (Safari has no install event).
 
-### Live and development
-The TypeScript standalone build is the game: the server serves it at `/mahjong/` (and still at `/mahjong/ts/`
-for apps installed from there). The Python engine and its server build (`frontend/dist`, bots in the server
-process, the optional Qwen opponent) are archived: frozen, no longer kept in step, and only served at
+### Production and development
+The TypeScript standalone build is the game. The Python engine and its server build (`frontend/dist`, bots in
+the server process, the optional Qwen opponent) are archived: frozen, no longer kept in step, and only served at
 `/mahjong/` when there is no standalone build.
 
-- **Live**: this checkout stays on `main`. After a merge, run `scripts/deploy-live.sh`: it builds the
-  standalone game into `dist-standalone.next/` and swaps it in with a rename, so players never load a half-built
-  folder (a plain `npm run build` empties `dist/` first: a page opened in those seconds gets a 404 and a white
-  screen). No server restart is needed for frontend changes.
-- **Development**: a second worktree (`git worktree add ../Mahjong-Joker-Indonesia-dev <branch>`) holds the
-  work in progress. `npm run build:dev` there builds the standalone game named "Ayo Mahjong! (dev)" into its
-  own `frontend/dist-standalone/`, which the live server serves at `/mahjong/ts-dev/` when
-  `STANDALONE_DEV_DIR` points to it. The same origin means `/ts/` and `/ts-dev/` share the browser's
-  localStorage (the running game, wallet and settings).
+- **Production: GitHub Pages** (https://harlins.github.io/Ayo-Mahjong/). After a merge, run
+  `scripts/deploy-pages.sh` in the main checkout.
+- **Development: demo.devoutsys.com/mahjong/.** A second worktree (`git worktree add
+  ../Mahjong-Joker-Indonesia-dev <branch>`) holds the work in progress, and the server serves its
+  `frontend/dist-standalone/` (`STANDALONE_DIR`). Run `scripts/deploy-demo.sh` there: it builds into
+  `dist-standalone.next/` and swaps it in with a rename, so a page opened during the build never gets a
+  half-built folder. No server restart is needed for frontend changes. The server (`backend/`) itself still
+  runs from the main checkout: it also takes production's statistics.
+- The old `/mahjong/ts/` and `/mahjong/ts-dev/` paths redirect to `/mahjong/`.
 
 ## Tests and tools
 ```bash

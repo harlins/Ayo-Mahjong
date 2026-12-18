@@ -59,7 +59,7 @@
 <body>
 <header>
   <h1><span class="logo">M</span> Ayo Mahjong! · Statistik</h1>
-  <label class="opts"><input type="checkbox" id="dev"> Termasuk dev (/ts-dev)</label>
+  <label class="opts"><input type="checkbox" id="dev"> Termasuk dev (demo.devoutsys.com)</label>
   <div class="range" role="group" aria-label="Rentang waktu">
     <button data-days="7">7 hari</button>
     <button data-days="30" aria-pressed="true">30 hari</button>
@@ -79,7 +79,7 @@
   const TABLES = { beginner: 'Pemula', orama108: 'ORAMA 108', kim_classic: 'KIM Klasik', hk: 'Hong Kong', mcr: 'MCR' }
   const MODES = { gambling: 'Gambling', tournament: 'Turnamen' }
   const PLAT = { android: 'Android', ios: 'iPhone/iPad', desktop: 'Desktop', other: 'Lainnya' }
-  const APPS = { main: 'demo.devoutsys.com', ts: 'demo.devoutsys.com/ts', 'ts-dev': 'Dev (/ts-dev)', 'ext:harlins.github.io': 'GitHub Pages', ext: 'Hosting lain' }
+  const APPS = { main: 'demo.devoutsys.com (lama)', ts: 'demo.devoutsys.com/ts (lama)', dev: 'Dev (demo.devoutsys.com)', 'ts-dev': 'Dev (/ts-dev, lama)', 'ext:harlins.github.io': 'GitHub Pages', ext: 'Hosting lain' }
   const appName = (k) => APPS[k] || (k.startsWith('ext:') ? k.slice(4) : k)
   // the three columns asked for: Android, iPhone/iPad, and Web (desktop browsers and any other device)
   const COLS = [['android', 'Android'], ['ios', 'iOS'], ['web', 'Web']]
