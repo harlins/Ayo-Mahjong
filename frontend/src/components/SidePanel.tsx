@@ -7,6 +7,7 @@ import { OfferView, offerOf, SpotlightView } from './Table'
 import { PatternExample } from './PatternExample'
 import { EXAMPLES } from '../examples'
 import { kindName } from '../tiles'
+import { FLOWER_KEYS } from '../engine/scoring_hk'
 import type { RefRow } from '../types'
 
 const BASE_SECTIONS = ['patterns', 'limit', 'win', 'sets', 'jokers', 'flowers']
@@ -47,7 +48,7 @@ export function SidePanel() {
   const row = (r: RefRow, on?: number) => (
     <div
       key={r.key}
-      className={`ref-row${on !== undefined ? ' active' : ''}${EXAMPLES[r.key] ? ' has-example' : ''}`}
+      className={`ref-row${on !== undefined ? (offMin.has(r.key) ? ' active off-min' : ' active') : ''}${EXAMPLES[r.key] ? ' has-example' : ''}`}
       onClick={EXAMPLES[r.key] ? () => setExample(r) : undefined}
       title={EXAMPLES[r.key] ? t.example.hint : undefined}
     >
@@ -57,11 +58,19 @@ export function SidePanel() {
           {r.zh} · {r.local}
         </span>
       </div>
-      <div className="ref-pts">{r.section === 'patterns' ? jokerCols(r.points) : on !== undefined ? `+${on}` : r.points}</div>
+      <div className="ref-pts">
+        {r.section === 'patterns' ? jokerCols(r.points) : on !== undefined ? `+${on}` : r.points}
+        {on !== undefined && offMin.has(r.key) && <small className="off-min-note">{t.noFlowersShort}</small>}
+      </div>
     </div>
   )
-  const minPoints = Number((rules as { min_points?: number } | null)?.min_points ?? 5)
   const ruleset = (rules as { ruleset?: string } | null)?.ruleset ?? 'orama108'
+  // flower items your hand scores but that do not count toward the minimum to win: shown dimmed, last
+  const offMin = new Set<string>(
+    ruleset === 'mcr' ? ['m_flower']
+      : ruleset === 'hk' && !(rules as { hk_flowers_count?: boolean } | null)?.hk_flowers_count ? FLOWER_KEYS : [],
+  )
+  const minPoints = Number((rules as { min_points?: number } | null)?.min_points ?? 5)
   // Hong Kong and MCR have no Jokers at all: the Joker card only appears for an offer or a claim spotlight
   const jokerless = ruleset === 'hk' || ruleset === 'mcr'
   // MCR lists its 81 fan by point grade (sections "pts88" ... "pts1")
@@ -137,7 +146,7 @@ export function SidePanel() {
               <div className="ref-section-title">{t.scoredNow}</div>
               {reference
                 .filter((r) => active.has(r.key))
-                .sort((a, b) => SECTIONS.indexOf(a.section) - SECTIONS.indexOf(b.section))
+                .sort((a, b) => Number(offMin.has(a.key)) - Number(offMin.has(b.key)) || SECTIONS.indexOf(a.section) - SECTIONS.indexOf(b.section))
                 .map((r) => row(r, active.get(r.key)))}
             </div>
           )}

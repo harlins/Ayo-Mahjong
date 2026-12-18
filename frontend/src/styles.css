@@ -407,6 +407,10 @@ button { font: inherit; cursor: pointer; }
 .forecast-now b.ok { color: #7dffa8; }
 .ref-row.active { background: rgba(255, 214, 74, .16); border-left: 3px solid var(--gold); padding-left: 6px; border-radius: 4px; }
 .ref-row.active .ref-pts { color: #fff; }
+/* a flower item you have, but flowers do not count toward the minimum: no gold, dimmed, with a note */
+.ref-row.active.off-min { background: rgba(255, 255, 255, .04); border-left-color: rgba(255, 255, 255, .25); opacity: .6; }
+.ref-row.active.off-min .ref-pts { color: inherit; text-align: right; }
+.off-min-note { display: block; font-size: 10px; font-weight: 400; white-space: nowrap; }
 /* press-and-hold on a hand tile must not select text or open the long-press menu */
 .hand-tile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .hand-tile { position: relative; }
