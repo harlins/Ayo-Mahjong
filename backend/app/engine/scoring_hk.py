@@ -59,7 +59,8 @@ HK_NAMES: dict[str, tuple[str, str, str]] = {
     "h_concealed": ("Concealed Hand", "Tangan Tertutup", "門前清"),
     "h_robbing_kong": ("Robbing the Kong", "Merebut Kong", "搶槓"),
     "h_last_catch": ("Win by Last Catch", "Ubin Terakhir", "海底撈月"),
-    "h_kong_win": ("Win by Kong", "Menang dari Ubin Pengganti", "槓上開花"),
+    "h_kong_win": ("Win by Kong", "Menang dari Ubin Pengganti Kong", "槓上開花"),
+    "h_flower_win": ("Win on Flower Replacement", "Menang dari Ubin Pengganti Bunga", "花上自摸"),
     "h_double_kong": ("Win by Double Kong", "Menang dari Kong Beruntun", "槓上槓"),
     # limit hands
     "h_all_honors": ("All Honor Tiles", "Semua Huruf", "字一色"),
@@ -242,10 +243,12 @@ def score_groups_hk(groups: list[Group], ctx: WinContext, rules: HouseRules, sha
 def _win_items(ctx: WinContext, concealed_counts: bool) -> list[ScoreItem]:
     """How the hand was won (Wikipedia's winning-condition faan)."""
     items: list[ScoreItem] = []
-    if ctx.replacement and ctx.kong_chain >= 2:
+    if ctx.replacement and ctx.replacement_kong and ctx.kong_chain >= 2:
         items.append(_item("h_double_kong", 8))  # includes Self-Drawn
-    elif ctx.replacement:
+    elif ctx.replacement and ctx.replacement_kong:
         items.append(_item("h_kong_win", 2))  # includes Self-Drawn
+    elif ctx.replacement:
+        items.append(_item("h_flower_win", 2))  # a flower's replacement: same faan, its own name
     elif ctx.zimo:
         items.append(_item("h_zimo", 1))
     if concealed_counts and all(m.type == "kong" and m.concealed for m in ctx.melds):
@@ -327,6 +330,7 @@ def hk_reference(rules: HouseRules) -> list[dict]:
         row("h_zimo", "+1", "win"),
         row("h_concealed", "+1", "win"),
         row("h_kong_win", "+2", "win"),
+        row("h_flower_win", "+2", "win"),
         row("h_double_kong", "+8", "win"),
         row("h_robbing_kong", "+1", "win"),
         row("h_last_catch", "+1", "win"),

@@ -48,7 +48,8 @@ NAMES: dict[str, tuple[str, str, str]] = {
     "concealed_kong": ("Concealed Kong", "Kong Tertutup", "暗槓"),
     "zimo": ("Self-Drawn", "Zi-Mo", "自摸"),
     "concealed": ("Concealed Hand", "Men Qing", "門清"),
-    "replacement_win": ("Win on Replacement Tile", "Kong Shang Kai Hua", "槓上開花"),
+    "replacement_win": ("Win on Kong Replacement", "Kong Shang Kai Hua", "槓上開花"),
+    "flower_replacement_win": ("Win on Flower Replacement", "Menang dari Ubin Pengganti Bunga", "花上自摸"),
     "last_tile": ("Last Tile Win", "Hai Di Lao Yue", "海底撈月"),
     "robbing_kong": ("Robbing the Kong", "Qiang Gang", "搶槓"),
     "heavenly": ("Heavenly Hand", "Tian Hu", "天胡"),
@@ -297,7 +298,7 @@ def _score_groups(groups: list[Group], ctx: WinContext, rules: HouseRules, is_se
     if not is_seven and all(m.type == "kong" and m.concealed for m in ctx.melds):
         items.append(ScoreItem("concealed", v.concealed))
     if ctx.replacement:
-        items.append(ScoreItem("replacement_win", v.replacement_win))
+        items.append(ScoreItem("replacement_win" if ctx.replacement_kong else "flower_replacement_win", v.replacement_win))
     if ctx.last_tile:
         items.append(ScoreItem("last_tile", v.last_tile))
     if ctx.robbing_kong:
@@ -390,6 +391,7 @@ def reference_table(rules: HouseRules) -> list[dict]:
         row("zimo", f"+{v.zimo}", "win"),
         row("concealed", f"+{v.concealed}", "win"),
         row("replacement_win", f"+{v.replacement_win}", "win"),
+        row("flower_replacement_win", f"+{v.replacement_win}", "win"),
         row("last_tile", f"+{v.last_tile}", "win"),
         row("robbing_kong", f"+{v.robbing_kong}", "win"),
         row("heavenly", f"+{v.heavenly_earthly}", "win"),

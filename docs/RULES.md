@@ -86,7 +86,7 @@ When a hand can be split several ways, the split with the highest total is used.
 | Exposed (or added) Kong / concealed Kong | +3 / +6 |
 | Self-drawn | +1 (configurable 1–2) |
 | Concealed hand (concealed kongs allowed) | +2 |
-| Win on replacement tile / last tile / robbing the kong | +2 each (configurable 2–5) |
+| Win on a replacement tile (after a Kong, or after a flower: shown as *Win on Flower Replacement*) / last tile / robbing the kong | +2 each (configurable 2–5) |
 | Heavenly / Earthly hand | +30 (configurable 30–40) |
 
 Main patterns (with Joker / without Joker): All Chows 2/3, Half Flush 5/10, All Pongs 5/10, Seven Pairs 10/20,
@@ -168,7 +168,7 @@ Mahjong Association practice (limit 10, 3 faan minimum), sloperama FAQ 22. Code:
 **Faan:** Common Hand (all chows) 1, All Triplets 3, Mixed One Suit 3, All One Suit 7, Mixed Orphans 1,
 Small Dragons 5, Great Dragons 8, Small Winds 6, seat / prevailing wind pong 1 each, dragon pong 1
 each, Self-drawn 1, Concealed Hand 1 (standard shape only), Robbing the Kong 1, Last Catch 1, Win on a Kong
-replacement 2 (replaces Self-drawn), Win by Double Kong (槓上槓, two kong replacements in a row) 8. **Flowers
+replacement 2 (replaces Self-drawn; on a flower's replacement the same 2 faan are called *Win on Flower Replacement*, 花上自摸), Win by Double Kong (槓上槓, two kong replacements in a row) 8. **Flowers
 count:** own flower or season +1 each, all four of one set +2 (instead of the own tile), no flowers at all +1.
 **House rules, off by default** (Wikipedia: "played by some variants" / "certain custom rules"): Seven Pairs
 (七對子) is a winning hand worth 4 faan (`hk_seven_pairs`); all eight flowers win at once as a limit

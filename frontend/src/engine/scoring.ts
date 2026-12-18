@@ -31,7 +31,8 @@ export const NAMES: Record<string, [string, string, string]> = {
   concealed_kong: ['Concealed Kong', 'Kong Tertutup', '暗槓'],
   zimo: ['Self-Drawn', 'Zi-Mo', '自摸'],
   concealed: ['Concealed Hand', 'Men Qing', '門清'],
-  replacement_win: ['Win on Replacement Tile', 'Kong Shang Kai Hua', '槓上開花'],
+  replacement_win: ['Win on Kong Replacement', 'Kong Shang Kai Hua', '槓上開花'],
+  flower_replacement_win: ['Win on Flower Replacement', 'Menang dari Ubin Pengganti Bunga', '花上自摸'],
   last_tile: ['Last Tile Win', 'Hai Di Lao Yue', '海底撈月'],
   robbing_kong: ['Robbing the Kong', 'Qiang Gang', '搶槓'],
   heavenly: ['Heavenly Hand', 'Tian Hu', '天胡'],
@@ -178,7 +179,7 @@ function scoreGroups(groups: Group[], ctx: WinContext, rules: HouseRules, isSeve
 
   if (ctx.zimo) items.push(item('zimo', v.zimo))
   if (!isSeven && ctx.melds.every((m) => m.type === 'kong' && m.concealed)) items.push(item('concealed', v.concealed))
-  if (ctx.replacement) items.push(item('replacement_win', v.replacement_win))
+  if (ctx.replacement) items.push(item(ctx.replacement_kong ? 'replacement_win' : 'flower_replacement_win', v.replacement_win))
   if (ctx.last_tile) items.push(item('last_tile', v.last_tile))
   if (ctx.robbing_kong) items.push(item('robbing_kong', v.robbing_kong))
   if (ctx.heavenly) items.push(item('heavenly', v.heavenly_earthly))
@@ -235,7 +236,7 @@ export function referenceTable(rules: HouseRules): RefRow[] {
     row('green_dragon', '+1', 'sets'), row('white_dragon', '+1', 'sets'), row('exposed_kong', '+3', 'sets'),
     row('concealed_kong', '+6', 'sets'),
     row('zimo', `+${v.zimo}`, 'win'), row('concealed', `+${v.concealed}`, 'win'),
-    row('replacement_win', `+${v.replacement_win}`, 'win'), row('last_tile', `+${v.last_tile}`, 'win'),
+    row('replacement_win', `+${v.replacement_win}`, 'win'), row('flower_replacement_win', `+${v.replacement_win}`, 'win'), row('last_tile', `+${v.last_tile}`, 'win'),
     row('robbing_kong', `+${v.robbing_kong}`, 'win'), row('heavenly', `+${v.heavenly_earthly}`, 'win'),
     row('earthly', `+${v.heavenly_earthly}`, 'win'),
   ]
