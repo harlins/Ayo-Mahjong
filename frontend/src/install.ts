@@ -80,10 +80,6 @@ export async function promptInstall(): Promise<boolean> {
   return outcome === 'accepted'
 }
 
-const ASKED = 'jmi.installAsked'
-export const wasAsked = () => localStorage.getItem(ASKED) === '1'
-export const markAsked = () => localStorage.setItem(ASKED, '1')
-
 // ---------------------------------------------------------------- background updates (see public/sw.js)
 let updateReady = false
 const updateListeners = new Set<() => void>()

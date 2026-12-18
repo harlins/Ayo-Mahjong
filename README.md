@@ -46,8 +46,8 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   opponent hands, then your avatar, flowers and melds, and your hand in two rows of up to 7 tiles, kept clear
   of the rounded screen corners and the home indicator.
 - **Install as an app (PWA)**, named *Ayo Mahjong!* (*Ayo Mahjong! (offline)* for the standalone build): both builds have a web app manifest, icons and a service worker
-  (`frontend/public/sw.js`), so they can be installed to the home screen and open full screen. On the first
-  visit a card offers to install it (asked once, `jmi.installAsked`); the *New game* screen keeps an install
+  (`frontend/public/sw.js`), so they can be installed to the home screen and open full screen. The game never
+  offers it on its own (a pop-up on the first visit made people wary); the *New game* screen has an install
   button while the game is not installed yet. Chrome / Edge / Samsung Internet show their install dialog;
   on iPhone / iPad the Share → Add to Home Screen steps are shown.
   **Updates in the background**: the page opens at once from the service worker's cache, while the worker
