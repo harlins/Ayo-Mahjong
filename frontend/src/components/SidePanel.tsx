@@ -154,7 +154,7 @@ export function SidePanel() {
             <div key={sec} className="ref-section">
               <div className="ref-section-title">
                 {sectionLabel(sec)}
-                {sec === 'patterns' && view?.indicator != null && <small> ({jokerCols(t.withWithout)})</small>}
+                {sec === 'patterns' && view?.indicator != null && <small className="ref-cols">{jokerCols(t.withWithout)}</small>}
               </div>
               {reference.filter((r) => r.section === sec && !active.has(r.key)).map((r) => row(r))}
             </div>
