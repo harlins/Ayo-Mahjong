@@ -265,7 +265,7 @@ button { font: inherit; cursor: pointer; }
 .rank-grid { display: flex; flex-direction: column; gap: 10px; }
 .rank-hint { font-size: 12px; opacity: .6; text-align: center; }
 .score-buttons { margin-top: auto; display: flex; justify-content: flex-end; gap: 12px; align-items: center; }
-.peek-back { position: absolute; right: 20px; bottom: 20px; z-index: 90; }
+.peek-back { position: fixed; z-index: 90; }
 
 /* ---------------- modal / lobby */
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); display: grid; place-items: center; z-index: 100; }
