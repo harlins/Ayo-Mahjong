@@ -288,9 +288,10 @@ button { font: inherit; cursor: pointer; }
 .lobby input, .lobby select { box-sizing: border-box; max-width: 100%; padding: 7px 8px; border: 1px solid #cfd5cf; border-radius: 8px; font: inherit; font-weight: 400; }
 .lobby fieldset { border: 1px solid #e0e4e0; border-radius: 10px; padding: 10px 12px; }
 .lobby legend { font-weight: 700; padding: 0 4px; }
-.opp-line { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-.seg { display: flex; border: 1px solid #cfd5cf; border-radius: 8px; overflow: hidden; }
-.seg button { border: 0; background: #fff; padding: 6px 12px; }
+.opp-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.opp-line > span { min-width: 0; }
+.seg { display: flex; flex: none; border: 1px solid #cfd5cf; border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: #fff; padding: 6px 9px; font-size: 13px; white-space: nowrap; }
 .seg button.on { background: #1f9a45; color: #fff; }
 
 .center-note { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); font-size: 18px; background: rgba(0, 0, 0, .5); padding: 8px 16px; border-radius: 10px; z-index: 70; }
