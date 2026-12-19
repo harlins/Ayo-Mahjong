@@ -689,7 +689,7 @@ function PhoneTable({ view, w, h }: { view: GameView; w: number; h: number }) {
   // the points toward the minimum to win, centred under the table (only on a table with a minimum)
   const fc = useStore((s) => s.state?.forecast ?? null)
   const showMin = !!fc && fc.min_points > 0
-  const PH_MIN = showMin ? 34 : 0
+  const PH_MIN = showMin ? 28 : 0
   return (
     <>
       <div className="felt" />
