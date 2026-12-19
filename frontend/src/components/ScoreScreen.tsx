@@ -14,6 +14,18 @@ const ORD = ['1st', '2nd', '3rd', '4th']
 const HAND_W = 50
 
 /** End-of-hand screen: winning hand, itemised points (English over Chinese/local), ranking. */
+/** The value of a settlement formula such as `16 ÷ 2 × 100` or `8 + 4 × 50`, read left to right as it was
+ * built (so `8 + 4 × 50` is (8 + 4) × 50); NaN for anything else. */
+function calcValue(calc: string): number {
+  const tok = calc.trim().split(/\s+/)
+  let v = Number(tok[0])
+  for (let i = 1; i + 1 < tok.length; i += 2) {
+    const x = Number(tok[i + 1])
+    v = tok[i] === '×' ? v * x : tok[i] === '÷' ? Math.ceil(v / x) : tok[i] === '+' ? v + x : NaN
+  }
+  return v
+}
+
 export function ScoreScreen() {
   const state = useStore((s) => s.state)
   const lang = useStore((s) => s.lang)
@@ -56,6 +68,27 @@ export function ScoreScreen() {
     if (why === 'kong') return rate > 1 ? `${amount / rate} × ${rate}` : ''
     if (tournament) return `${p} × ${why === 'zimo' ? 8 : why === 'discard' ? 6 : 1}`
     return why === 'discard' ? `3 × ${p} × ${rate}` : `${p} × ${rate}`
+  }
+  // how a winner was paid, for the score screen: the rule in words, then each payer with the formula, payers
+  // with the same formula on one line
+  const payExplain = (w: (typeof res.winners)[number]) => {
+    const wl = rec.lines.filter((l) => l.to === w.seat && l.from !== null && ['zimo', 'discard', 'shared', 'base'].includes(l.why))
+    if (!wl.length) return null
+    const kind = convOf(w.seat)?.kind
+    const rule =
+      kind === 'hk'
+        ? w.zimo ? 'hkZimo' : wl.some((l) => l.why === 'shared') ? 'hkDiscardHalf' : 'hkDiscardAll'
+        : kind === 'mcr' ? (w.zimo ? 'mcrZimo' : 'mcrDiscard') : w.zimo ? 'zimo' : 'discard'
+    const groups: { names: string[]; calc: string; amount: number; short: boolean }[] = []
+    for (const l of wl) {
+      const calc = l.calc ?? formula(l.why, l.amount, w.seat)
+      const who = names[l.from!] + (l.why === 'discard' && !w.zimo ? ` ${t.discarderTag}` : '')
+      const short = calcValue(calc) !== l.amount
+      const g = groups.find((x) => x.calc === calc && x.amount === l.amount && !short && !x.short && !x.names[0].endsWith(t.discarderTag))
+      if (g && !who.endsWith(t.discarderTag)) g.names.push(who)
+      else groups.push({ names: [who], calc, amount: l.amount, short })
+    }
+    return { rule: t.payRule[rule], groups, total: wl.reduce((n, l) => n + l.amount, 0) }
   }
   const breakdown = (seat: number) => {
     const out: { label: string; calc: string; amount: number }[] = []
@@ -197,6 +230,22 @@ export function ScoreScreen() {
                   <span className="conversion">{w.zimo ? (orama ? t.conversion.zimo : t.conversion.zimoSplit) : (orama ? t.conversion.discard : t.conversion.discardPays)}{orama ? ' · ORAMA' : ''}</span>
                 )}
               </div>
+              {(() => {
+                const ex = payExplain(w)
+                if (!ex) return null
+                return (
+                  <div className="kong-pay pay-explain">
+                    <b>{ex.rule}</b>
+                    {ex.groups.map((g, i) => (
+                      <div key={i}>
+                        {t.payEach(g.names.join(', '), g.calc, g.amount.toLocaleString(), g.names.length > 1)}
+                        {g.short && <em> ({t.payShort})</em>}
+                      </div>
+                    ))}
+                    {ex.groups.length > 1 || ex.groups[0].names.length > 1 ? <div>{t.payTotal(ex.total.toLocaleString())}</div> : null}
+                  </div>
+                )
+              })()}
             </div>
           )
         })}
