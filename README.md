@@ -95,7 +95,9 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   5-6-7; not when you hold another copy of the tile). A pair, or two neighbours, gets no question.
   An exposed Chi can never take another tile, so it has no guard.
 - Itemised scoring. The score screen shows each item in **English and Chinese** (plus the local name). The winning hand is
-  split into the sets it was scored with (pair, Chows, Pongs). Click a
+  split into the sets it was scored with (pair, Chows, Pongs). Under the total, a box says how the win was paid
+  in gambling mode: the rule in words (e.g. self-drawn on Hong Kong: each opponent pays half the points) and each
+  payer with the formula (`Sari, Budi, Harlin: 16 ÷ 2 × 100 = 800 each`), noting a payer who ran out of coins. Click a
   player in the ranking to see where their points came from (e.g. `12 × 6`, not the discarder, Kong). After the
   last tournament game, *Final result* opens an award screen: the champion and everyone's final points.
 - Tournament settlement: the official PB ORAMA conversion (self-drawn ×8 to the winner; discard win ×6 to the
