@@ -203,6 +203,9 @@ button { font: inherit; cursor: pointer; }
 .ref-scroll { overflow-y: auto; flex: 1; padding-right: 4px; }
 .ref-section-title { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #9fd8b0; margin: 8px 0 3px; }
 .ref-section-title small { text-transform: none; letter-spacing: 0; opacity: .8; }
+/* "with Joker / without Joker" above the points column, right-aligned like the values under it */
+.ref-section-title:has(.ref-cols) { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ref-cols { white-space: nowrap; }
 .ref-row { display: flex; justify-content: space-between; align-items: center; padding: 3px 0; border-bottom: 1px solid rgba(255, 255, 255, .06); }
 .ref-name { display: flex; flex-direction: column; }
 .ref-name .en { font-size: 13px; font-weight: 600; }
