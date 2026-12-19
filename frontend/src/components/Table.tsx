@@ -120,6 +120,7 @@ type Geo = {
   meldW: number
   column?: boolean // melds on a row of their own, inside the hand (phone: the top player)
   centered?: boolean // the hand row is centred on its edge
+  shift?: number // phone, left/right players: moves the hand row this far down the screen (clear of the top row)
   /** phone: the room the pond may fill (width along its edge, depth towards it); a full pond shrinks its
    * tiles and takes more columns instead of stacking rows over each other */
   maxW?: number
@@ -161,7 +162,7 @@ function SeatFrame({ p, view, geo }: { p: PlayerView; view: GameView; geo: Geo }
   const tileH = (x: number) => x * 1.54
   const rowDepth = geo.column ? tileH(oppW) + (p.melds.length ? tileH(meldW) + 4 : 0) : tileH(Math.max(oppW, meldW))
   const rowStyle: React.CSSProperties = geo.centered
-    ? { top: geo.depth - rowDepth - 6, left: 0, transform: 'translateX(-50%)' }
+    ? { top: geo.depth - rowDepth - 6, left: geo.shift ? (r === 1 ? -geo.shift : geo.shift) : 0, transform: 'translateX(-50%)' }
     : { top: geo.depth - meldW * 1.45, left: -geo.along * 0.4 }
   return (
     <div className="seat-frame" style={{ transform: `rotate(${-90 * r}deg)` }}>
@@ -654,11 +655,16 @@ function PhoneTable({ view, w, h }: { view: GameView; w: number; h: number }) {
     const n = column ? Math.max(hand, meldTiles) : hand + meldTiles + 0.4
     return Math.min(24, (along * 0.92) / Math.max(n, 1))
   }
-  const sideW = Math.min(...view.players.filter((p) => rel(p.seat) % 2 === 1).map((p) => oppSize(p, PH, false)))
-  const sideDepth = sideW * 1.54 + 6
   const top = view.players.find((p) => rel(p.seat) === 2)!
   const topW = oppSize(top, PW, true)
   const topDepth = topW * 1.54 + (top.melds.length ? topW * 1.54 + 4 : 0) + 6
+  // the left and right hands run between the top player's row and the coin-rate badge (bottom right), so the
+  // corners never overlap; they sit a little lower when the top row is deeper than the badge
+  const PH_BADGE = 34
+  const sideRoom = PH - topDepth - PH_BADGE - 8
+  const sideShift = (topDepth - PH_BADGE) / 2
+  const sideW = Math.min(...view.players.filter((p) => rel(p.seat) % 2 === 1).map((p) => oppSize(p, sideRoom, false)))
+  const sideDepth = sideW * 1.54 + 6
   // the ponds turn around the compass like a pinwheel; each stops short of the neighbouring hand
   const tbPw = Math.min(28, (PW / 2 - sideDepth + Cs / 2 - 4) / 7)
   // the room a pond may fill before its tiles shrink, towards its own player's hand (PH_SAFE: the hand row sits
@@ -676,7 +682,7 @@ function PhoneTable({ view, w, h }: { view: GameView; w: number; h: number }) {
     const r = rel(p.seat)
     if (r === 0) return { along: PW, depth: PH / 2, pw: tbPw, cols: 7, C: Cs, oppW: 0, meldW: 0, maxW: tbW, maxD: tbD }
     if (r === 2) return { along: PW, depth: PH / 2, pw: tbPw, cols: 7, C: Cs, oppW: topW, meldW: topW, column: true, centered: true, maxW: tbW, maxD: tbD - topDepth }
-    return { along: PH, depth: PW / 2, pw: sidePw, cols: sideCols, C: Cs, oppW: sideW, meldW: sideW, centered: true, maxW: sideAlong, maxD: sideD }
+    return { along: PH, depth: PW / 2, pw: sidePw, cols: sideCols, C: Cs, oppW: sideW, meldW: sideW, centered: true, shift: sideShift, maxW: sideAlong, maxD: sideD }
   }
   const midY = planeTop + PH / 2
   return (
