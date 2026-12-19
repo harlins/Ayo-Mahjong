@@ -386,6 +386,7 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
   const act = useStore((s) => s.act)
   const t = DICTS[lang]
   const [confirm, setConfirm] = useState<{ tile: number; meld?: Meld; run?: number[] } | null>(null)
+  const jokerRule = useStore((s) => (s.rules as { kim_discard_rule?: string } | null)?.kim_discard_rule ?? '')
   const [hint, setHint] = useState<string | null>(null)
   const showLeft = useStore((s) => s.showLeft)
   const hoverKind = useStore((s) => s.hoverKind)
@@ -549,6 +550,8 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
                 : confirm.run ? (new Set(confirm.run.map(tileKind)).size > 1 ? t.confirmRun : confirm.run.length > 3 ? t.confirmHandKong : t.confirmHandPong)
                 : t.confirmJoker}
             </p>
+            {/* a Joker: what discarding it costs under this table's rule */}
+            {!confirm.meld && !confirm.run && t.jokerAfter[jokerRule] && <p className="confirm-after">{t.jokerAfter[jokerRule]}</p>}
             {confirm.run ? (
               <div className="confirm-meld">
                 {confirm.run.map((x) => <Tile key={x} id={x} width={42} match={x === confirm.tile} />)}

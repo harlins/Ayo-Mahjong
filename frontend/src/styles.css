@@ -529,5 +529,6 @@ button { font: inherit; cursor: pointer; }
 .forecast-now b small { font-size: 15px; font-weight: 600; opacity: .8; }
 
 /* discard confirmation for a tile that goes with one of your melds */
+.confirm-after { font-size: 14px; color: #8a3a1a; margin-top: -4px; text-align: center; max-width: 420px; margin-inline: auto; }
 .confirm-meld { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 6px 0 4px; }
 .confirm-meld-arrow { font-size: 22px; color: #6b7280; }

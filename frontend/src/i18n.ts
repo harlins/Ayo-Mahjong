@@ -159,6 +159,10 @@ const en = {
   oramaFixed: 'Set by PB ORAMA: a winning dealer stays dealer (still 8 games); after passing a valid Win you cannot win until your own turn is done; a discarded Joker means you cannot win this game; Kongs score directly (also on a draw); one winner per discard; no point cap.',
   jokerLocked: 'Jokers cannot be discarded',
   confirmJoker: 'This tile is a Joker. Discard it anyway?',
+  jokerAfter: {
+    allow_deadhand: 'After discarding a Joker you cannot win this game (Chi / Pong / Kong are still allowed). Nobody can claim the discarded Joker.',
+    allow_burn: 'A discarded Joker is burned: nobody can claim it.',
+  } as Record<string, string>,
   confirmMeld: 'You already have a Pong of this tile: keeping it can make a Kong. Discard it anyway?',
   confirmRun: 'This tile completes a run (Chi) in your hand. Discard it anyway?',
   confirmHandPong: 'This tile is part of a Pong in your hand. Discard it anyway?',
@@ -382,6 +386,10 @@ const id: Dict = {
   oramaFixed: 'Ditetapkan PB ORAMA: dealer yang menang tetap jadi dealer (tetap 8 game); setelah melewatkan Menang yang sah, tidak bisa menang sampai giliranmu selesai; membuang Joker = tidak bisa menang di game itu; Kong dapat poin langsung (juga saat seri); satu pemenang per buangan; tanpa batas poin.',
   jokerLocked: 'Joker tidak boleh dibuang',
   confirmJoker: 'Ubin ini adalah Joker. Yakin ingin dibuang?',
+  jokerAfter: {
+    allow_deadhand: 'Setelah membuang Joker, kamu tidak bisa menang di permainan ini (Chi / Pong / Kong masih boleh). Joker yang dibuang tidak bisa diambil pemain lain.',
+    allow_burn: 'Joker yang dibuang hangus: tidak bisa diambil pemain lain.',
+  },
   confirmMeld: 'Ubin ini sudah jadi Pong-mu: kalau disimpan bisa jadi Kong. Yakin dibuang?',
   confirmRun: 'Ubin ini bagian dari deret (Chi) lengkap di tanganmu. Yakin dibuang?',
   confirmHandPong: 'Ubin ini bagian dari Pong di tanganmu. Yakin dibuang?',

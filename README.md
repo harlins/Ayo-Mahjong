@@ -90,6 +90,8 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - Tile counting aid: on your turn, hovering a tile in your hand highlights the same tile in every discard pile
   and exposed meld, and shows how many are in your hand, visible on the table, and still unseen. On touch
   screens, press and hold the tile instead (a short tap still discards; lifting after a hold does not).
+- Joker discard (on a table that allows it): the confirmation says what it costs, e.g. on ORAMA 108 you cannot
+  win this game afterwards (Chi / Pong / Kong still allowed) and nobody can claim the Joker.
 - Discard guard: the 4th tile of one of your open Pongs (it could still make an added Kong) asks "discard
   anyway?" first, with the Pong shown beside it; so does a tile that would break a complete set in your
   concealed hand: a Pong (3 alike), all four alike (a concealed Kong to be), or a run of three in a row (e.g.
