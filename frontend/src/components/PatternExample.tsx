@@ -48,6 +48,9 @@ export function PatternExample({ row, onClose }: { row: RefRow; onClose: () => v
   const hidden = parsed.groups.map((_, i) => i).filter((i) => !parsed.groups[i].exposed)
   const open = parsed.groups.map((_, i) => i).filter((i) => parsed.groups[i].exposed)
   const unit = rulesetOf(row.key) === 'hk' ? 'faan' : ''
+  const cols = row.points.split(' / ')
+  const jokerCols = cols.length === 2 ? cols : null
+  const usesJoker = parsed.groups.some((g) => g.tiles.some((tl) => tl.joker))
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal example-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={row.en}>
@@ -60,6 +63,8 @@ export function PatternExample({ row, onClose }: { row: RefRow; onClose: () => v
           </div>
           <div className="ex-points">{row.points}</div>
         </div>
+        {/* "+10 / +20": with a Joker / without one; say which and which one this example gets */}
+        {jokerCols && <p className="ex-note ex-cols">{t.example.jokerCols(jokerCols[0], jokerCols[1], usesJoker)}</p>}
         <div className="ex-hand">{hidden.map(group)}</div>
         {open.length > 0 && (
           <div className="ex-hand">

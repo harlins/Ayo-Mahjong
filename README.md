@@ -155,7 +155,8 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - **Standalone build**: the whole game also runs in the browser without the server (see below).
 - Points reference: click any pattern for a popup with an example hand (the tiles that make the pattern
   highlighted, the winning tile in blue) and what that hand scores, computed by the engine for the current
-  table. The examples live in `frontend/src/examples.ts`; a test checks that every row of every table has one
+  table. A pattern worth two values (e.g. Seven Pairs `+10 / +20`) says which is which (with a Joker / without
+  any Joker) and which one the example gets. The examples live in `frontend/src/examples.ts`; a test checks that every row of every table has one
   that really scores it.
 
 ## Requirements

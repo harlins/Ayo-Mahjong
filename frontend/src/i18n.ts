@@ -211,6 +211,8 @@ const en = {
     exposed: 'Exposed',
     concealedKong: 'concealed Kong',
     winTile: 'blue = the winning tile',
+    jokerCols: (withJ: string, noJ: string, uses: boolean) =>
+      `${withJ} when the hand uses a Joker · ${noJ} without any Joker. This example ${uses ? 'uses a Joker' : 'has no Joker'}, so ${uses ? withJ : noJ}.`,
     winds: (seat: string, round: string) => `Seat wind ${seat} · round wind ${round}`,
     total: 'Total',
     counts: (n: number) => `counts toward the minimum: ${n}`,
@@ -430,6 +432,8 @@ const id: Dict = {
     exposed: 'Terbuka',
     concealedKong: 'Kong tertutup',
     winTile: 'biru = ubin kemenangan',
+    jokerCols: (withJ: string, noJ: string, uses: boolean) =>
+      `${withJ} jika tangan memakai Joker · ${noJ} jika tanpa Joker sama sekali. Contoh ini ${uses ? 'memakai Joker' : 'tanpa Joker'}, jadi ${uses ? withJ : noJ}.`,
     winds: (seat: string, round: string) => `Angin kursi ${seat} · angin ronde ${round}`,
     total: 'Total',
     counts: (n: number) => `dihitung untuk minimum: ${n}`,
