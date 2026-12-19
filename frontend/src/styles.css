@@ -265,7 +265,7 @@ button { font: inherit; cursor: pointer; }
 .rank-grid { display: flex; flex-direction: column; gap: 10px; }
 .rank-hint { font-size: 12px; opacity: .6; text-align: center; }
 .score-buttons { margin-top: auto; display: flex; justify-content: flex-end; gap: 12px; align-items: center; }
-.peek-back { position: absolute; right: 20px; bottom: 20px; z-index: 90; }
+.peek-back { position: fixed; z-index: 90; }
 
 /* ---------------- modal / lobby */
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); display: grid; place-items: center; z-index: 100; }
@@ -506,6 +506,14 @@ button { font: inherit; cursor: pointer; }
 .table-wrap.phone .countdown { width: 70vw; }
 .turn-hint.idle { background: none; }
 .phone-strip { overflow: visible; padding-left: 4px; }
+/* upright phone: points toward the minimum to win, centred under the table */
+.phone-min {
+  position: absolute; left: 50%; translate: -50% 0; z-index: 15; display: flex; align-items: baseline; gap: 6px;
+  background: rgba(0, 0, 0, .35); padding: 3px 10px; border-radius: 8px; font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.phone-min b { font-size: 15px; line-height: 1; color: #ffb4a8; }
+.phone-min b.ok { color: #7dffa8; }
+.phone-min b small { font-size: 11px; opacity: .8; }
 
 /* ---------------- install as an app (PWA) */
 .install-backdrop { z-index: 210; }
@@ -521,5 +529,6 @@ button { font: inherit; cursor: pointer; }
 .forecast-now b small { font-size: 15px; font-weight: 600; opacity: .8; }
 
 /* discard confirmation for a tile that goes with one of your melds */
+.confirm-after { font-size: 14px; color: #8a3a1a; margin-top: -4px; text-align: center; max-width: 420px; margin-inline: auto; }
 .confirm-meld { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 6px 0 4px; }
 .confirm-meld-arrow { font-size: 22px; color: #6b7280; }

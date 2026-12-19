@@ -386,6 +386,7 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
   const act = useStore((s) => s.act)
   const t = DICTS[lang]
   const [confirm, setConfirm] = useState<{ tile: number; meld?: Meld; run?: number[] } | null>(null)
+  const jokerRule = useStore((s) => (s.rules as { kim_discard_rule?: string } | null)?.kim_discard_rule ?? '')
   const [hint, setHint] = useState<string | null>(null)
   const showLeft = useStore((s) => s.showLeft)
   const hoverKind = useStore((s) => s.hoverKind)
@@ -549,6 +550,8 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
                 : confirm.run ? (new Set(confirm.run.map(tileKind)).size > 1 ? t.confirmRun : confirm.run.length > 3 ? t.confirmHandKong : t.confirmHandPong)
                 : t.confirmJoker}
             </p>
+            {/* a Joker: what discarding it costs under this table's rule */}
+            {!confirm.meld && !confirm.run && t.jokerAfter[jokerRule] && <p className="confirm-after">{t.jokerAfter[jokerRule]}</p>}
             {confirm.run ? (
               <div className="confirm-meld">
                 {confirm.run.map((x) => <Tile key={x} id={x} width={42} match={x === confirm.tile} />)}
@@ -640,6 +643,7 @@ const PH_HINT = 20
  * avatar, flowers and melds, and your hand in two rows of up to 7, kept clear of the screen edges.
  */
 function PhoneTable({ view, w, h }: { view: GameView; w: number; h: number }) {
+  const lang = useStore((s) => s.lang)
   const tw = Math.min(52, (w - 2 * PH_PAD - 6 * 3) / 7.35)
   const handH = PH_HINT + 2 * tw * 1.54 + 4
   const barH = PH_BOTTOM + handH + 4 + PH_STRIP
@@ -680,11 +684,15 @@ function PhoneTable({ view, w, h }: { view: GameView; w: number; h: number }) {
   const sideAlong = PH / 2 - topDepth + Cs / 2 - 4
   const geoFor = (p: PlayerView): Geo => {
     const r = rel(p.seat)
-    if (r === 0) return { along: PW, depth: PH / 2, pw: tbPw, cols: 7, C: Cs, oppW: 0, meldW: 0, maxW: tbW, maxD: tbD }
+    if (r === 0) return { along: PW, depth: PH / 2, pw: tbPw, cols: 7, C: Cs, oppW: 0, meldW: 0, maxW: tbW, maxD: tbD - PH_MIN }
     if (r === 2) return { along: PW, depth: PH / 2, pw: tbPw, cols: 7, C: Cs, oppW: topW, meldW: topW, column: true, centered: true, maxW: tbW, maxD: tbD - topDepth }
     return { along: PH, depth: PW / 2, pw: sidePw, cols: sideCols, C: Cs, oppW: sideW, meldW: sideW, centered: true, shift: sideShift, maxW: sideAlong, maxD: sideD }
   }
   const midY = planeTop + PH / 2
+  // the points toward the minimum to win, centred under the table (only on a table with a minimum)
+  const fc = useStore((s) => s.state?.forecast ?? null)
+  const showMin = !!fc && fc.min_points > 0
+  const PH_MIN = showMin ? 28 : 0
   return (
     <>
       <div className="felt" />
@@ -704,6 +712,15 @@ function PhoneTable({ view, w, h }: { view: GameView; w: number; h: number }) {
       </div>
       <PhoneStrip view={view} bottom={PH_BOTTOM + handH + 4} width={PW} />
       <CornerInfo small style={{ left: 'auto', top: 'auto', right: PH_PAD, bottom: PH_BOTTOM + handH + 4 + PH_STRIP + 4, alignItems: 'flex-end' }} />
+      {showMin && (
+        <div className="phone-min" style={{ bottom: PH_BOTTOM + handH + 4 + PH_STRIP + 8 }}>
+          <span>{DICTS[lang].pointsNowShort}</span>
+          <b className={fc.now >= fc.min_points ? 'ok' : ''}>
+            {fc.now}
+            <small> / {fc.min_points}</small>
+          </b>
+        </div>
+      )}
       <Callouts
         posFor={(r) =>
           r === 0

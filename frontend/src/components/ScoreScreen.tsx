@@ -34,7 +34,8 @@ export function ScoreScreen() {
   const startGame = useStore((s) => s.startGame)
   const lastOptions = useStore((s) => s.lastOptions)
   const t = DICTS[lang]
-  const [peek, setPeek] = useState(false)
+  // peeking at the table: the OK button back sits where the eye button was (its rect, taken on the click)
+  const [peek, setPeek] = useState<DOMRect | false>(false)
   const [openSeat, setOpenSeat] = useState<number | null>(null)
   const [award, setAward] = useState(false)
   const rec = state?.hand_end
@@ -126,7 +127,11 @@ export function ScoreScreen() {
 
   if (peek) {
     return (
-      <button className="peek-back btn primary" onClick={() => setPeek(false)}>
+      <button
+        className="peek-back btn primary"
+        style={{ left: peek.left, top: peek.top, minWidth: peek.width, height: peek.height, right: 'auto', bottom: 'auto' }}
+        onClick={() => setPeek(false)}
+      >
         {t.ok}
       </button>
     )
@@ -317,7 +322,7 @@ export function ScoreScreen() {
         </div>
         <div className="rank-hint">{t.tapForDetail}</div>
         <div className="score-buttons">
-          <button className="btn ghost" onClick={() => setPeek(true)} title="Table">
+          <button className="btn ghost" onClick={(e) => setPeek(e.currentTarget.getBoundingClientRect())} title="Table">
             👁
           </button>
           {rec.player_bankrupt ? (

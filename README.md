@@ -44,7 +44,8 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   A phone held upright (≤ 600 px wide) gets its own layout: the three opponents as small cards along the top
   (left · opposite · right), a rectangular table the full width of the screen with every pond and larger
   opponent hands (the left and right hands run between the opposite player's row and the coin-rate badge, so
-  the corners never overlap), then your avatar, flowers and melds, and your hand in two rows of up to 7 tiles, kept clear
+  the corners never overlap; centred under the table, *Syarat menang* `2 / 5`: your points toward the minimum
+  to win, on a table that has one), then your avatar, flowers and melds, and your hand in two rows of up to 7 tiles, kept clear
   of the rounded screen corners and the home indicator.
 - **Install as an app (PWA)**, named *Ayo Mahjong!* (*Ayo Mahjong! (offline)* for the standalone build): both builds have a web app manifest, icons and a service worker
   (`frontend/public/sw.js`), so they can be installed to the home screen and open full screen. The game never
@@ -89,6 +90,8 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
 - Tile counting aid: on your turn, hovering a tile in your hand highlights the same tile in every discard pile
   and exposed meld, and shows how many are in your hand, visible on the table, and still unseen. On touch
   screens, press and hold the tile instead (a short tap still discards; lifting after a hold does not).
+- Joker discard (on a table that allows it): the confirmation says what it costs, e.g. on ORAMA 108 you cannot
+  win this game afterwards (Chi / Pong / Kong still allowed) and nobody can claim the Joker.
 - Discard guard: the 4th tile of one of your open Pongs (it could still make an added Kong) asks "discard
   anyway?" first, with the Pong shown beside it; so does a tile that would break a complete set in your
   concealed hand: a Pong (3 alike), all four alike (a concealed Kong to be), or a run of three in a row (e.g.
