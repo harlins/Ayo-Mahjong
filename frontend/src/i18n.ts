@@ -87,6 +87,7 @@ const en = {
   gambling: 'Gambling (coins, endless)',
   rate: 'Rate (coins per point)',
   rateBadge: (r: number) => `Rate ${r} coins / point`,
+  rateShort: (r: number) => `${r} / point`,
   rateHint: 'Default 100 against a 10,000-coin start; 50 for a slower game',
   rateHintTable: (sug: number, top: number) =>
     `Suggested ${sug}. At this rate the biggest hand (the limit) costs the discarder up to ${top.toLocaleString('en')} of the 10,000 coins`,
@@ -320,6 +321,7 @@ const id: Dict = {
   gambling: 'Gambling (koin, tanpa batas)',
   rate: 'Rate (koin per poin)',
   rateBadge: (r: number) => `Rate ${r} koin / poin`,
+  rateShort: (r: number) => `${r} / poin`,
   rateHint: 'Default 100 untuk modal awal 10.000 koin; 50 kalau mau lebih santai',
   rateHintTable: (sug: number, top: number) =>
     `Saran ${sug}. Dengan rate ini tangan terbesar (limit) bisa membuat pembuang bayar sampai ${top.toLocaleString('id')} dari 10.000 koin`,
