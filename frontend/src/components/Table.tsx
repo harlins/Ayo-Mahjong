@@ -599,8 +599,8 @@ function CornerInfo({ style, small }: { style?: React.CSSProperties; small?: boo
     <div className="corner-tl" style={style}>
       {/* gambling: the coin rate stays in view */}
       {state.match.mode === 'gambling' && state.match.rate != null && (
-        <div className="rate-badge">
-          <span className="coin" /> {t.rateBadge(state.match.rate)}
+        <div className={`rate-badge${small ? ' short' : ''}`} title={t.rateBadge(state.match.rate)}>
+          <span className="coin" /> {small ? t.rateShort(state.match.rate) : t.rateBadge(state.match.rate)}
         </div>
       )}
       {/* portrait only (CSS): the side panel is below the table, so keep the Joker in view here (Hong Kong and

@@ -43,7 +43,7 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   side panel moves below it (scroll down). The lobby becomes one column on narrow screens.
   A phone held upright (≤ 600 px wide) gets its own layout: the three opponents as small cards along the top
   (left · opposite · right), a rectangular table the full width of the screen with every pond and larger
-  opponent hands (the left and right hands run between the opposite player's row and the coin-rate badge, so
+  opponent hands (the left and right hands run between the opposite player's row and the coin-rate badge, shortened on a phone to `🪙 100 / poin`, so
   the corners never overlap; centred under the table, *Syarat menang* `2 / 5`: your points toward the minimum
   to win, on a table that has one), then your avatar, flowers and melds, and your hand in two rows of up to 7 tiles, kept clear
   of the rounded screen corners and the home indicator.
