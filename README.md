@@ -97,7 +97,9 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   concealed hand: a Pong (3 alike), all four alike (a concealed Kong to be), or a run of three in a row (e.g.
   5-6-7; not when you hold another copy of the tile). A pair, or two neighbours, gets no question.
   An exposed Chi can never take another tile, so it has no guard.
-- Itemised scoring. The score screen shows each item in **English and Chinese** (plus the local name). The winning hand is
+- Itemised scoring. The score screen shows each item in **English and Chinese** (plus the local name). The Indonesian names say what the
+  hand is: a 1-9 straight is a *Deret 1-9* ("Naga" is kept for the dragon tiles), and the terms are the same on every
+  table (*Trio*, *Angin Meja*, *13 Pusaka*, *Seragam Lengkap*). The winning hand is
   split into the sets it was scored with (pair, Chows, Pongs). Under the total, a box says how the win was paid
   in gambling mode: the rule in words (e.g. self-drawn on Hong Kong: each opponent pays half the points) and each
   payer with the formula (`Sari, Budi, Harlin: 16 ÷ 2 × 100 = 800 each`), noting a payer who ran out of coins. Click a
