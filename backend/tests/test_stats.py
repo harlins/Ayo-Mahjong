@@ -76,6 +76,10 @@ def test_stats_new_installs_and_plays_per_source(tmp_path, monkeypatch):
     assert r["new_installs"] == {"ext:harlins.github.io": {"ios": 1, "android": 1}}
     assert r["games"] == {"ext:harlins.github.io": {"ios": 1, "android": 1, "desktop": 1}, "main": {"desktop": 1}}
     assert get_stats().summary(days=7)["per_day"][-1]["new_installs"] == 2
+    # the 1-day view: the last 24 hours per hour, same fields
+    one = get_stats().summary(days=1)
+    assert sum(h["games"] for h in one["per_hour"]) == 4 and one["per_hour"][-1]["new_installs"] == 2
+    assert len(one["per_hour"][-1]["day"]) == 13  # "YYYY-MM-DD HH"
     r = get_stats().summary(days=7, include_dev=True)["range"]
     assert r["games"]["dev"] == {"desktop": 1} and r["games"]["ts-dev"] == {"desktop": 1}
 

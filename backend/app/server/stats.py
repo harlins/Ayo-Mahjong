@@ -99,20 +99,21 @@ class StatsStore:
                     "SELECT app, platform, COUNT(DISTINCT device) FROM {E} WHERE event = 'game' AND ts >= ? "
                     "GROUP BY 1, 2", since)),
             },
-            "per_day": [
+        }
+        # per local day over the range, and per local hour over the last 24 hours (the 1-day view)
+        for name, bucket, start in (("per_day", "date(ts, 'unixepoch', 'localtime')", since),
+                                    ("per_hour", "strftime('%Y-%m-%d %H', ts, 'unixepoch', 'localtime')", now - day)):
+            out[name] = [
                 {"day": d, "devices": dv, "games": g, "opens": o, "installs": i, "new": n}
                 for d, dv, g, o, i, n in q(
-                    "SELECT date(ts, 'unixepoch', 'localtime') AS d, COUNT(DISTINCT device), "
+                    f"SELECT {bucket} AS d, COUNT(DISTINCT device), "
                     "SUM(event = 'game'), SUM(event = 'open'), COUNT(DISTINCT CASE WHEN event = 'install' "
                     "THEN device END), COUNT(DISTINCT CASE WHEN ts = (SELECT MIN(ts) FROM {E} f WHERE "
                     "f.device = e.device) THEN device END) FROM {E} e WHERE ts >= ? GROUP BY d ORDER BY d",
-                    since,
+                    start,
                 )
-            ],
-        }
-        new_per_day = dict(q(
-            f"SELECT date(ts, 'unixepoch', 'localtime'), COUNT(*) FROM ({first_install}) WHERE ts >= ? GROUP BY 1",
-            since))
-        for r in out["per_day"]:
-            r["new_installs"] = new_per_day.get(r["day"], 0)
+            ]
+            new_per = dict(q(f"SELECT {bucket}, COUNT(*) FROM ({first_install}) WHERE ts >= ? GROUP BY 1", start))
+            for r in out[name]:
+                r["new_installs"] = new_per.get(r["day"], 0)
         return out

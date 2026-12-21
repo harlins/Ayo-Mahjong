@@ -268,8 +268,8 @@ a new game, and the build time. No IP address or other personal data is stored. 
 ```bash
 cd backend && .venv/bin/python scripts/stats.py [days]
 ```
-The same numbers are on a dashboard at **`/mahjong/stats`**, led by new installs and games in the chosen 7 / 30 / 90
-days: per source (GitHub Pages, any other host; and the earlier `/mahjong/` and `/ts/` history) × Android / iOS / Web (desktop and other
+The same numbers are on a dashboard at **`/mahjong/stats`**, led by new installs and games in the chosen 1 / 7 / 30 / 90
+days (1 day = the last 24 hours, with the charts and the table per hour): per source (GitHub Pages, any other host; and the earlier `/mahjong/` and `/ts/` history) × Android / iOS / Web (desktop and other
 browsers), as tables and as one ranked "source · platform" list, then new installs and games per day, games
 per table and mode, and a daily table; refreshed every minute. A new install is a device's first sign of an
 installed app: the `install` event (Android, desktop Chrome) or its first event from the installed app (the
