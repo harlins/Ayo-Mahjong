@@ -16,6 +16,7 @@ from .tiles import GREEN_DRAGON, RED_DRAGON, WHITE_DRAGON, is_honor, suit_of, ti
 
 if TYPE_CHECKING:
     from .game import Game
+    from .scoring import ScoreResult
 
 NUM_PLAY_KINDS = 34
 DRAGONS = (RED_DRAGON, GREEN_DRAGON, WHITE_DRAGON)
@@ -80,8 +81,28 @@ def _achieved_patterns(counts: Counter[int], jokers: int, melds: list) -> list[s
     return out
 
 
+def _complete_win(game: Game, seat: int) -> tuple[ScoreResult, int | None] | None:
+    """The real score, and the claimed tile if any, while a Win (enabled or short of points) is on offer to `seat`."""
+    if not any(a["type"] == "win" for a in game.legal_actions(seat)):
+        return None
+    claim = game.phase in ("claim", "rob")
+    tile = game.pending["tile"] if claim else None
+    res = game.evaluate_win(seat, tile, robbing=game.phase == "rob")
+    return None if res is None else (res, tile)
+
+
 def forecast(game: Game, seat: int) -> dict[str, Any]:
     p = game.players[seat]
+    win = _complete_win(game, seat)
+    if win:  # a complete hand: exactly the items and points of the Win button
+        res, tile = win
+        hand = p.hand + ([tile] if tile is not None else [])
+        return {
+            "now": res.qualifying,
+            "items": [{"key": i.key, "points": i.points} for i in res.items],
+            "with_joker": bool(game._hand_split(hand)[1]),
+            "min_points": game.rules.min_points,
+        }
     kinds, jokers = game._hand_split(p.hand)
     kinds = [k for k in kinds if k < NUM_PLAY_KINDS]
     counts = Counter(kinds)
