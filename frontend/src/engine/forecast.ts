@@ -4,7 +4,7 @@ import type { Game } from './game'
 import { PATTERNS, flowerItems } from './scoring'
 import { hkFlowerItems } from './scoring_hk'
 import { ORAMA_PATTERNS, oramaFlowerItems } from './scoring_orama'
-import { item, sumPoints, type Meld, type ScoreItem } from './stypes'
+import { item, qualifying, sumPoints, type Meld, type ScoreItem } from './stypes'
 import { GREEN_DRAGON, NUM_PLAY_KINDS, RED_DRAGON, WHITE_DRAGON, isHonor, suitOf, tileKind } from './tiles'
 
 const DRAGONS = [RED_DRAGON, GREEN_DRAGON, WHITE_DRAGON]
@@ -75,7 +75,25 @@ const out = (items: ScoreItem[], withJoker: boolean, min: number, extra = 0): Fo
   min_points: min,
 })
 
+/** The real score, while a Win (enabled or short of points) is on offer to `seat`: the Win button's own points. */
+function completeWin(game: Game, seat: number): Forecast | null {
+  if (!game.legalActions(seat).some((a) => a.type === 'win')) return null
+  const tile = game.phase === 'claim' || game.phase === 'rob' ? game.pending!.tile : null
+  const res = game.evaluateWin(seat, tile, game.phase === 'rob')
+  if (!res) return null
+  const hand = game.players[seat].hand
+  const [, jokers] = game.handSplit(tile !== null ? [...hand, tile] : hand)
+  return {
+    now: qualifying(res),
+    items: res.items.map((i) => ({ key: i.key, points: i.points })),
+    with_joker: !!jokers,
+    min_points: game.rules.min_points,
+  }
+}
+
 export function forecast(game: Game, seat: number): Forecast {
+  const win = completeWin(game, seat)
+  if (win) return win
   const p = game.players[seat]
   const [kinds0, jokers] = game.handSplit(p.hand)
   const counts = countMap(kinds0.filter((k) => k < NUM_PLAY_KINDS))

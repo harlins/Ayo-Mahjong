@@ -76,7 +76,8 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   `Cache-Control: no-cache`.
 - **Points toward the minimum** ("Poin syarat menang", side panel, shown as points / minimum): what your hand already scores (flowers, Jokers, honour pongs, kongs) plus
   the patterns its tiles already meet right now (e.g. every tile one suit = Full Flush; no guesses about later
-  tiles). The number turns green at the minimum, and every row behind it is listed, highlighted, in a
+  tiles). As soon as a Win is on offer, also a greyed one short of points, it shows that hand's real score instead:
+  the same points as the Win button, with every item behind them. The number turns green at the minimum, and every row behind it is listed, highlighted, in a
   "Scored by your hand now" group at the top of the list. Flower items on a table where flowers do not count
   toward the minimum (Hong Kong without its house rule, MCR) are listed last there, dimmed rather than
   highlighted, marked "not for the minimum". Pattern points read "with Joker / without Joker": the

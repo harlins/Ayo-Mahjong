@@ -2,6 +2,7 @@ from classic import ClassicRules as HouseRules
 
 from app.engine.forecast import forecast
 from app.engine.game import Game
+from app.engine.rules import HouseRules as MainRules
 from app.engine.scoring import Meld
 from app.engine.tiles import CODE_TO_KIND as K
 
@@ -33,6 +34,26 @@ def test_now_counts_flowers_jokers_and_honour_pongs():
     assert keys["no_joker"] == 2 and keys["red_dragon"] == 2 and keys["red_flower"] == 1
     assert f["now"] == sum(keys.values())
 
+
+
+def test_complete_hand_shows_the_win_buttons_points():
+    # MCR, 6 of 8 points: the panel used to say 0 while the greyed Win button said 6
+    g = Game(MainRules.from_dict({"ruleset": "mcr"}), wall_tiles=list(range(144)), dealer=0, prevalent_wind=0)
+    t = lambda *codes: [K[c] * 4 for c in codes]
+    p = g.players[0]
+    p.hand = t("4M", "5M", "6M", "WD") + [K["WD"] * 4 + 1]
+    p.melds = [Meld("chow", K[c], t(*run), from_seat=3) for c, run in
+               (("7S", ("7S", "8S", "9S")), ("1M", ("1M", "2M", "3M")), ("4S", ("4S", "5S", "6S")))]
+    p.flowers = t("BF1")
+    g.phase, g.current, g.can_self_win, g.drawn_tile = "play", 0, True, K["WD"] * 4 + 1
+    g.from_tail = g.last_tile = False
+    win = next(a for a in g.legal_actions(0) if a["type"] == "win")
+    f = forecast(g, 0)
+    pts = {i["key"]: i["points"] for i in f["items"]}
+    assert win["points"] == f["now"] == 6 and win["reason"] == "not_enough_points", (win, f)
+    assert f["now"] == sum(pts.values()) - pts["m_flower"]
+    g.can_self_win = False  # no Win on offer: back to what is sure already
+    assert forecast(g, 0)["now"] == 0
 
 
 def test_achieved_patterns_use_the_joker_column():
