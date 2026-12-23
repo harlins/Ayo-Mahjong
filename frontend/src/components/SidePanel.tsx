@@ -11,9 +11,6 @@ import { kindName } from '../tiles'
 import { FLOWER_KEYS } from '../engine/scoring_hk'
 import type { RefRow } from '../types'
 
-/** The Beginner table lists these; the rest is one tap away. */
-const COMMON = ['h_common', 'h_all_pungs', 'h_mixed_suit', 'h_full_suit', 'h_seven_pairs', 'h_dragon', 'h_zimo']
-
 const BASE_SECTIONS = ['patterns', 'limit', 'win', 'sets', 'jokers', 'flowers']
 
 /** Right panel: Joker card on top, the pattern-points reference, then the game log. */
@@ -25,7 +22,6 @@ export function SidePanel() {
   const spotlight = useStore((s) => s.spotlight)
   const lang = useStore((s) => s.lang)
   const t = DICTS[lang]
-  const [allRows, setAllRows] = useState(false)
   const [logOpen, setLogOpen] = useState(true)
   const [example, setExample] = useState<RefRow | null>(null)
   const logRef = useRef<HTMLDivElement>(null)
@@ -73,14 +69,13 @@ export function SidePanel() {
   const beginner = isBeginner(rules as { ruleset?: string; min_points?: number } | null)
   // flower items your hand scores but that do not count toward the minimum to win: shown dimmed, last
   const offMin = new Set<string>(
-    beginner ? [] // no minimum, so nothing is left out of it
-      : ruleset === 'mcr' ? ['m_flower']
+    ruleset === 'mcr' ? ['m_flower']
       : ruleset === 'hk' && !(rules as { hk_flowers_count?: boolean } | null)?.hk_flowers_count ? FLOWER_KEYS : [],
   )
   const words = ruleset === 'hk' ? t.inFaan : t
   const minPoints = Number((rules as { min_points?: number } | null)?.min_points ?? 5)
   // Hong Kong and MCR have no Jokers at all: the Joker card only appears for an offer or a claim spotlight
-  const jokerless = ruleset === 'hk' || ruleset === 'mcr'
+  const jokerless = ruleset === 'hk' || ruleset === 'mcr' || beginner
   // MCR lists its 81 fan by point grade (sections "pts88" ... "pts1")
   const grades = [...new Set(reference.map((r) => r.section).filter((x) => x.startsWith('pts')))]
     .sort((a, b) => Number(b.slice(3)) - Number(a.slice(3)))
@@ -120,6 +115,12 @@ export function SidePanel() {
           </div>
           </>
           )}
+        </section>
+      )}
+      {beginner && view && view.joker_kinds.length > 0 && !spotlight && offerOf(view) === null && (
+        <section className="card joker-is">
+          <Tile kind={view.joker_kinds[0]} width={44} />
+          <span><b>{t.joker}</b>{t.jokerIs}</span>
         </section>
       )}
       <section className="card ref-card">
@@ -169,18 +170,7 @@ export function SidePanel() {
                 .map((r) => row(r, active.get(r.key)))}
             </div>
           )}
-          {beginner && !allRows && (
-            <div className="ref-section">
-              <div className="ref-section-title">{t.common}</div>
-              {COMMON.flatMap((k) => reference.filter((r) => r.key === k && !active.has(k))).map((r) => row(r))}
-            </div>
-          )}
-          {beginner && (
-            <button className="btn ref-more" onClick={() => setAllRows((v) => !v)}>
-              {allRows ? t.fewPatterns : t.allPatterns(reference.length)}
-            </button>
-          )}
-          {(!beginner || allRows) && SECTIONS.filter((sec) => reference.some((r) => r.section === sec)).map((sec) => (
+          {SECTIONS.filter((sec) => reference.some((r) => r.section === sec)).map((sec) => (
             <div key={sec} className="ref-section">
               <div className="ref-section-title">
                 {sectionLabel(sec)}

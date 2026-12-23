@@ -183,6 +183,15 @@ house rule) 13.
 the discarder pays it all (全銃), or half with the other two paying a quarter each (半銃). No Jokers, no kong
 payments, a winning dealer stays dealer, 8 games.
 
+## Beginner (ruleset `beginner`)
+
+Our own table for learning, not a published rule set. Code: `frontend/src/engine/scoring_beginner.ts`.
+136 tiles without flowers, or 140 with the Joker option (four Joker tiles of their own, no indicator); 4 tiles are kept
+back. Any complete hand wins (4 sets and a pair, or Seven Pairs). Points add up: complete hand 1, self-drawn 1, all Chi 1,
+each dragon Pong 1, all Pongs 3, one suit with winds or dragons 3, Seven Pairs 4, one suit only 7. With Jokers: none 2, each 1;
+four in hand win at once with 10. Jokers are wild only when winning, cannot be thrown, and cannot be used for Chi, Pong or
+Kong. Always gambling: 3 × points × rate (200), paid by the discarder, or shared by the three opponents on a self-draw.
+
 ## Chinese Official (ruleset `mcr`)
 
 Source: *Mahjong Competition Rules* (China, 2006; English rulebook at mahjong.dk). Code:

@@ -3,7 +3,7 @@ import { useStore } from '../store'
 import { DICTS } from '../i18n'
 import { Modal } from './Modal'
 import { Tile } from './Tile'
-import { WIND_ID, WIND_EN } from '../tiles'
+import { JOKER_KIND, WIND_ID, WIND_EN } from '../tiles'
 import { EXAMPLES, parseExample, rulesetOf, scoreExample } from '../examples'
 import { HouseRules } from '../engine/rules'
 import type { RefRow } from '../types'
@@ -24,7 +24,8 @@ export function PatternExample({ row, onClose }: { row: RefRow; onClose: () => v
     return scoreExample(ex, HouseRules.fromDict({ ...base, ruleset: rulesetOf(row.key) }))
   }, [ex, rules, config, row.key])
   if (!ex || !parsed) return null
-  const jokerKind = jokerKinds?.find((k) => k < 34)
+  const beginner = rulesetOf(row.key) === 'beginner'
+  const jokerKind = beginner ? JOKER_KIND : jokerKinds?.find((k) => k < 34)
   const winds = lang === 'id' ? WIND_ID : WIND_EN
   // the winning tile: its last copy in the concealed groups
   let winAt: [number, number] | null = null
@@ -85,7 +86,7 @@ export function PatternExample({ row, onClose }: { row: RefRow; onClose: () => v
         )}
         <div className="ex-meta">
           {!ex.instant && winAt !== null && <span>{t.example.winTile}</span>}
-          <span>{t.example.winds(winds[parsed.seat], winds[parsed.prev])}</span>
+          {!beginner && <span>{t.example.winds(winds[parsed.seat], winds[parsed.prev])}</span>}
         </div>
         {ex.note && <p className="ex-note">{ex.note}</p>}
         {ex.instant && <p className="ex-note">{t.example.instant}</p>}

@@ -5,9 +5,11 @@
  * flowers one each (ids 136..143).
  */
 
-export const NUM_KINDS = 42
+export const NUM_KINDS = 43
 export const NUM_PLAY_KINDS = 34
 export const NUM_TILES = 144
+/** The Beginner table's own Joker tiles (ids 144..147); every other table makes an ordinary tile the Joker. */
+export const JOKER_KIND = 42
 export const RED_DRAGON = 31
 export const GREEN_DRAGON = 32
 export const WHITE_DRAGON = 33
@@ -23,6 +25,7 @@ export function kindCode(k: number): string {
   if (k < 31) return WINDS[k - 27]
   if (k < 34) return DRAGONS[k - 31]
   if (k < 38) return `RF${k - 33}`
+  if (k === JOKER_KIND) return 'JK'
   return `BF${k - 37}`
 }
 
@@ -30,12 +33,12 @@ export const CODE_TO_KIND: Record<string, number> = Object.fromEntries(
   Array.from({ length: NUM_KINDS }, (_, k) => [kindCode(k), k]),
 )
 
-export const tileKind = (id: number): number => (id < 136 ? Math.floor(id / 4) : 34 + (id - 136))
+export const tileKind = (id: number): number => (id < 136 ? Math.floor(id / 4) : id < NUM_TILES ? 34 + (id - 136) : JOKER_KIND)
 export const suitOf = (k: number): number => (k < 27 ? Math.floor(k / 9) : -1)
 export const isWind = (k: number): boolean => k >= 27 && k <= 30
 export const isDragon = (k: number): boolean => k >= 31 && k <= 33
 export const isHonor = (k: number): boolean => k >= 27 && k <= 33
-export const isFlower = (k: number): boolean => k >= 34
+export const isFlower = (k: number): boolean => k >= 34 && k < JOKER_KIND
 export const isRedFlower = (k: number): boolean => k >= 34 && k <= 37
 export const isBlackFlower = (k: number): boolean => k >= 38 && k <= 41
 export const flowerNumber = (k: number): number => ((k - 34) % 4) + 1
@@ -43,6 +46,7 @@ export const flowerNumber = (k: number): number => ((k - 34) % 4) + 1
 export function kindName(k: number): string {
   if (k < 27) return `${(k % 9) + 1} ${['Characters', 'Dots', 'Bamboo'][Math.floor(k / 9)]}`
   if (k < 34) return ['East Wind', 'South Wind', 'West Wind', 'North Wind', 'Red Dragon', 'Green Dragon', 'White Dragon'][k - 27]
+  if (k === JOKER_KIND) return 'Joker'
   return `${isRedFlower(k) ? 'Red' : 'Black'} Flower ${flowerNumber(k)}`
 }
 

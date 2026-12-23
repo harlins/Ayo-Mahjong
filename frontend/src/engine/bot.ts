@@ -19,7 +19,7 @@ const SLIP = { easy: 170, normal: 60 }
 /** Hard: how likely a discard is to lose per unit of danger(), and a typical payment for it. */
 const RISK = 0.012
 const LOSS: Record<string, (g: Game) => number> = {
-  hk: (g) => (g.rules.min_points > 0 ? 14 : 5), mcr: () => 14, orama108: () => 36, kim_classic: () => 40,
+  beginner: () => 9, hk: (g) => (g.rules.min_points > 0 ? 14 : 5), mcr: () => 14, orama108: () => 36, kim_classic: () => 40,
 }
 
 interface Candidate {
@@ -74,7 +74,7 @@ export class HeuristicBot {
     }
     for (const t of game.players[seat].hand) see(t)
     const ik = game.wall.indicatorKind
-    if (game.jokers.length && ik < NUM_PLAY_KINDS) vis[ik]++
+    if (game.jokers.length && ik !== null && ik < NUM_PLAY_KINDS) vis[ik]++
     return vis.map((v) => Math.max(0, 4 - v))
   }
 
@@ -109,7 +109,7 @@ export class HeuristicBot {
     if (this.level === 'easy') return 0
     let bias = 0
     const cnt = countOf(kinds, k)
-    const valuable = isDragon(k) || k === 27 + game.seatWind(seat) || k === 27 + game.prevalent_wind
+    const valuable = this.isValuable(game, seat, k)
     if (isHonor(k)) {
       if (valuable && cnt >= 2) bias -= 6
       else if (!valuable && cnt === 1) bias += 2
@@ -450,6 +450,7 @@ export class HeuristicBot {
   }
 
   private isValuable(game: Game, seat: number, kind: number): boolean {
+    if (game.rules.ruleset === 'beginner') return isDragon(kind) // winds score nothing there
     return isDragon(kind) || (isWind(kind) && (kind === 27 + game.seatWind(seat) || kind === 27 + game.prevalent_wind))
   }
 

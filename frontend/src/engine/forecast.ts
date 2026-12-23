@@ -2,6 +2,7 @@
 
 import type { Game } from './game'
 import { PATTERNS, flowerItems } from './scoring'
+import { beginnerSoFar } from './scoring_beginner'
 import { hkFlowerItems } from './scoring_hk'
 import { ORAMA_PATTERNS, oramaFlowerItems } from './scoring_orama'
 import { item, qualifying, sumPoints, type Meld, type ScoreItem } from './stypes'
@@ -100,6 +101,10 @@ export function forecast(game: Game, seat: number): Forecast {
   const seatWind = game.seatWind(seat)
   const flowers = p.flowers.map(tileKind)
   const pongKinds = new Set(p.melds.filter((m) => m.type === 'pong' || m.type === 'kong').map((m) => m.kind))
+  if (game.rules.ruleset === 'beginner') {
+    const melds = p.melds.map((m) => m.kind)
+    return out(beginnerSoFar(kinds0, jokers, pongKinds, melds, game.rules), !!jokers, game.rules.min_points)
+  }
   if (game.rules.orama) return forecastOrama(game, seat, counts, jokers, pongKinds)
   if (game.rules.ruleset === 'hk' || game.rules.ruleset === 'mcr') return forecastHkMcr(game, seat, counts, pongKinds)
   const items = flowerItems(flowers, seatWind)

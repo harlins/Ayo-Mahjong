@@ -7,7 +7,7 @@ import { Tile } from './Tile'
 import { ActionBar } from './ActionBar'
 import { ReadyLine } from './ReadyCard'
 import { AdviceBox, HintButton } from './Advice'
-import { handRun, handSet, kindName, meldMatch, tileKind, WIND_EN, WIND_ZH } from '../tiles'
+import { JOKER_KIND, handRun, handSet, kindName, meldMatch, tileKind, WIND_EN, WIND_ZH } from '../tiles'
 import { avatarUrl } from '../avatar'
 import type { Action, GameView, Meld, PlayerView } from '../types'
 
@@ -473,7 +473,7 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
   if (view.indicator !== null) see(view.indicator)
   const inHandOf = (k: number) => hand.filter((x) => tileKind(x) === k).length
   /** Tiles of a kind you cannot see anywhere: still in the wall or in an opponent's hand. */
-  const leftOf = (k: number) => Math.max(0, (k >= 34 ? 1 : 4) - inHandOf(k) - (seenKinds.get(k) ?? 0))
+  const leftOf = (k: number) => Math.max(0, (k >= 34 && k !== JOKER_KIND ? 1 : 4) - inHandOf(k) - (seenKinds.get(k) ?? 0))
   let count: { hand: number; seen: number; left: number } | null = null
   if (myTurn && hoverKind !== null) count = { hand: inHandOf(hoverKind), seen: seenKinds.get(hoverKind) ?? 0, left: leftOf(hoverKind) }
 
@@ -600,7 +600,7 @@ function CornerInfo({ style, small }: { style?: React.CSSProperties; small?: boo
   const ruleset = useStore((s) => (s.rules as { ruleset?: string } | null)?.ruleset)
   if (!state) return null
   const view = state.view
-  const jokerless = ruleset === 'hk' || ruleset === 'mcr'
+  const jokerless = ruleset === 'hk' || ruleset === 'mcr' || ruleset === 'beginner'
   const offer = offerOf(view)
   return (
     <div className="corner-tl" style={style}>

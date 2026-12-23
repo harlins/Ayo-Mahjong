@@ -1,7 +1,7 @@
 /** House rules and their per-table fixes; a port of backend/app/engine/rules.py. */
 
-export type Ruleset = 'kim_classic' | 'orama108' | 'hk' | 'mcr'
-export const RULESETS: Ruleset[] = ['kim_classic', 'orama108', 'hk', 'mcr']
+export type Ruleset = 'kim_classic' | 'orama108' | 'hk' | 'mcr' | 'beginner'
+export const RULESETS: Ruleset[] = ['kim_classic', 'orama108', 'hk', 'mcr', 'beginner']
 
 export interface ScoreValues {
   zimo: number
@@ -55,6 +55,10 @@ export class HouseRules {
   }
 
   applyRuleset(): void {
+    if (this.ruleset === 'beginner') {
+      this.applyBeginner()
+      return
+    }
     if (this.ruleset === 'hk' || this.ruleset === 'mcr') {
       this.applyHkMcr()
       return
@@ -67,6 +71,20 @@ export class HouseRules {
     this.allow_multiple_winners = false
     this.added_kong_from_discard = false
     this.point_cap = null
+  }
+
+  /** The Beginner table fixes everything but the Jokers and the rate. */
+  private applyBeginner(): void {
+    this.min_points = 0
+    this.point_cap = null
+    this.kim_discard_rule = 'locked'
+    this.allow_multiple_winners = false
+    this.missed_win_lock = false
+    this.added_kong_from_discard = false
+    this.kong_paid_on_draw = false
+    this.gambling_kong_pay = false
+    this.match_mode = 'gambling'
+    this.games_per_match = 8
   }
 
   private applyHkMcr(): void {

@@ -513,6 +513,14 @@ button { font: inherit; cursor: pointer; }
 /* how to play */
 .guide-backdrop { z-index: 200; }
 .modal.guide { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); display: flex; flex-direction: column; text-align: left; }
+.guide-tabs { display: flex; gap: 6px; overflow-x: auto; margin: -4px -4px 14px; padding: 4px; flex: none; scrollbar-width: none; }
+.guide-tabs::-webkit-scrollbar { display: none; }
+.guide-tabs button { flex: none; padding: 6px 12px; border-radius: 999px; border: 1px solid #c9d6cd; background: #f3f6f4; color: #1a2a20; font-size: 14px; }
+.guide-tabs button.on { background: #1f9a45; border-color: #1f9a45; color: #fff; font-weight: 700; }
+.guide-rows { margin: 12px 0; border-top: 1px solid #dfe6e1; }
+.guide-rows > div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid #dfe6e1; font-size: 15px; }
+.guide-rows small { opacity: .65; font-size: 13px; }
+.guide-rows b { white-space: nowrap; }
 .guide-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .guide-head h2 { margin: 0; }
 .guide-head span { opacity: .65; font-size: 14px; }
@@ -591,9 +599,15 @@ button { font: inherit; cursor: pointer; }
 .table-wrap.phone .advice { position: fixed; top: 64px; bottom: auto; left: 10px; right: 10px; transform: none; width: auto; max-width: none; font-size: 13px; padding: 8px 12px; }
 .advice-what { display: flex; align-items: center; gap: 6px; flex: none; font-size: 15px; }
 .advice-waits { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-left: 4px; }
-.ref-more { width: 100%; margin: 8px 0; padding: 7px 10px; font-size: 13px; }
 .rate-note details summary { cursor: pointer; font-size: 13px; }
 .rate-note .beginner-short { font-size: 14px; }
+
+/* the Beginner table's Jokers */
+.joker-option { align-items: center; gap: 10px; }
+.joker-option span { display: flex; flex-direction: column; }
+.joker-option small { opacity: .75; }
+.joker-is { display: flex; align-items: center; gap: 12px; font-size: 13px; line-height: 1.4; }
+.joker-is b { display: block; font-size: 15px; }
 
 /* Hong Kong score: faan to points */
 .faan-table { margin-top: 10px; max-width: 620px; background: rgba(0, 0, 0, .3); border-radius: 8px; padding: 10px 12px; }

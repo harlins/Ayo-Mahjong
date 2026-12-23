@@ -7,8 +7,8 @@
 import { HouseRules } from './rules'
 import { instantScore, resultDict, scoreWin } from './scoring'
 import { meld, qualifying, winContext, type Meld, type ScoreResult } from './stypes'
-import { NUM_PLAY_KINDS, Rng, countOf, isFlower, mod, tileKind } from './tiles'
-import { Wall, jokerKinds, type WallState } from './wall'
+import { JOKER_KIND, NUM_PLAY_KINDS, Rng, countOf, isFlower, mod, tileKind } from './tiles'
+import { Wall, beginnerWall, jokerKinds, type WallState } from './wall'
 
 export class IllegalAction extends Error {}
 
@@ -58,6 +58,8 @@ const SAVED = [
   'pending', 'responses', 'result',
 ] as const
 
+const wallSetup = (rules: HouseRules) => (rules.ruleset === 'beginner' ? beginnerWall(rules.use_jokers) : undefined)
+
 export class Game {
   rules: HouseRules
   auto_draw: boolean
@@ -89,8 +91,8 @@ export class Game {
     this.auto_draw = opts.auto_draw ?? true
     this.dealer = opts.dealer ?? 0
     this.prevalent_wind = opts.prevalent_wind ?? 0
-    this.wall = new Wall(new Rng(opts.seed), opts.wall_tiles)
-    this.jokers = this.rules.use_jokers ? jokerKinds(this.wall.indicatorKind) : []
+    this.wall = new Wall(new Rng(opts.seed), opts.wall_tiles, wallSetup(this.rules))
+    this.jokers = !this.rules.use_jokers ? [] : this.wall.indicatorKind === null ? [JOKER_KIND] : jokerKinds(this.wall.indicatorKind)
     this.players = [0, 1, 2, 3].map(newPlayer)
     this.current = this.dealer
     if (!opts.noDeal) this.deal()
@@ -105,7 +107,7 @@ export class Game {
 
   static restore(rules: HouseRules, st: Record<string, unknown>): Game {
     const g = new Game(rules, { noDeal: true, wall_tiles: (st.wall as WallState).tiles })
-    g.wall = Wall.restore(st.wall as WallState)
+    g.wall = Wall.restore(st.wall as WallState, wallSetup(rules))
     for (const k of SAVED) (g as unknown as Record<string, unknown>)[k] = st[k]
     return g
   }

@@ -7,8 +7,11 @@ export const WIND_ZH = ['東', '南', '西', '北']
 export const WIND_EN = ['East', 'South', 'West', 'North']
 export const WIND_ID = ['Timur', 'Selatan', 'Barat', 'Utara']
 
+/** the Beginner table's own Joker tile (engine/tiles.ts) */
+export const JOKER_KIND = 42
+
 export function tileKind(id: number): number {
-  return id < 136 ? Math.floor(id / 4) : 34 + (id - 136)
+  return id < 136 ? Math.floor(id / 4) : id < 144 ? 34 + (id - 136) : JOKER_KIND
 }
 
 export function kindCode(k: number): string {
@@ -16,6 +19,7 @@ export function kindCode(k: number): string {
   if (k < 31) return WIND_CODES[k - 27]
   if (k < 34) return ['RD', 'GD', 'WD'][k - 31]
   if (k < 38) return `RF${k - 33}`
+  if (k === JOKER_KIND) return 'JK'
   return `BF${k - 37}`
 }
 
@@ -23,6 +27,7 @@ export function kindName(k: number): string {
   if (k < 27) return `${(k % 9) + 1} ${['Characters', 'Dots', 'Bamboo'][Math.floor(k / 9)]}`
   if (k < 31) return `${WIND_EN[k - 27]} Wind`
   if (k < 34) return ['Red Dragon', 'Green Dragon', 'White Dragon'][k - 31]
+  if (k === JOKER_KIND) return 'Joker'
   return `${k < 38 ? 'Red' : 'Black'} Flower ${((k - 34) % 4) + 1}`
 }
 

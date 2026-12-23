@@ -1,5 +1,6 @@
 /** Point calculation dispatch and the classic KIM table; a port of backend/app/engine/scoring.py. */
 
+import { BEGINNER_NAMES, beginnerInstant, beginnerReference, scoreWinBeginner } from './scoring_beginner'
 import { countsFromKinds, decompositions, sevenPairs, type Group } from './hand'
 import type { HouseRules } from './rules'
 import { HK_NAMES, hkInstant, hkReference, scoreWinHk } from './scoring_hk'
@@ -63,7 +64,7 @@ export const PATTERNS: Record<string, [number, number]> = {
 }
 
 export function itemDict(i: ScoreItem) {
-  const [en, local, zh] = NAMES[i.key] ?? ORAMA_NAMES[i.key] ?? HK_NAMES[i.key] ?? MCR_NAMES[i.key]
+  const [en, local, zh] = NAMES[i.key] ?? ORAMA_NAMES[i.key] ?? HK_NAMES[i.key] ?? MCR_NAMES[i.key] ?? BEGINNER_NAMES[i.key]
   return { key: i.key, en, local, zh, points: i.points, count: i.count }
 }
 
@@ -104,6 +105,7 @@ export function isInstantWin(jokersInHand: number, flowers: number[], jokerSetSi
 }
 
 export function instantScore(kind: string, rules: HouseRules): ScoreResult {
+  if (rules.ruleset === 'beginner') return beginnerInstant()
   if (rules.ruleset === 'hk') return hkInstant(rules)
   if (rules.orama) {
     const key = kind === 'eight_flowers' ? 'o_eight_flowers' : 'o_four_jokers'
@@ -192,6 +194,7 @@ export function scoreWin(ctx: WinContext, rules: HouseRules): ScoreResult | null
   if (rules.orama) return scoreWinOrama(ctx, rules)
   if (rules.ruleset === 'hk') return scoreWinHk(ctx, rules)
   if (rules.ruleset === 'mcr') return scoreWinMcr(ctx, rules)
+  if (rules.ruleset === 'beginner') return scoreWinBeginner(ctx, rules)
   const counts = countsFromKinds(ctx.concealed_kinds)
   const cands: [Group[], boolean][] = []
   for (const d of decompositions(counts, ctx.jokers, 4 - ctx.melds.length)) cands.push([[...d, ...meldGroups(ctx.melds)], false])
@@ -218,6 +221,7 @@ export function referenceTable(rules: HouseRules): RefRow[] {
   if (rules.orama) return oramaReference(rules)
   if (rules.ruleset === 'hk') return hkReference(rules)
   if (rules.ruleset === 'mcr') return mcrReference()
+  if (rules.ruleset === 'beginner') return beginnerReference(rules)
   const v = rules.values
   const row = (key: string, points: string, section: string): RefRow => {
     const [en, local, zh] = NAMES[key]

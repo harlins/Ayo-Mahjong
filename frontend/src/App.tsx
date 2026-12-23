@@ -68,7 +68,7 @@ export default function App() {
 function TableTag() {
   const lang = useStore((s) => s.lang)
   const rules = useStore((s) => s.rules) as {
-    ruleset?: string; min_points?: number; point_cap?: number | null; match_mode?: string; rate?: number
+    ruleset?: string; use_jokers?: boolean; min_points?: number; point_cap?: number | null; match_mode?: string; rate?: number
   } | null
   if (!rules?.ruleset) return null
   const t = DICTS[lang]
@@ -77,6 +77,7 @@ function TableTag() {
   const unit = rules.ruleset === 'hk' ? 'faan' : t.points.toLowerCase()
   const details = [
     !beginner && rules.min_points ? t.tableMin(rules.min_points, unit) : null,
+    beginner && rules.use_jokers ? 'Joker' : null,
     rules.point_cap ? t.tableCap(rules.point_cap) : null,
     rules.match_mode === 'tournament' ? t.tableTournament : rules.rate ? t.tableCoins(rules.rate) : null,
   ].filter(Boolean)
