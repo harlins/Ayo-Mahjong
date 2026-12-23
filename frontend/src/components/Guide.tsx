@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../store'
 import { DICTS } from '../i18n'
 import { CODE_TO_KIND } from '../engine/tiles'
+import { Modal } from './Modal'
 import { Tile } from './Tile'
 
 /** A group of tiles by code ("1M 2M 3M"), with a word under it. */
@@ -147,7 +148,7 @@ export function Guide({ onClose }: { onClose: () => void }) {
   const [n, setN] = useState(0)
   const p = pages[n]
   return (
-    <div className="modal-backdrop guide-backdrop" onClick={onClose}>
+    <Modal className="guide-backdrop" onClose={onClose}>
       <div className="modal guide" role="dialog" aria-modal="true" aria-label={t.title} onClick={(e) => e.stopPropagation()}>
         <div className="guide-head">
           <h2>{p.title}</h2>
@@ -176,7 +177,7 @@ export function Guide({ onClose }: { onClose: () => void }) {
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }
 

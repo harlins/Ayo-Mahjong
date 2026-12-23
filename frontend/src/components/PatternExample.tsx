@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useStore } from '../store'
 import { DICTS } from '../i18n'
+import { Modal } from './Modal'
 import { Tile } from './Tile'
 import { WIND_ID, WIND_EN } from '../tiles'
 import { EXAMPLES, parseExample, rulesetOf, scoreExample } from '../examples'
@@ -52,7 +53,7 @@ export function PatternExample({ row, onClose }: { row: RefRow; onClose: () => v
   const jokerCols = cols.length === 2 ? cols : null
   const usesJoker = parsed.groups.some((g) => g.tiles.some((tl) => tl.joker))
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <Modal onClose={onClose}>
       <div className="modal example-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={row.en}>
         <div className="ex-head">
           <div>
@@ -119,6 +120,6 @@ export function PatternExample({ row, onClose }: { row: RefRow; onClose: () => v
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore, type Spotlight } from '../store'
 import { DICTS } from '../i18n'
+import { Modal } from './Modal'
 import { Tile } from './Tile'
 import { ActionBar } from './ActionBar'
 import { ReadyLine } from './ReadyCard'
@@ -549,7 +550,7 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
         </>
       )}
       {confirm !== null && (
-        <div className="modal-backdrop">
+        <Modal>
           <div className="modal small">
             <p>
               {confirm.meld ? t.confirmMeld
@@ -584,7 +585,7 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   )

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { DICTS } from '../i18n'
+import { Modal } from './Modal'
 import { promptInstall, useInstall, useUpdateReady } from '../install'
 import { LIMIT, isLocked, retryServer, useOfflineGames } from '../online-guard'
 
@@ -33,7 +34,7 @@ export function InstallButton() {
 function IosSteps({ onClose }: { onClose: () => void }) {
   const t = DICTS[useStore((s) => s.lang)].install
   return (
-    <div className="modal-backdrop install-backdrop" onClick={onClose}>
+    <Modal className="install-backdrop" onClose={onClose}>
       <div className="modal small" onClick={(e) => e.stopPropagation()}>
         <img src={import.meta.env.BASE_URL + 'icon-192.png'} alt="" width={64} height={64} style={{ borderRadius: 14 }} />
         <h2>{t.iosTitle}</h2>
@@ -44,7 +45,7 @@ function IosSteps({ onClose }: { onClose: () => void }) {
         </ol>
         <button className="btn primary" onClick={onClose}>{t.ok}</button>
       </div>
-    </div>
+    </Modal>
   )
 }
 
