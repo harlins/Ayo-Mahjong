@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Tests run on every pull request (GitHub Actions).
 - Beginner table: tiles still missing instead of "0 / 0", a Hint button that explains a strong player's move, a short
   pattern list and a one-line description.
 - Hong Kong score screen: how the faan became points, with the faan table.

@@ -330,7 +330,8 @@ cd ../frontend && npm run build         # strict type-check + bundle
 npm test                                # the game: scoring (rulebook examples), recorded hands and games, bots, sessions
 ```
 After a deliberate rule change, `UPDATE_FIXTURE=1 npx vitest run regression` rewrites the recorded results and
-prints every scored hand that changed.
+prints every scored hand that changed. GitHub Actions (`.github/workflows/test.yml`) runs both test suites and the
+build on every pull request; it is free for a public repository.
 
 ## Architecture
 ```
