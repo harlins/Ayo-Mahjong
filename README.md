@@ -88,16 +88,19 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   many are still unseen, and what the hand would score on a discard and self-drawn, with what is short of the
   minimum. On your turn it lists the discards that leave you waiting, best first. On a phone the tiles you wait for
   are also shown above your hand while the others play.
-- **The Beginner table** (*Pemula*) has no minimum, so instead of points toward it the panel (and the chip on a phone) shows
-  how many tiles the hand still misses. **Hint** (*Saran*) shows on request what the Hard bot would do in your seat and
-  why (`engine/advice.ts`; only what you can see, every stated reason is checked by a test). The panel lists the seven most common patterns, with
-  the rest one tap away, and the New game screen says the table's rules in one line. The rate stays 100, so games come to
-  an end.
+- **The Beginner table** (*Pemula*, `ruleset: beginner`) is a table of its own (`engine/scoring_beginner.ts`), not a real-world
+  rule set: any complete hand wins; no flowers, winds, faan or limits; eight simple scores (complete 1, self-drawn 1, all
+  Chi 1, each dragon Pong 1, all Pongs 3, Half Flush 3, Seven Pairs 4, Full Flush 7). *Play with Jokers* (off by default)
+  adds four Joker tiles of their own (No Joker 2, each Joker 1, four win at once with 10), so there is no indicator to
+  explain. Rate 200, so somebody is broke after about 40 rounds (20 with Jokers); without flowers only 4 tiles are kept back, which
+  leaves fewer drawn rounds. Instead of points toward a minimum the panel (and the chip on a phone) shows how many tiles the hand
+  still misses. **Hint** (*Saran*) shows on request what the Hard bot would do in your seat and why (`engine/advice.ts`;
+  only what you can see, every stated reason is checked by a test).
 - **Faan, points, coins**: on Hong Kong tables a hand and the minimum are counted in *faan*; *points* are what the faan
   convert to, and coins are points × rate. The score screen shows the faan table around the result and how the number
   comes about (half spicy: 5 faan = 24, halfway between 16 and 32). Every other table counts in points.
-- **How to play** (*Cara main*, in the New game screen and as **?** in the banner): six short pages with the game's own
-  tiles. It never opens by itself. During a new player's first two rounds a line above the Chi / Pong / Kong / Skip
+- **How to play** (*Cara main*, in the New game screen and as **?** in the banner): the basics in six short pages with the game's own
+  tiles, and a tab for each table with what is different there; its points come from the engine. During a game **?** opens that table's tab. It never opens by itself. During a new player's first two rounds a line above the Chi / Pong / Kong / Skip
   buttons says what each one does.
 - Tiles-left bubbles: the **Tiles left** button docked on the table edge under the right player's hand (on a phone, at the end of your own row
   with your coins) toggles a small number on the top-left corner of every tile in your hand (all tables, off by default,

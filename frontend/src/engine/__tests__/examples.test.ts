@@ -9,6 +9,7 @@ const TABLES: Record<string, Partial<HouseRules>> = {
   orama108: { ruleset: 'orama108', use_jokers: true },
   hk: { ruleset: 'hk', hk_seven_pairs: true, hk_flower_win: true, point_cap: 13 },
   mcr: { ruleset: 'mcr' },
+  beginner: { ruleset: 'beginner', use_jokers: true },
 }
 
 describe('pattern examples', () => {

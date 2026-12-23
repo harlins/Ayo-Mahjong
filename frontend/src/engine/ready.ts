@@ -36,7 +36,7 @@ function unseen(game: Game, seat: number): (kind: number) => number {
     p.flowers.forEach(see)
   }
   game.players[seat].hand.forEach(see)
-  if (game.rules.use_jokers) see(game.wall.indicatorTile)
+  if (game.rules.use_jokers && game.wall.indicatorTile !== null) see(game.wall.indicatorTile)
   return (k) => Math.max(0, (isFlower(k) ? 1 : 4) - (seen.get(k) ?? 0))
 }
 

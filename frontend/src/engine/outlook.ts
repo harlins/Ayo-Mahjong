@@ -7,14 +7,14 @@ import { scoreWin } from './scoring'
 import { hkBasePoints } from './scoring_hk'
 import { KNITTED_STRAIGHTS } from './scoring_mcr'
 import { type Meld, qualifying, winContext } from './stypes'
-import { NUM_PLAY_KINDS, isDragon, tileKind } from './tiles'
+import { JOKER_KIND, NUM_PLAY_KINDS, isDragon, tileKind } from './tiles'
 
 /** A winning tile is worth this much when an opponent may throw it, and when you may draw it (one draw in four). */
 const ON_DISCARD = 0.45
 const ON_DRAW = 0.25
 /** Chance that some other player wins in a given round (four turns), measured over bot games: it grows as the
  * hand goes on, by RISE per round already played. */
-const RIVALS: Record<string, [number, number]> = { hk0: [-0.05, 0.018], hk: [-0.035, 0.008], mcr: [-0.01, 0.0065], orama108: [-0.03, 0.02], kim_classic: [-0.03, 0.022] }
+const RIVALS: Record<string, [number, number]> = { beginner: [-0.05, 0.018], beginnerJ: [-0.03, 0.02], hk0: [-0.05, 0.018], hk: [-0.035, 0.008], mcr: [-0.01, 0.0065], orama108: [-0.03, 0.02], kim_classic: [-0.03, 0.022] }
 
 export class Outlook {
   private game: Game
@@ -33,7 +33,7 @@ export class Outlook {
     this.unseen = unseen
     this.total = Math.max(1, unseen.reduce((a, b) => a + b, 0))
     this.rounds = game.wall.liveRemaining / 4
-    const [start, rise] = RIVALS[game.rules.ruleset === 'hk' && !game.rules.min_points ? 'hk0' : game.rules.ruleset]
+    const [start, rise] = RIVALS[game.rules.ruleset === 'hk' && !game.rules.min_points ? 'hk0' : game.rules.ruleset === 'beginner' && game.rules.use_jokers ? 'beginnerJ' : game.rules.ruleset]
     this.rivals = Math.max(0.01, Math.min(0.2, start + (rise * game.discard_count) / 4))
     this.flowers = game.players[seat].flowers.map(tileKind)
   }
@@ -86,7 +86,7 @@ export class Outlook {
       }
       counts[k]--
     }
-    const wild = this.game.jokers.reduce((n, k) => n + (k < NUM_PLAY_KINDS ? this.unseen[k] : 1), 0)
+    const wild = this.game.jokers.reduce((n, k) => n + (k < NUM_PLAY_KINDS ? this.unseen[k] : k === JOKER_KIND ? 4 - jokers : 1), 0)
     if (wild && rate) {
       const z = this.pay(counts, jokers + 1, melds, this.game.jokers[0])[1]
       if (z) {

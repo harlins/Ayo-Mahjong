@@ -2,7 +2,7 @@
 // read Chinese can play: characters, dots, bamboo (1-9), winds (E/S/W/N), dragons (R/G/Wh) and
 // flowers (big red or black 1-4).
 import { memo } from 'react'
-import { tileKind } from '../tiles'
+import { JOKER_KIND, tileKind } from '../tiles'
 
 const CN_NUM = ['一', '二', '三', '四', '五', '六', '七', '八', '九']
 const RED_FLOWER_ZH = ['春', '夏', '秋', '冬']
@@ -172,6 +172,15 @@ function Face({ kind }: { kind: number }) {
         <Corner text="Wh" color={BLUE} />
       </g>
     )
+  if (kind === JOKER_KIND)
+    return (
+      <g>
+        <path d="M30 17 L35.3 32.7 L51.9 32.9 L38.6 42.8 L43.5 58.6 L30 49 L16.5 58.6 L21.4 42.8 L8.1 32.9 L24.7 32.7 Z" fill="#f2b705" stroke="#a87700" strokeWidth={1.8} strokeLinejoin="round" />
+        <text x={30} y={73} fontSize={13} fontWeight={900} textAnchor="middle" fill="#7a2db0" fontFamily="Arial, sans-serif" letterSpacing={0.4}>
+          JOKER
+        </text>
+      </g>
+    )
   const red = kind < 38
   const n = ((kind - 34) % 4) + 1
   const color = red ? RED : INK
@@ -243,7 +252,8 @@ export const Tile = memo(function Tile({
                 </text>
               </g>
             )}
-            {locked && (
+            {/* the Joker tile keeps its name readable; tapping it says why it stays */}
+            {locked && k !== JOKER_KIND && (
               <g transform="translate(46 64)">
                 <rect x={-7} y={-3} width={14} height={11} rx={2} fill="#555" />
                 <path d="M-4 -3 v-3 a4 4 0 0 1 8 0 v3" stroke="#555" strokeWidth={2} fill="none" />

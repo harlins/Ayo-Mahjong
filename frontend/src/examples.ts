@@ -264,6 +264,18 @@ export const EXAMPLES: Record<string, Example> = {
   m_closed_wait: { g: ['*4P 5P 6P', '1M 2M 3M', '~W W W', '6S 7S 8S', '9S 9S'], win: '5P', note: 'Menunggu ubin tengah: 5 dengan 4 dan 6, satu-satunya ubin yang bisa menang.' },
   m_single_wait: { g: ['1M 2M 3M', '5P 6P 7P', '~W W W', '2S 3S 4S', '*9S 9S'], note: 'Menunggu pasangan dengan satu ubin, satu-satunya ubin yang bisa menang.' },
   m_self_drawn: { g: ['~2M 3M 4M', '6M 7M 8M', '5P 6P 7P', '3S 4S 5S', '9P 9P'], f: { zimo: true }, note: NOTE.zimo },
+  // ---------------- Beginner
+  b_complete: { g: ['1M 2M 3M', '5P 5P 5P', '6S 7S 8S', '~W W W', '9M 9M'], note: 'Tangan lengkap apa saja sudah bernilai 1 poin.' },
+  b_zimo: { g: ['1M 2M 3M', '5P 5P 5P', '6S 7S 8S', '~W W W', '9M 9M'], f: { zimo: true }, note: 'Ubin terakhirnya kamu tarik sendiri, bukan dari buangan lawan.' },
+  b_chows: { g: ['*1M 2M 3M', '*4P 5P 6P', '*6S 7S 8S', '*~3S 4S 5S', '9M 9M'] },
+  b_dragon: { g: ['*RD RD RD', '1M 2M 3M', '6S 7S 8S', '4P 5P 6P', '9M 9M'] },
+  b_pongs: { g: ['*2M 2M 2M', '*5P 5P 5P', '*~8S 8S 8S', '*W W W', '9M 9M'] },
+  b_half_flush: { g: ['*1P 2P 3P', '*5P 5P 5P', '*~7P 8P 9P', '*E E E', '*4P 4P'], note: 'Satu jenis angka, ditambah angin atau naga.' },
+  b_seven_pairs: { g: ['*1M 1M', '*4M 4M', '*2P 2P', '*7P 7P', '*3S 3S', '*E E', '*RD RD'], note: 'Tujuh pasang, tanpa set.' },
+  b_full_flush: { g: ['*1S 2S 3S', '*4S 4S 4S', '*~5S 6S 7S', '*7S 8S 9S', '*2S 2S'], note: 'Semua ubin satu jenis.' },
+  b_no_joker: { g: ['1M 2M 3M', '5P 5P 5P', '6S 7S 8S', '~W W W', '9M 9M'], note: 'Menang tanpa memegang satu Joker pun.' },
+  b_joker: { g: ['*1M J 3M', '5P 5P 5P', '6S 7S 8S', '~W W W', '*9M J'], note: 'Joker menjadi 2 dan 9: dua Joker, dua poin.' },
+  b_four_jokers: { g: ['*J J J J', '1M 2M 5P 6S 9S E N RD 7P 3P'], instant: 'four_jokers', note: 'Begitu keempat Joker ada di tanganmu, kamu boleh langsung menang.' },
   m_flower: { g: BASE, fl: ['RF1', 'BF3'], note: 'Tiap bunga +1, tapi tidak dihitung untuk minimum 8.' },
 }
 
@@ -350,4 +362,4 @@ export function scoreExample(ex: Example, rules: HouseRules): ExampleScore | nul
 
 /** The table an item key belongs to. */
 export const rulesetOf = (key: string): HouseRules['ruleset'] =>
-  key.startsWith('o_') ? 'orama108' : key.startsWith('h_') ? 'hk' : key.startsWith('m_') ? 'mcr' : 'kim_classic'
+  key.startsWith('b_') ? 'beginner' : key.startsWith('o_') ? 'orama108' : key.startsWith('h_') ? 'hk' : key.startsWith('m_') ? 'mcr' : 'kim_classic'

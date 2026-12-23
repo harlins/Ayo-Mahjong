@@ -3,6 +3,8 @@ import { STANDALONE, useStore } from '../store'
 import { InstallButton, OfflineWarn } from './Install'
 import { GuideButton } from './Guide'
 import { DICTS } from '../i18n'
+import { JOKER_KIND } from '../tiles'
+import { Tile } from './Tile'
 import type { Rules } from '../types'
 
 const DEFAULT_RULES: Rules = {
@@ -30,21 +32,21 @@ const DEFAULT_RULES: Rules = {
 /** What each point table starts with when you pick it (the server fixes the rest). ORAMA 108 is a tournament
  * table, so it starts as a tournament; the others start as gambling (coins), which is more fun for a newcomer
  * who just picks a table and plays. Either can still be changed below. */
-const TABLE_DEFAULTS: Record<Rules['ruleset'], Partial<Rules>> = {
+const TABLE_DEFAULTS: Record<Exclude<Rules['ruleset'], 'beginner'>, Partial<Rules>> = {
   kim_classic: { min_points: 5, point_cap: null, use_jokers: true, match_mode: 'gambling' },
   orama108: { min_points: 5, point_cap: null, use_jokers: true, match_mode: 'tournament' },
   hk: { min_points: 3, point_cap: 10, use_jokers: false, match_mode: 'gambling', hk_seven_pairs: false },
   mcr: { min_points: 8, point_cap: null, use_jokers: false, match_mode: 'gambling' },
 }
 
-/** The beginner table: Hong Kong with no minimum (a Chicken Hand wins and still pays 1 base point), a lower
- * limit, Seven Pairs allowed and the discarder still paying it all. It is a Hong Kong game for the engine; the
- * lobby and the side panel recognise it by Hong Kong + minimum 0. */
-const BEGINNER: Partial<Rules> = {
-  ruleset: 'hk', min_points: 0, point_cap: 8, use_jokers: false, match_mode: 'gambling', hk_spicy: 'half',
-  hk_discard_pays: 'all', hk_seven_pairs: true, hk_flower_win: false, hk_flowers_count: false,
-}
-export const isBeginner = (r: { ruleset?: string; min_points?: number } | null | undefined) => r?.ruleset === 'hk' && Number(r.min_points) === 0
+/** The Beginner table: its own short pattern list (engine/scoring_beginner.ts), with or without the four Joker tiles. */
+const BEGINNER: Partial<Rules> = { ruleset: 'beginner', min_points: 0, point_cap: null, use_jokers: false, match_mode: 'gambling', kim_discard_rule: 'locked' }
+/** Its hands are small (2 points on average, 4 with Jokers). At 200 somebody is broke after about 40 rounds, or 20 with
+ * Jokers, so a game comes to an end; the biggest hands cost about 6,000 of the 10,000 coins. */
+const BEGINNER_RATE = 200
+export const isBeginner = (r: { ruleset?: string } | null | undefined) => r?.ruleset === 'beginner'
+/** Remembered from when the Beginner table was Hong Kong without a minimum. */
+const wasBeginner = (r: Rules) => r.ruleset === 'hk' && Number(r.min_points) === 0
 
 /** The biggest single payment of one hand, in points before the rate: HK = the limit's base (faan table),
  *  MCR = 8 + an 88-point hand with a few extras. Used to keep one limit hand inside the 10,000-coin start. */
@@ -59,6 +61,7 @@ const suggestRate = (top: number) => [100, 50, 25, 20, 10, 5, 2, 1].find((r) => 
 const tableRate = (r: Rules) =>
   r.ruleset === 'hk' ? suggestRate(hkLimitBase(r.point_cap ?? 10, r.hk_spicy ?? 'half'))
     : r.ruleset === 'mcr' ? suggestRate(MCR_TOP)
+      : r.ruleset === 'beginner' ? BEGINNER_RATE
       : DEFAULT_RULES.rate
 
 /** New game / settings: opponents' difficulty and every house rule from rulebook §7. */
@@ -78,6 +81,7 @@ export function Lobby() {
   const [speed, setSpeed] = useState(last?.bot_speed ?? 'normal')
   const [rules, setRules] = useState<Rules>(() => {
     const r = { ...DEFAULT_RULES, ...(last?.rules ?? {}) } as Rules
+    if (wasBeginner(r)) Object.assign(r, BEGINNER)
     if (firstBeginner) {
       Object.assign(r, BEGINNER)
       localStorage.setItem('jmi.beginner-default', '1')
@@ -93,15 +97,15 @@ export function Lobby() {
   const hk = rules.ruleset === 'hk'
   const mcr = rules.ruleset === 'mcr'
   // Hong Kong and MCR are played without Jokers and set their own table rules
-  const fixedTable = orama || hk || mcr
-  const pickTable = (rs: Rules['ruleset'] | 'beginner') => {
+  const beginner = isBeginner(rules)
+  const fixedTable = orama || hk || mcr || beginner
+  const pickTable = (rs: Rules['ruleset']) => {
     if (rs === 'beginner') setOpps(['easy', 'easy', 'easy'])
     setRules((r) => {
-      const n = rs === 'beginner' ? { ...r, ...BEGINNER } as Rules : { ...r, ruleset: rs, ...TABLE_DEFAULTS[rs] }
+      const n = { ...r, ruleset: rs, ...(rs === 'beginner' ? BEGINNER : TABLE_DEFAULTS[rs]) }
       return { ...n, rate: tableRate(n) }
     })
   }
-  const beginner = isBeginner(rules)
   // Hong Kong: the limit and the faan table decide how big one hand can get, so the stake follows them
   const setHk = (patch: Partial<Rules>) =>
     setRules((r) => {
@@ -114,9 +118,7 @@ export function Lobby() {
   const start = () => {
     localStorage.setItem('jmi.name', name)
     // gambling: only the winner gains (the Kong-payment option is not offered)
-    // the Beginner table always plays these, whatever was remembered from an earlier Hong Kong game
-    const fixed = beginner ? { min_points: 0, hk_spicy: 'half' as const, hk_discard_pays: 'all' as const } : {}
-    startGame({ rules: { ...rules, ...fixed, gambling_kong_pay: false }, opponents: opps, use_llm: llm && useLlm, player_name: name.trim() || t.you, bot_speed: speed })
+    startGame({ rules: { ...rules, gambling_kong_pay: false }, opponents: opps, use_llm: llm && useLlm, player_name: name.trim() || t.you, bot_speed: speed })
   }
 
   return (
@@ -178,7 +180,7 @@ export function Lobby() {
             <legend>{t.houseRules}</legend>
             <label>
               {t.ruleset}
-              <select value={beginner ? 'beginner' : rules.ruleset} onChange={(e) => pickTable(e.target.value as Rules['ruleset'] | 'beginner')}>
+              <select value={rules.ruleset} onChange={(e) => pickTable(e.target.value as Rules['ruleset'])}>
                 <option value="beginner">{t.rulesets.beginner}</option>
                 <option value="orama108">{t.rulesets.orama108}</option>
                 <option value="kim_classic">{t.rulesets.kim_classic}</option>
@@ -199,18 +201,26 @@ export function Lobby() {
                 ) : <small>{orama ? t.oramaFixed : hk ? t.hkFixed : t.mcrFixed}</small>}
               </div>
             )}
+            {beginner && (
+              <label className="check joker-option">
+                <input type="checkbox" checked={rules.use_jokers} onChange={(e) => set('use_jokers', e.target.checked)} />
+                <Tile kind={JOKER_KIND} width={30} />
+                <span>
+                  <b>{t.beginnerJoker}</b>
+                  <small>{t.beginnerJokerNote}</small>
+                </span>
+              </label>
+            )}
             {hk ? (
               <>
-                {!beginner && (
-                  <label>
-                    {t.minFaan}
-                    <select value={rules.min_points} onChange={(e) => set('min_points', Number(e.target.value))}>
-                      {[1, 3].map((v) => (
-                        <option key={v} value={v}>{t.minOptsHk[v]}</option>
-                      ))}
-                    </select>
-                  </label>
-                )}
+                <label>
+                  {t.minFaan}
+                  <select value={rules.min_points} onChange={(e) => set('min_points', Number(e.target.value))}>
+                    {[1, 3].map((v) => (
+                      <option key={v} value={v}>{t.minOptsHk[v]}</option>
+                    ))}
+                  </select>
+                </label>
                 <label>
                   {t.hkCap}
                   <select value={rules.point_cap ?? 10} onChange={(e) => setHk({ point_cap: Number(e.target.value) })}>
@@ -219,27 +229,22 @@ export function Lobby() {
                     ))}
                   </select>
                 </label>
-                {!beginner && (
-                  <label>
-                    {t.hkSpicy}
-                    <select value={rules.hk_spicy ?? 'half'} onChange={(e) => setHk({ hk_spicy: e.target.value as Rules['hk_spicy'] })}>
-                      {Object.entries(t.hkSpicyOpts).map(([k, v]) => (
-                        <option key={k} value={k}>{v}</option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                {!beginner && (
-                  <label>
-                    {t.hkPays}
-                    <select value={rules.hk_discard_pays ?? 'all'} onChange={(e) => set('hk_discard_pays', e.target.value as Rules['hk_discard_pays'])}>
-                      {Object.entries(t.hkPaysOpts).map(([k, v]) => (
-                        <option key={k} value={k}>{v}</option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                {/* the Beginner table fixes its minimum (0), the half-spicy faan table and the discarder paying it all */}
+                <label>
+                  {t.hkSpicy}
+                  <select value={rules.hk_spicy ?? 'half'} onChange={(e) => setHk({ hk_spicy: e.target.value as Rules['hk_spicy'] })}>
+                    {Object.entries(t.hkSpicyOpts).map(([k, v]) => (
+                      <option key={k} value={k}>{v}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t.hkPays}
+                  <select value={rules.hk_discard_pays ?? 'all'} onChange={(e) => set('hk_discard_pays', e.target.value as Rules['hk_discard_pays'])}>
+                    {Object.entries(t.hkPaysOpts).map(([k, v]) => (
+                      <option key={k} value={k}>{v}</option>
+                    ))}
+                  </select>
+                </label>
                 {/* variants some Hong Kong tables play, off by default */}
                 <label className="check">
                   <input type="checkbox" checked={!!rules.hk_seven_pairs} onChange={(e) => set('hk_seven_pairs', e.target.checked)} />
@@ -249,14 +254,12 @@ export function Lobby() {
                   <input type="checkbox" checked={!!rules.hk_flower_win} onChange={(e) => set('hk_flower_win', e.target.checked)} />
                   {t.hkFlowerWin}
                 </label>
-                {!beginner && (
-                  <label className="check">
-                    <input type="checkbox" checked={!!rules.hk_flowers_count} onChange={(e) => set('hk_flowers_count', e.target.checked)} />
-                    {t.hkFlowersCount}
-                  </label>
-                )}
+                <label className="check">
+                  <input type="checkbox" checked={!!rules.hk_flowers_count} onChange={(e) => set('hk_flowers_count', e.target.checked)} />
+                  {t.hkFlowersCount}
+                </label>
               </>
-            ) : !mcr && (
+            ) : !mcr && !beginner && (
               <>
                 <label>
                   {t.minPoints}
@@ -295,6 +298,7 @@ export function Lobby() {
                 </select>
               </label>
             )}
+            {!beginner && (<>
             <label>
               {t.matchMode}
               <select value={rules.match_mode} onChange={(e) => set('match_mode', e.target.value as Rules['match_mode'])}>
@@ -310,13 +314,14 @@ export function Lobby() {
                 </label>
                 <div className="rate-note">
                   <small>{topLoss ? t.rateHintTable(suggestRate(topLoss), topLoss * rules.rate) : t.rateHint}</small>
-                  <small>{hk ? t.rateRuleHk(rules.rate, beginner) : mcr ? t.rateRuleMcr(rules.rate) : t.rateRule(rules.rate)}</small>
+                  <small>{hk ? t.rateRuleHk(rules.rate) : mcr ? t.rateRuleMcr(rules.rate) : t.rateRule(rules.rate)}</small>
                   {(hk || mcr) && <small>{hk ? t.rateRefHk : t.rateRefMcr}</small>}
                   <small>{t.freshCoins}</small>
                 </div>
               </>
             )}
-            {!orama && !mcr && (<>
+            </>)}
+            {!orama && !mcr && !beginner && (<>
             <label className="check">
               <input type="checkbox" checked={rules.allow_multiple_winners} onChange={(e) => set('allow_multiple_winners', e.target.checked)} />
               {t.multiWin}
