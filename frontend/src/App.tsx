@@ -74,7 +74,7 @@ function TableTag() {
   const t = DICTS[lang]
   const beginner = isBeginner(rules)
   const name = beginner ? t.tableShort.beginner : t.tableShort[rules.ruleset] ?? rules.ruleset
-  const unit = rules.ruleset === 'hk' ? 'faan' : rules.ruleset === 'mcr' ? 'fan' : t.points.toLowerCase()
+  const unit = rules.ruleset === 'hk' ? 'faan' : t.points.toLowerCase()
   const details = [
     !beginner && rules.min_points ? t.tableMin(rules.min_points, unit) : null,
     rules.point_cap ? t.tableCap(rules.point_cap) : null,

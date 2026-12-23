@@ -5,6 +5,7 @@ import { DICTS } from '../i18n'
 import { Tile } from './Tile'
 import { MeldView } from './Table'
 import { countTipRound } from './Guide'
+import { FaanTable } from './FaanTable'
 import { groupHand, sortTiles, tileKind } from '../tiles'
 import { avatarUrl } from '../avatar'
 
@@ -34,6 +35,7 @@ export function ScoreScreen() {
   const setShowLobby = useStore((s) => s.setShowLobby)
   const startGame = useStore((s) => s.startGame)
   const lastOptions = useStore((s) => s.lastOptions)
+  const rules = useStore((s) => s.rules)
   const t = DICTS[lang]
   // peeking at the table: the OK button back sits where the eye button was (its rect, taken on the click)
   const [peek, setPeek] = useState<DOMRect | false>(false)
@@ -220,7 +222,7 @@ export function ScoreScreen() {
                 <span className="total-badge">
                   {w.points} {convOf(w.seat)?.kind === 'hk' ? t.faan : t.points}
                 </span>
-                {w.score.capped && <small> (cap)</small>}
+                {w.score.capped && convOf(w.seat)?.kind !== 'hk' && <small> (cap)</small>}
                 {convOf(w.seat) ? (
                   <span className="conversion">
                     {convOf(w.seat)!.kind === 'hk'
@@ -239,6 +241,14 @@ export function ScoreScreen() {
                   <span className="conversion">{w.zimo ? (orama ? t.conversion.zimo : t.conversion.zimoSplit) : (orama ? t.conversion.discard : t.conversion.discardPays)}{orama ? ' · ORAMA' : ''}</span>
                 )}
               </div>
+              {convOf(w.seat)?.kind === 'hk' && (
+                <FaanTable
+                  faan={convOf(w.seat)!.faan ?? w.points}
+                  raw={w.score.items.reduce((n, it) => n + it.points, 0)}
+                  cap={Number((rules as { point_cap?: number | null } | null)?.point_cap ?? 13)}
+                  spicy={convOf(w.seat)!.spicy ?? 'half'}
+                />
+              )}
               {(() => {
                 const ex = payExplain(w)
                 if (!ex) return null

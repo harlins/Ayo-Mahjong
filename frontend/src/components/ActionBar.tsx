@@ -15,6 +15,7 @@ export function ActionBar({ bottom }: { bottom: number }) {
   const lang = useStore((s) => s.lang)
   const act = useStore((s) => s.act)
   const rules = useStore((s) => s.rules)
+  const advice = useStore((s) => s.advice)
   const t = DICTS[lang]
   const [chiOpen, setChiOpen] = useState(false)
   const [now, setNow] = useState(Date.now())
@@ -36,10 +37,12 @@ export function ActionBar({ bottom }: { bottom: number }) {
   const pass = acts.find((a) => a.type === 'pass')
   const jokers = new Set(view.joker_kinds)
   const offered = view.pending?.tile
+  const hk = (rules as { ruleset?: string } | null)?.ruleset === 'hk'
+  const words = hk ? t.inFaan : { notEnough: t.notEnough, winShort: t.tips.winShort }
   const orama = (rules as { ruleset?: string } | null)?.ruleset === 'orama108'
 
   const winTitle = (a: Action) =>
-    a.reason === 'dead_hand' ? t.deadHand : a.reason === 'missed_win' ? (orama ? t.missedWin : t.missedWinTile) : a.reason ? t.notEnough : ''
+    a.reason === 'dead_hand' ? t.deadHand : a.reason === 'missed_win' ? (orama ? t.missedWin : t.missedWinTile) : a.reason ? words.notEnough : ''
   const winLabel = (a: Action) => (a.instant ? `${t.win} · ${t.instant}` : `${t.win} (${a.points}/${a.min_points})`)
 
   const total = state?.rules ? Number((state.rules as { claim_timeout_s?: number }).claim_timeout_s ?? 10) * 1000 : 10000
@@ -64,9 +67,9 @@ export function ActionBar({ bottom }: { bottom: number }) {
           </motion.div>
         )}
       </AnimatePresence>
-      {showTips() && (
+      {showTips() && !advice && (
         <div className="action-tips">
-          {win && <div>{win.enabled ? t.tips.win : t.tips.winShort}</div>}
+          {win && <div>{win.enabled ? t.tips.win : words.winShort}</div>}
           {kongs.length > 0 && <div>{t.tips.kong}</div>}
           {pong && <div>{t.tips.pong}</div>}
           {chis.length > 0 && <div>{t.tips.chi}</div>}

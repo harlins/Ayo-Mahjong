@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Beginner table: tiles still missing instead of "0 / 0", a Hint button that explains a strong player's move, a short
+  pattern list and a one-line description.
+- Hong Kong score screen: how the faan became points, with the faan table.
 - How to play guide (*Cara main*), and one-line explanations of the claim buttons during a new player's first rounds.
 - One tile away: the points panel lists the tiles you wait for, how many are left and what each scores.
 - Usage statistics record finished rounds (`round` event; three new columns, added to the database by itself), and the

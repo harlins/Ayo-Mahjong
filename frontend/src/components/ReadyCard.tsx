@@ -14,14 +14,16 @@ export function ReadyCard() {
   const ready = useStore((s) => s.state?.ready ?? null)
   const jokerKinds = useStore((s) => s.state?.view.joker_kinds) ?? []
   const t = DICTS[useStore((s) => s.lang)].ready
+  const hk = useStore((s) => (s.rules as { ruleset?: string } | null)?.ruleset === 'hk')
   // a Win you may take right now says it all
   const canWin = useStore((s) => !!s.state?.view.actions.some((a) => a.type === 'win' && a.enabled))
   if (!ready || canWin) return null
   const min = ready.min_points
+  const unit = hk ? ' faan' : ''
   const pts = (label: string, v: number | null) =>
     v === null ? null : (
       <span className={v >= min ? 'ok' : 'no'}>
-        {label} <b>{v}</b>
+        {label} <b>{v}</b>{unit}
       </span>
     )
   const list = (waits: Wait[]) => {
