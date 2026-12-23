@@ -3,6 +3,7 @@ import { useStore } from '../store'
 import { DICTS } from '../i18n'
 import { HouseRules } from '../engine/rules'
 import { referenceTable } from '../engine/scoring'
+import { hkBasePoints } from '../engine/scoring_hk'
 import { CODE_TO_KIND } from '../engine/tiles'
 import type { RefRow } from '../types'
 import { Modal } from './Modal'
@@ -19,6 +20,8 @@ interface Page {
   groups?: Group[]
   /** rows of the table's own points reference, by key: the numbers always come from the engine */
   rows?: string[]
+  /** the faan table, half and full spicy side by side */
+  spicy?: boolean
   after?: string[]
 }
 
@@ -195,8 +198,22 @@ export const GUIDE_TABLES: Record<Table, Page[]> = {
       after: ['Cara termudah: kumpulkan satu jenis angka ditambah angin dan naga (Half Flush), atau semua set berupa Pong.'],
     },
     {
-      title: 'Faan jadi poin',
-      text: ['Faan diubah jadi poin lewat tabel, lalu poin dikali rate jadi koin. Dengan half spicy: 3 faan = 8 poin, 4 = 16, 5 = 24, 6 = 32.', 'Menang dari buangan: pembuang membayar semuanya. Tarikan sendiri: ketiga lawan masing-masing membayar setengah.', 'Ada batas (limit). Faan di atas limit tidak menambah bayaran.'],
+      title: 'Half dan full spicy',
+      text: [
+        'Faan diubah jadi poin dulu sebelum dibayar. "Spicy" (辣, pedas) menentukan seberapa cepat poinnya naik:',
+        'Full spicy (全辣): tiap tambahan 1 faan menggandakan poin.',
+        'Half spicy (半辣): sampai 4 faan sama. Mulai 5 faan, poin baru dobel tiap 2 faan. Ini bawaan meja kita.',
+      ],
+      spicy: true,
+      after: ['Faan ganjil ada di tengah: 5 faan = (16 + 32) ÷ 2 = 24. Pilihannya ada di Permainan baru, "Faan → poin", dan rate-nya ikut menyesuaikan.'],
+    },
+    {
+      title: 'Bayaran dan limit',
+      text: [
+        'Contoh: 3 faan = 8 poin. Dengan rate 50, itu 8 × 50 = 400 koin.',
+        'Menang dari buangan: pembuang membayar semuanya. Tarikan sendiri: ketiga lawan masing-masing membayar setengah, jadi kamu mendapat satu setengah kali lipat.',
+        'Limit (爆棚) adalah batas atasnya: 8, 10, atau 13 faan. Dengan limit 10, tangan 12 faan tetap dibayar seperti 10 faan.',
+      ],
     },
     {
       title: 'Bunga dan angin',
@@ -312,6 +329,18 @@ export function Guide({ start = 'basics', onClose }: { start?: Table | 'basics';
                 </div>
               ))}
             </div>
+          )}
+          {p.spicy && (
+            <table className="guide-spicy">
+              <thead><tr><th>Faan</th><th>Half spicy</th><th>Full spicy</th></tr></thead>
+              <tbody>
+                {[3, 4, 5, 6, 7, 8, 9, 10].map((f) => (
+                  <tr key={f} className={hkBasePoints(f, 'half') !== hkBasePoints(f, 'full') ? 'differs' : ''}>
+                    <td>{f}</td><td>{hkBasePoints(f, 'half')}</td><td>{hkBasePoints(f, 'full')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
           {p.rows && (
             <div className="guide-rows">

@@ -517,13 +517,18 @@ button { font: inherit; cursor: pointer; }
 .guide-tabs::-webkit-scrollbar { display: none; }
 .guide-tabs button { flex: none; padding: 6px 12px; border-radius: 999px; border: 1px solid #c9d6cd; background: #f3f6f4; color: #1a2a20; font-size: 14px; }
 .guide-tabs button.on { background: #1f9a45; border-color: #1f9a45; color: #fff; font-weight: 700; }
+.guide-spicy { width: 100%; max-width: 360px; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; }
+.guide-spicy th, .guide-spicy td { padding: 2px 10px; text-align: right; border-bottom: 1px solid #dfe6e1; }
+.guide-spicy th { font-size: 13px; opacity: .75; }
+.guide-spicy .differs td:last-child { background: #fdeadf; font-weight: 700; }
+.guide-spicy .differs td:nth-child(2) { background: #fff8dc; font-weight: 700; }
 .guide-rows { margin: 12px 0; border-top: 1px solid #dfe6e1; }
 .guide-rows > div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid #dfe6e1; font-size: 15px; }
 .guide-rows small { opacity: .65; font-size: 13px; }
 .guide-rows b { white-space: nowrap; }
 .guide-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .guide-head h2 { margin: 0; }
-.guide-head span { opacity: .65; font-size: 14px; }
+.guide-head span { opacity: .65; font-size: 14px; white-space: nowrap; }
 .guide-body { overflow-y: auto; min-height: min(340px, 50dvh); padding: 4px 0; font-size: 16px; line-height: 1.5; }
 .guide-body p { margin: 10px 0; }
 .guide-groups { display: flex; flex-wrap: wrap; gap: 14px 20px; margin: 14px 0; }
