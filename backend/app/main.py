@@ -24,7 +24,7 @@ mimetypes.add_type("application/manifest+json", ".webmanifest")
 NO_CACHE = {"sw.js", "manifest.webmanifest"}
 from .engine.scoring import reference_table
 from .server.session import get_stats, get_wallets, store
-from .server.stats import EVENTS, PLATFORMS
+from .server.stats import EVENTS, PLATFORMS, SOURCES
 from .server.wallets import START_COINS, valid_device
 
 logging.basicConfig(level=logging.INFO)
@@ -114,9 +114,9 @@ def _stats_allowed(key: str | None) -> None:
 
 
 @app.get(f"{BASE}/api/stats/summary", include_in_schema=False)
-def stats_summary(days: int = 30, key: str | None = None, dev: bool = False) -> dict:
+def stats_summary(days: int = 30, key: str | None = None, source: str = "prod") -> dict:
     _stats_allowed(key)
-    return get_stats().summary(days=max(1, min(days, 365)), include_dev=dev)
+    return get_stats().summary(days=max(0, min(days, 365)), source=source if source in SOURCES else "prod")
 
 
 @app.get(f"{BASE}/stats", include_in_schema=False)

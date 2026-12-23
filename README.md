@@ -264,18 +264,19 @@ browser's `appinstalled`), `open` (each page load) and `game` (each New game, th
 check). Each event carries the browser's random device id (`crypto.randomUUID()`, kept in localStorage as
 `jmi.device`), whether it runs as an installed app, the platform (android / ios / desktop), the table and mode of
 a new game, and the build time. No IP address or other personal data is stored. Events go to
-`backend/data/stats.sqlite3`; read a summary (devices, installed devices per platform, active devices
-1/7/30 days, games per table and mode, a per-day table) with:
+`backend/data/stats.sqlite3`; read a summary (the dashboard's data, as JSON) with:
 ```bash
-cd backend && .venv/bin/python scripts/stats.py [days]
+cd backend && .venv/bin/python scripts/stats.py [days, 0 = all] [prod|dev|all]
 ```
-The same numbers are on a dashboard at **`/mahjong/stats`**, led by new installs and games in the chosen 1 / 7 / 30 / 90
-days (1 day = the last 24 hours, with the charts and the table per hour): per source (GitHub Pages, any other host; and the earlier `/mahjong/` and `/ts/` history) × Android / iOS / Web (desktop and other
-browsers), as tables and as one ranked "source · platform" list, then new installs and games per day, games
-per table and mode, and a daily table; refreshed every minute. A new install is a device's first sign of an
-installed app: the `install` event (Android, desktop Chrome) or its first event from the installed app (the
-only one on an iPhone). The development preview (app `dev`, and the old `/ts-dev`) is left out unless *Include dev* is ticked. Its data
-is `GET /mahjong/api/stats/summary?days=30[&dev=1]`. Both are open to anyone with the link (they only show totals); set
+The same numbers are on a dashboard at **`/mahjong/stats`**. One time range (24 hours, 7 / 30 / 90 days, or
+everything) and one source apply to every number on it, so the tiles, charts and tables add up: visitors (new,
+and back on another day), players, games, new installs; games and visitors per hour, day or month; then per
+table, mode and device. The source is *Production* (GitHub Pages, any other host) by default; *Dev* is the preview on this
+server (`dev`, and the old `/ts-dev`); *All* adds the time this server was the live game (`main`, `ts`), which
+includes runs that look automated. Days are calendar days of the server's clock, today included. A new install is a device's
+first sign of an installed app: the `install` event (Android, desktop Chrome) or its first event from the
+installed app (the only one on an iPhone). Refreshed every minute while the tab is visible. Its data is
+`GET /mahjong/api/stats/summary?days=30&source=prod` (`days=0` = everything; `prod`, `dev`, `all`). Both are open to anyone with the link (they only show totals); set
 `STATS_KEY=...` in `backend/.env` to require `?key=...` on both.
 
 A "device" is one browser's storage: Chrome and its installed app on Android share it, but an iPhone

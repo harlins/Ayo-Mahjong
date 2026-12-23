@@ -8,286 +8,250 @@
 <style>
   :root {
     --bg: #10241a; --card: #183324; --line: #2a4a37; --ink: #eef5ef; --muted: #9fb8a6;
-    --bar: #5cc48a; --bar-hi: #8ee0b0; --accent: #f2c94c;
+    --bar: #5cc48a; --bar-hi: #8ee0b0;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 16px 20px; background: #fff; color: #1a2a20; }
-  header h1 { margin: 0; font-size: 20px; display: flex; gap: 10px; align-items: center; }
-  header .logo { width: 32px; height: 32px; border: 3px solid #2e7d4f; border-radius: 6px; color: #c0392b; font-weight: 800; display: grid; place-items: center; }
-  .range { display: flex; gap: 6px; }
-  .range button { border: 1px solid #c9d6cd; background: #f3f6f4; border-radius: 999px; padding: 6px 14px; font: inherit; cursor: pointer; color: #1a2a20; }
+  header { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 12px 20px; background: #fff; color: #1a2a20; position: sticky; top: 0; z-index: 5; }
+  header h1 { margin: 0 auto 0 0; font-size: 18px; display: flex; gap: 10px; align-items: center; }
+  .logo { width: 28px; height: 28px; border: 3px solid #2e7d4f; border-radius: 6px; color: #c0392b; font-weight: 800; font-size: 15px; display: grid; place-items: center; }
+  .range { display: flex; gap: 4px; }
+  .range button, select { border: 1px solid #c9d6cd; background: #f3f6f4; border-radius: 8px; padding: 6px 11px; font: inherit; font-size: 14px; cursor: pointer; color: #1a2a20; white-space: nowrap; }
   .range button[aria-pressed="true"] { background: #2e7d4f; border-color: #2e7d4f; color: #fff; }
-  main { max-width: 1100px; margin: 0 auto; padding: 20px; display: grid; gap: 20px; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
-  .tile { background: var(--card); border-radius: 12px; padding: 14px 16px; }
-  .tile .v { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .tile .k { color: var(--muted); font-size: 13px; }
-  .tile .s { color: var(--muted); font-size: 12px; margin-top: 2px; }
-  section.card { background: var(--card); border-radius: 12px; padding: 16px; }
-  section.card h2 { margin: 0 0 10px; font-size: 16px; font-weight: 600; }
-  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
-  .chart { position: relative; }
-  .chart svg { width: 100%; height: 180px; display: block; overflow: visible; }
-  .chart .grid { stroke: var(--line); stroke-width: 1; }
-  .chart .axis { fill: var(--muted); font-size: 11px; }
-  .chart .bar { fill: var(--bar); }
-  .chart g.col:hover .bar { fill: var(--bar-hi); }
-  .tip { position: absolute; pointer-events: none; background: #fff; color: #1a2a20; border-radius: 8px; padding: 6px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.35); white-space: nowrap; transform: translate(-50%, -110%); display: none; }
-  .breakdowns { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
-  .hbar { display: grid; grid-template-columns: minmax(110px, 46%) 1fr 48px; gap: 8px; align-items: center; margin: 6px 0; font-size: 14px; }
-  .hbar .track { height: 10px; background: var(--line); border-radius: 4px; overflow: hidden; }
-  .hbar .fill { height: 100%; background: var(--bar); border-radius: 0 4px 4px 0; }
-  .hbar .n { text-align: right; font-variant-numeric: tabular-nums; }
-  .empty { color: var(--muted); font-size: 14px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px 20px; display: grid; gap: 16px; }
+  main.busy { opacity: .55; }
+  .window { margin: 0; color: var(--muted); font-size: 14px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .card, .tile { background: var(--card); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+  .tile .k { font-size: 14px; }
+  .tile .v { font-size: 30px; line-height: 1.2; font-weight: 700; }
+  .tile .s { color: var(--muted); font-size: 13px; }
+  .card h2 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .stack { display: grid; gap: inherit; min-width: 0; }
+  .chart { position: relative; height: 170px; }
+  .chart svg { display: block; }
+  .grid { stroke: var(--line); stroke-width: 1; }
+  .axis { fill: var(--muted); font-size: 11px; }
+  .bar { fill: var(--bar); }
+  g.col:hover .bar { fill: var(--bar-hi); }
+  .tip { position: absolute; pointer-events: none; background: #fff; color: #1a2a20; border-radius: 8px; padding: 5px 9px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.35); white-space: nowrap; transform: translate(-50%, -100%); }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
-  th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); }
-  th:first-child, td:first-child { text-align: left; }
-  th { color: var(--muted); font-weight: 500; }
-  details summary { cursor: pointer; color: var(--muted); }
-  footer { color: var(--muted); font-size: 12px; text-align: center; padding-bottom: 24px; }
-  .err { background: #5b1f1f; padding: 12px; border-radius: 8px; }
-  .tile.hero .v { color: var(--accent); }
-  .matrices { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
-  .matrix td.z { color: var(--muted); }
-  .matrix tfoot td, .matrix td.t { font-weight: 700; }
-  .opts { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #1a2a20; }
-  .opts input { width: 18px; height: 18px; }
-  @media (max-width: 600px) { main { padding: 12px; } section.card { padding: 12px; } .matrix th, .matrix td { padding: 6px 4px; font-size: 13px; } }
+  th, td { padding: 6px 0 6px 12px; text-align: right; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  th { color: var(--muted); font-weight: 500; font-size: 13px; }
+  .share { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: var(--bar); min-width: 2px; }
+  .empty { color: var(--muted); margin: 0; }
+  summary { cursor: pointer; }
+  details table { margin-top: 10px; }
+  .scroll { overflow-x: auto; }
+  footer { max-width: 1100px; margin: 0 auto; padding: 0 20px 24px; color: var(--muted); font-size: 13px; }
+  .err { background: #5b1f1f; padding: 10px 14px; border-radius: 8px; margin: 0; }
+  @media (max-width: 720px) {
+    header { padding: 10px 12px; gap: 8px; }
+    .range { order: 3; width: 100%; }
+    .range button { flex: 1; padding: 7px 0; }
+    main { padding: 12px; gap: 12px; }
+    .tiles { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pair { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .card, .tile { padding: 12px; }
+  }
 </style>
 </head>
 <body>
 <header>
-  <h1><span class="logo">M</span> Ayo Mahjong! · Statistik</h1>
-  <label class="opts"><input type="checkbox" id="dev"> Termasuk dev (demo.devoutsys.com)</label>
+  <h1><span class="logo">M</span> Statistik</h1>
+  <select id="source" aria-label="Sumber data">
+    <option value="prod">Produksi</option>
+    <option value="dev">Dev</option>
+    <option value="all">Semua sumber</option>
+  </select>
   <div class="range" role="group" aria-label="Rentang waktu">
-    <button data-days="1">1 hari</button>
+    <button data-days="1">24 jam</button>
     <button data-days="7">7 hari</button>
-    <button data-days="30" aria-pressed="true">30 hari</button>
+    <button data-days="30">30 hari</button>
     <button data-days="90">90 hari</button>
+    <button data-days="0">Semua</button>
   </div>
 </header>
 <main id="main"><p class="empty">Memuat…</p></main>
-<footer>Perangkat = satu penyimpanan browser (ID acak, tanpa data pribadi). Diperbarui tiap menit.</footer>
+<footer>Satu perangkat = satu browser. Orang yang memakai dua browser, atau menghapus data browser, terhitung dua kali.</footer>
 <script>
 (() => {
   const qs = new URLSearchParams(location.search)
   const key = qs.get('key')
-  let days = Number(qs.get('days')) || 30
+  const RANGES = [1, 7, 30, 90, 0]
+  let days = qs.has('days') && RANGES.includes(Number(qs.get('days'))) ? Number(qs.get('days')) : 7
+  let source = ['prod', 'dev', 'all'].includes(qs.get('source')) ? qs.get('source') : 'prod'
   const main = document.getElementById('main')
   const fmt = (n) => (n ?? 0).toLocaleString('id-ID')
+  const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0) + '%'
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
-  const TABLES = { beginner: 'Pemula', orama108: 'ORAMA 108', kim_classic: 'KIM Klasik', hk: 'Hong Kong', mcr: 'MCR' }
-  const MODES = { gambling: 'Gambling', tournament: 'Turnamen' }
-  const PLAT = { android: 'Android', ios: 'iPhone/iPad', desktop: 'Desktop', other: 'Lainnya' }
-  const APPS = { main: 'demo.devoutsys.com (lama)', ts: 'demo.devoutsys.com/ts (lama)', dev: 'Dev (demo.devoutsys.com)', 'ts-dev': 'Dev (/ts-dev, lama)', 'ext:harlins.github.io': 'GitHub Pages', ext: 'Hosting lain' }
-  const appName = (k) => APPS[k] || (k.startsWith('ext:') ? k.slice(4) : k)
-  // the three columns asked for: Android, iPhone/iPad, and Web (desktop browsers and any other device)
-  const COLS = [['android', 'Android'], ['ios', 'iOS'], ['web', 'Web']]
-  const col = (p) => (p === 'android' || p === 'ios' ? p : 'web')
-  let dev = qs.get('dev') === '1'
-
-  function fillDays(rows) {
-    // every day of the range, also the quiet ones (a gap must read as zero, not be skipped)
-    const by = Object.fromEntries(rows.map((r) => [r.day, r]))
-    const out = []
-    const d = new Date()
-    d.setHours(12, 0, 0, 0)
-    d.setDate(d.getDate() - (days - 1))
-    for (let i = 0; i < days; i++) {
-      const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
-      out.push(by[k] || { day: k, devices: 0, games: 0, opens: 0, installs: 0, new: 0, new_installs: 0 })
-      d.setDate(d.getDate() + 1)
-    }
-    return out
+  const NAMES = {
+    table: { beginner: 'Pemula', orama108: 'ORAMA 108', kim_classic: 'KIM Klasik', hk: 'Hong Kong', mcr: 'MCR' },
+    mode: { gambling: 'Gambling', tournament: 'Turnamen' },
+    platform: { android: 'Android', ios: 'iPhone/iPad', desktop: 'Desktop', other: 'Lainnya' },
+    app: { 'ext:harlins.github.io': 'GitHub Pages', dev: 'Dev', 'ts-dev': 'Dev lama (/ts-dev)', main: 'Demo lama', ts: 'Demo lama (/ts)', ext: 'Hosting tak dikenal' },
   }
+  const name = (kind, k) => NAMES[kind][k] || (k === '?' ? 'Tidak tercatat' : k.replace(/^ext:/, ''))
 
-  function fillHours(rows) {
-    // the last 24 hours, one bar per hour ending with the current one ("day" is "YYYY-MM-DD HH")
-    const by = Object.fromEntries(rows.map((r) => [r.day, r]))
-    const out = []
-    const d = new Date()
-    d.setMinutes(30, 0, 0)
-    d.setHours(d.getHours() - 23)
-    for (let i = 0; i < 24; i++) {
-      const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0')
-      out.push(by[k] || { day: k, devices: 0, games: 0, opens: 0, installs: 0, new: 0, new_installs: 0 })
-      d.setHours(d.getHours() + 1)
+  /** "2026-12-23 14" / "2026-12-23" / "2026-12", as the server names its hours, days and months */
+  function slotName(slot, unit, long) {
+    if (unit === 'hour') {
+      const h = slot.slice(11)
+      return long ? `${h}.00–${String((+h + 1) % 24).padStart(2, '0')}.00` : h
     }
-    return out
+    const d = new Date((unit === 'month' ? slot + '-01' : slot) + 'T12:00')
+    if (unit === 'month') return d.toLocaleDateString('id-ID', { month: 'short', year: '2-digit' })
+    return d.toLocaleDateString('id-ID', long ? { weekday: 'short', day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short' })
   }
-  const hourly = () => days === 1
-  const span = () => (hourly() ? '24 jam' : `${days} hari`)
-  const per = () => (hourly() ? 'per jam' : 'per hari')
-  const slotLabel = (k) => (hourly() ? k.slice(11) + '.00' : k)
 
   function niceMax(v) {
     if (v <= 4) return 4
     const p = Math.pow(10, Math.floor(Math.log10(v)))
-    for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p
-    return v
+    return [1, 2, 4, 6, 8, 10].map((m) => m * p).find((m) => m >= v)
   }
 
-  function barChart(rows, field, label) {
-    const W = 600, H = 180, L = 34, B = 22, T = 6
-    const max = niceMax(Math.max(...rows.map((r) => r[field] || 0)))
+  /** drawn at the box's real width, so the text keeps its shape on a phone */
+  function drawChart(box, s) {
+    const field = box.dataset.field, rows = s.series
+    const W = box.clientWidth, H = box.clientHeight, L = 30, B = 20, T = 8
+    const max = niceMax(Math.max(...rows.map((r) => r[field])))
     const pw = (W - L) / rows.length
-    const bw = Math.max(2, Math.min(28, pw - 2))
+    const bw = Math.max(1, Math.min(28, pw - 2))
     const y = (v) => T + (H - T - B) * (1 - v / max)
-    let s = ''
-    for (const t of [0, max / 2, max].filter(Number.isInteger)) {
-      s += `<line class="grid" x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/>`
-      s += `<text class="axis" x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${fmt(t)}</text>`
+    let g = ''
+    for (const t of [0, max / 2, max]) {
+      g += `<line class="grid" x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/><text class="axis" x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${fmt(t)}</text>`
     }
-    const every = Math.ceil(rows.length / 7)
+    const every = Math.ceil(rows.length / Math.max(2, Math.floor((W - L) / 52)))
     rows.forEach((r, i) => {
-      const v = r[field] || 0
-      const x = L + i * pw + (pw - bw) / 2
-      const h = (H - T - B) * (v / max)
-      const top = H - B - h
-      const rr = Math.min(4, bw / 2, h)
-      const path = h > 0
-        ? `<path class="bar" d="M${x},${H - B} V${top + rr} Q${x},${top} ${x + rr},${top} H${x + bw - rr} Q${x + bw},${top} ${x + bw},${top + rr} V${H - B} Z"/>`
-        : ''
-      s += `<g class="col" data-i="${i}"><rect x="${L + i * pw}" y="${T}" width="${pw}" height="${H - T - B}" fill="transparent"/>${path}</g>`
-      if (i % every === 0 || i === rows.length - 1) {
-        const [, m, dd] = r.day.slice(0, 10).split('-')
-        const tick = hourly() ? r.day.slice(11) : `${+dd}/${+m}`
-        s += `<text class="axis" x="${L + i * pw + pw / 2}" y="${H - 6}" text-anchor="middle">${tick}</text>`
+      const v = r[field], x = L + i * pw + (pw - bw) / 2, top = y(v), rr = Math.min(4, bw / 2, H - B - top)
+      g += `<g class="col" data-i="${i}"><rect x="${L + i * pw}" y="0" width="${pw}" height="${H}" fill="transparent"/>`
+      if (v) g += `<path class="bar" d="M${x},${H - B} V${top + rr} Q${x},${top} ${x + rr},${top} H${x + bw - rr} Q${x + bw},${top} ${x + bw},${top + rr} V${H - B} Z"/>`
+      g += '</g>'
+      // counted back from the newest slot, which always has its label
+      if ((rows.length - 1 - i) % every === 0) {
+        const cx = L + i * pw + pw / 2, end = i === rows.length - 1 && pw < 40
+        g += `<text class="axis" x="${end ? W : cx}" y="${H - 4}" text-anchor="${end ? 'end' : 'middle'}">${esc(slotName(r.slot, s.unit))}</text>`
       }
     })
-    const id = 'c' + field
-    setTimeout(() => {
-      const box = document.getElementById(id)
-      const tip = box.querySelector('.tip')
-      box.querySelectorAll('g.col').forEach((g) => {
-        g.addEventListener('mousemove', (ev) => {
-          const r = rows[+g.dataset.i]
-          const rect = box.getBoundingClientRect()
-          tip.innerHTML = `<b>${fmt(r[field])}</b> ${esc(label.toLowerCase())}<br>${hourly() ? slotLabel(r.day) + '–' + String((+r.day.slice(11) + 1) % 24).padStart(2, '0') + '.00' : new Date(r.day + 'T12:00').toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}`
-          tip.style.left = ev.clientX - rect.left + 'px'
-          tip.style.top = ev.clientY - rect.top + 'px'
-          tip.style.display = 'block'
-        })
-        g.addEventListener('mouseleave', () => (tip.style.display = 'none'))
-      })
-    })
-    return `<section class="card"><h2>${esc(label)} ${per()}</h2><div class="chart" id="${id}">
-      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(label)} ${per()}">${s}</svg>
-      <div class="tip"></div></div></section>`
-  }
-
-  function hbars(title, obj, names) {
-    const entries = Object.entries(obj || {}).sort((a, b) => b[1] - a[1])
-    if (!entries.length) return `<section class="card"><h2>${esc(title)}</h2><p class="empty">Belum ada data.</p></section>`
-    const max = Math.max(...entries.map((e) => e[1]))
-    return `<section class="card"><h2>${esc(title)}</h2>${entries.map(([k, v]) => `
-      <div class="hbar"><span>${esc(names[k] || k)}</span><span class="track"><span class="fill" style="display:block;width:${(100 * v) / max}%"></span></span><span class="n">${fmt(v)}</span></div>`).join('')}</section>`
-  }
-
-  /** rows = sources, columns = Android / iOS / Web + total; m = {app: {platform: n}} */
-  function matrix(title, m) {
-    const rows = Object.entries(m || {}).map(([app, byP]) => {
-      const c = { android: 0, ios: 0, web: 0 }
-      for (const [p, n] of Object.entries(byP)) c[col(p)] += n
-      return [app, c, c.android + c.ios + c.web]
-    }).sort((a, b) => b[2] - a[2])
-    if (!rows.length) return `<section class="card"><h2>${esc(title)}</h2><p class="empty">Belum ada data dalam ${span()}.</p></section>`
-    const tot = { android: 0, ios: 0, web: 0 }
-    rows.forEach(([, c]) => COLS.forEach(([k]) => (tot[k] += c[k])))
-    const cell = (n) => `<td class="${n ? '' : 'z'}">${fmt(n)}</td>`
-    return `<section class="card"><h2>${esc(title)}</h2><table class="matrix">
-      <thead><tr><th>Sumber</th>${COLS.map(([, l]) => `<th>${l}</th>`).join('')}<th>Total</th></tr></thead>
-      <tbody>${rows.map(([app, c, t]) => `<tr><td>${esc(appName(app))}</td>${COLS.map(([k]) => cell(c[k])).join('')}<td class="t">${fmt(t)}</td></tr>`).join('')}</tbody>
-      ${rows.length ? `<tfoot><tr><td>Total</td>${COLS.map(([k]) => `<td>${fmt(tot[k])}</td>`).join('')}<td>${fmt(tot.android + tot.ios + tot.web)}</td></tr></tfoot>` : ''}
-    </table></section>`
-  }
-
-  /** "Android 3 · iOS 1 · Web 2" for a {app: {platform: n}} matrix */
-  function split(m) {
-    const c = { android: 0, ios: 0, web: 0 }
-    for (const byP of Object.values(m || {})) for (const [p, n] of Object.entries(byP)) c[col(p)] += n
-    return [c.android + c.ios + c.web, COLS.map(([k, l]) => `${l} ${fmt(c[k])}`).join(' · ')]
-  }
-
-  /** every source · platform pair as one ranked list */
-  function combos(m) {
-    const out = {}
-    for (const [app, byP] of Object.entries(m || {})) {
-      for (const [p, n] of Object.entries(byP)) {
-        const k = appName(app) + ' · ' + COLS.find(([c]) => c === col(p))[1]
-        out[k] = (out[k] || 0) + n
-      }
+    box.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="${esc(box.dataset.label)}">${g}</svg><div class="tip" hidden></div>`
+    const tip = box.querySelector('.tip')
+    const show = (e) => {
+      const col = e.target.closest('g.col')
+      tip.hidden = !col
+      if (!col) return
+      const i = +col.dataset.i, r = rows[i]
+      tip.innerHTML = `<b>${fmt(r[field])}</b> ${esc(box.dataset.unit)} · ${esc(slotName(r.slot, s.unit, true))}`
+      const half = tip.offsetWidth / 2
+      tip.style.left = Math.max(half, Math.min(W - half, L + i * pw + pw / 2)) + 'px'
+      tip.style.top = Math.max(tip.offsetHeight, y(r[field]) - 6) + 'px'
     }
-    return out
+    box.onpointermove = show
+    box.onpointerdown = show
+    box.onpointerleave = (e) => { if (e.pointerType === 'mouse') tip.hidden = true }
   }
 
+  const PER = { hour: 'per jam', day: 'per hari', month: 'per bulan' }
+  const chart = (s, field, label, unit) => `<section class="card"><h2>${label} ${PER[s.unit]}</h2>
+    <div class="chart" data-field="${field}" data-unit="${unit}" data-label="${label} ${PER[s.unit]}"></div></section>`
+
+  /** one row per table / mode / platform / source, the bar is its share of the games */
+  function breakdown(title, kind, rows, visitors) {
+    const max = Math.max(1, ...rows.map((r) => r.games))
+    const total = rows.reduce((a, r) => a + r.games, 0)
+    if (!rows.length) return `<section class="card"><h2>${title}</h2><p class="empty">Belum ada permainan.</p></section>`
+    return `<section class="card"><h2>${title}</h2><table>
+      <thead><tr><th style="width:42%"></th>${visitors ? '<th>Pengunjung</th>' : ''}<th>Pemain</th><th>Permainan</th>${visitors ? '' : '<th>Porsi</th>'}</tr></thead>
+      <tbody>${rows.map((r) => `<tr><td>${esc(name(kind, r.key))}${r.games ? `<span class="share" style="width:${(100 * r.games) / max}%"></span>` : ''}</td>
+        ${visitors ? `<td>${fmt(r.visitors)}</td>` : ''}<td>${fmt(r.players)}</td><td>${fmt(r.games)}</td>${visitors ? '' : `<td>${pct(r.games, total)}</td>`}</tr>`).join('')}</tbody></table></section>`
+  }
+
+  let shown = null // the data on screen
+  let tableOpen = false
   function render(s) {
-    const rows = hourly() ? fillHours(s.per_hour || []) : fillDays(s.per_day)
-    const sum = (f) => rows.reduce((a, r) => a + (r[f] || 0), 0)
-    const R = s.range
-    const [inst, instSplit] = split(R.new_installs)
-    const [games, gamesSplit] = split(R.games)
-    const pct = games ? Math.round((100 * R.games_installed) / games) : 0
+    shown = s
+    const from = days === 1 ? '24 jam terakhir' : (days ? `${days} hari terakhir` : 'Semua data') + `, sejak ${new Date(s.start + 'T12:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`
+    const tile = (k, v, sub) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`
+    const head = { hour: 'Jam', day: 'Tanggal', month: 'Bulan' }[s.unit]
     main.innerHTML = `
+      <p class="window">${from}</p>
       <div class="tiles">
-        <div class="tile hero"><div class="k">Install baru · ${span()}</div><div class="v">${fmt(inst)}</div><div class="s">${instSplit}</div></div>
-        <div class="tile hero"><div class="k">Permainan · ${span()}</div><div class="v">${fmt(games)}</div><div class="s">${gamesSplit}</div></div>
-        <div class="tile"><div class="k">Aktif hari ini</div><div class="v">${fmt(s.active['1d'])}</div><div class="s">7 hari ${fmt(s.active['7d'])} · 30 hari ${fmt(s.active['30d'])}</div></div>
-        <div class="tile"><div class="k">Total terpasang (app)</div><div class="v">${fmt(s.installed_devices)}</div><div class="s">${pct}% permainan ${span()} dari app terpasang</div></div>
+        ${tile('Pengunjung', fmt(s.visitors), `${fmt(s.new)} baru${days === 1 ? '' : ` · ${fmt(s.returning)} datang lagi di hari lain`}`)}
+        ${tile('Pemain', fmt(s.players), `${pct(s.players, s.visitors)} pengunjung mulai bermain`)}
+        ${tile('Permainan', fmt(s.games), `${(s.players ? s.games / s.players : 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })} per pemain`)}
+        ${tile('Install baru', fmt(s.installs), `${pct(s.games_installed, s.games)} permainan dari app terpasang`)}
       </div>
-      <div class="matrices">${matrix(`Install baru per sumber · ${span()}`, R.new_installs)}${matrix(`Permainan per sumber · ${span()}`, R.games)}</div>
-      <div class="breakdowns">
-        ${hbars(`Install baru per sumber & platform · ${span()}`, combos(R.new_installs), {})}
-        ${hbars(`Permainan per sumber & platform · ${span()}`, combos(R.games), {})}
-      </div>
-      <div class="charts">${barChart(rows, 'new_installs', 'Install baru')}${barChart(rows, 'games', 'Permainan')}</div>
-      <div class="breakdowns">
-        ${hbars('Permainan per meja (semua waktu)', s.games_by_table, TABLES)}
-        ${hbars('Permainan per mode (semua waktu)', s.games_by_mode, MODES)}
-      </div>
-      <section class="card"><details><summary>Tabel ${hourly() ? 'per jam' : 'harian'} (${span()})</summary>
-        <table><thead><tr><th>${hourly() ? 'Jam' : 'Tanggal'}</th><th>Perangkat aktif</th><th>Perangkat baru</th><th>Install baru</th><th>Dibuka</th><th>Permainan</th></tr></thead>
-        <tbody>${rows.slice().reverse().map((r) => `<tr><td>${hourly() ? r.day.slice(0, 10) + ' ' + slotLabel(r.day) : r.day}</td><td>${fmt(r.devices)}</td><td>${fmt(r.new)}</td><td>${fmt(r.new_installs)}</td><td>${fmt(r.opens)}</td><td>${fmt(r.games)}</td></tr>`).join('')}</tbody></table>
-      </details></section>`
+      ${s.visitors ? `
+      <div class="pair">${chart(s, 'games', 'Permainan', 'permainan')}${chart(s, 'visitors', 'Pengunjung', 'pengunjung')}</div>
+      <div class="pair">${breakdown('Meja', 'table', s.by_table)}<div class="stack">
+        ${breakdown('Mode', 'mode', s.by_mode)}
+        ${breakdown('Perangkat', 'platform', s.by_platform, true)}
+        ${s.by_app.length > 1 ? breakdown('Sumber', 'app', s.by_app, true) : ''}
+      </div></div>
+      <section class="card"><details${tableOpen ? ' open' : ''}><summary>Rincian ${PER[s.unit]}</summary><div class="scroll">
+        <table><thead><tr><th>${head}</th><th>Pengunjung</th><th>Baru</th><th>Pemain</th><th>Permainan</th><th>Install</th></tr></thead>
+        <tbody>${s.series.slice().reverse().map((r) => `<tr><td>${esc(slotName(r.slot, s.unit, true))}</td><td>${fmt(r.visitors)}</td><td>${fmt(r.new)}</td><td>${fmt(r.players)}</td><td>${fmt(r.games)}</td><td>${fmt(r.installs)}</td></tr>`).join('')}</tbody></table></div>
+      </details></section>` : '<p class="empty">Belum ada yang membuka game dalam rentang ini.</p>'}`
+    main.querySelector('details')?.addEventListener('toggle', (e) => (tableOpen = e.target.open))
+    drawCharts()
   }
+  const drawCharts = () => main.querySelectorAll('.chart').forEach((box) => drawChart(box, shown))
+  let width = innerWidth
+  addEventListener('resize', () => {
+    if (innerWidth === width || !shown) return
+    width = innerWidth
+    drawCharts()
+  })
 
+  let call = 0
   async function load() {
-    const p = new URLSearchParams({ days: String(days) })
+    const mine = ++call // a slow answer for an earlier filter must not replace a newer one
+    const p = new URLSearchParams({ days: String(days), source })
     if (key) p.set('key', key)
-    if (dev) p.set('dev', '1')
+    let data, error
     try {
       const r = await fetch('api/stats/summary?' + p, { cache: 'no-store' })
       if (!r.ok) throw new Error('HTTP ' + r.status)
-      render(await r.json())
+      data = await r.json()
     } catch (e) {
-      main.innerHTML = `<p class="err">Statistik tidak bisa dimuat (${esc(e.message)}).</p>`
+      error = e
     }
+    if (mine !== call) return
+    main.classList.remove('busy')
+    main.querySelector('.err')?.remove()
+    if (error) {
+      // numbers of the same filter stay on screen; those of another filter would mislead
+      const same = shown && shown.days === days && shown.source === source
+      if (!same) { shown = null; main.innerHTML = '' }
+      main.insertAdjacentHTML('afterbegin', `<p class="err">Gagal memuat statistik (${esc(error.message)}). Dicoba lagi dalam semenit.</p>`)
+    } else if (JSON.stringify(data) !== JSON.stringify(shown)) render(data) // unchanged: leave the page alone
   }
 
-  const devBox = document.getElementById('dev')
-  devBox.checked = dev
-  devBox.addEventListener('change', () => {
-    dev = devBox.checked
+  const sel = document.getElementById('source')
+  const buttons = [...document.querySelectorAll('.range button')]
+  function sync() {
+    sel.value = source
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.days === days)))
+  }
+  function choose() {
+    sync()
     const u = new URL(location.href)
-    if (dev) u.searchParams.set('dev', '1')
-    else u.searchParams.delete('dev')
+    u.searchParams.set('days', String(days))
+    u.searchParams.set('source', source)
+    u.searchParams.delete('dev')
     history.replaceState(null, '', u)
+    main.classList.add('busy')
     load()
-  })
-  document.querySelectorAll('.range button').forEach((b) => {
-    b.setAttribute('aria-pressed', String(+b.dataset.days === days))
-    b.addEventListener('click', () => {
-      days = +b.dataset.days
-      document.querySelectorAll('.range button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
-      const u = new URL(location.href)
-      u.searchParams.set('days', String(days))
-      history.replaceState(null, '', u)
-      load()
-    })
-  })
+  }
+  sel.addEventListener('change', () => { source = sel.value; choose() })
+  buttons.forEach((b) => b.addEventListener('click', () => { days = +b.dataset.days; choose() }))
+  sync()
   load()
-  setInterval(load, 60000)
+  setInterval(() => { if (!document.hidden) load() }, 60000)
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load() })
 })()
 </script>
 </body>
