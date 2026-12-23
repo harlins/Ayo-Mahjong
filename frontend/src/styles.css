@@ -1,3 +1,5 @@
+/* never recoloured by a browser's forced dark mode (see also the color-scheme tag in index.html) */
+:root { color-scheme: only light; }
 :root {
   --green-dark: #0e3d22;
   --green: #1d5a35;
