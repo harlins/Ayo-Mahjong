@@ -286,7 +286,7 @@ GitHub Pages and any other copy hosted elsewhere post to `/mahjong/ext/api/stats
 browser's `appinstalled`), `open` (each page load) and `game` (each New game, the same call as the offline-limit
 check) and `round` (each finished round, with the number of rounds so far). Each event carries the browser's random device id (`crypto.randomUUID()`, kept in localStorage as
 `jmi.device`), whether it runs as an installed app, the platform (android / ios / desktop), the table and mode of
-a new game, a random id per game that links its rounds, and the build time. No IP address or other personal data is stored. Events go to
+a new game, a random id per game that links its rounds, how each round went (winning seat, bot levels, points), and the build time. No IP address or other personal data is stored. Events go to
 `backend/data/stats.sqlite3`; read a summary (the dashboard's data, as JSON) with:
 ```bash
 cd backend && .venv/bin/python scripts/stats.py [days, 0 = all] [prod|dev|all]
@@ -294,7 +294,9 @@ cd backend && .venv/bin/python scripts/stats.py [days, 0 = all] [prod|dev|all]
 The same numbers are on a dashboard at **`/mahjong/stats`**. One time range (24 hours, 7 / 30 / 90 days, or
 everything) and one source apply to every number on it, so the tiles, charts and tables add up: visitors (new,
 and back on another day), players, games, new installs; games and visitors per hour, day or month; then per
-table, mode and device, and how many rounds the started games were played (tournaments: played to the end). The source is *Production* (GitHub Pages, any other host) by default; *Dev* is the preview on this
+table, mode and device, and how many rounds the started games were played (tournaments: played to the end).
+A win-rate table shows, per table, the drawn rounds and how often the player and each bot level won a round, threw the
+winning tile, or won the tournament; it can be narrowed to a mode and to the opponents' level. The source is *Production* (GitHub Pages, any other host) by default; *Dev* is the preview on this
 server (`dev`, and the old `/ts-dev`); *All* adds the time this server was the live game (`main`, `ts`), which
 includes runs that look automated. Days are calendar days of the server's clock, today included. A new install is a device's
 first sign of an installed app: the `install` event (Android, desktop Chrome) or its first event from the

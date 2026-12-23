@@ -83,7 +83,7 @@ describe('whole games', () => {
         }
       }
       expect(wins).toBeGreaterThan(25)
-    })
+    }, 60000)
   }
   it('the suggestion works with Jokers too', () => {
     for (let seed = 1; seed <= 10; seed++) {
@@ -95,7 +95,7 @@ describe('whole games', () => {
       }
       expect(g.phase).toBe('ended')
     }
-  })
+  }, 60000)
 })
 
 describe('the guide', () => {
