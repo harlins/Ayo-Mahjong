@@ -1,13 +1,26 @@
-/** Rule-based opponents (easy / normal / hard); a port of backend/app/ai/heuristic.py (without the LLM plan). */
+/** Rule-based opponents. Easy plays fast and careless; Normal counts useful tiles; Hard also looks ahead to what
+ * the finished hand pays and how likely it is (outlook.ts), weighs dangerous discards, and plans its points on a
+ * table with a minimum. None of them sees another player's hand. */
 
 import type { Action, Game } from './game'
 import { countsFromKinds, needed } from './hand'
 import { scoreWin } from './scoring'
 import { hkFlowerItems } from './scoring_hk'
+import { Outlook, mcrPlan } from './outlook'
 import { type Meld, qualifying, sumPoints, winContext } from './stypes'
 import { NUM_PLAY_KINDS, Rng, argmax, countOf, isDragon, isHonor, isWind, tileKind } from './tiles'
 
 export type Level = 'easy' | 'normal' | 'hard'
+
+/** How far a discard's score can be misjudged: Easy often breaks a good hand, Normal only picks between tiles
+ * that are close. */
+const SLIP = { easy: 170, normal: 60 }
+
+/** Hard: how likely a discard is to lose per unit of danger(), and a typical payment for it. */
+const RISK = 0.012
+const LOSS: Record<string, (g: Game) => number> = {
+  hk: (g) => (g.rules.min_points > 0 ? 14 : 5), mcr: () => 14, orama108: () => 36, kim_classic: () => 40,
+}
 
 interface Candidate {
   action: Action
@@ -178,11 +191,36 @@ export class HeuristicBot {
       if (plan === n && this.level !== 'easy' && n === 1 && game.rules.min_points > 0 && !this.waitPointsOk(game, seat, kinds, j, unseen)) val -= 8
       const dng = this.danger(game, seat, k, unseen)
       let score = -100 * plan + acc + 2 * (plan === n ? val : 0) - dng * (n >= 3 ? 6 : 2.5)
-      if (this.level === 'easy') score += this.rng.uniform(0, 170)
+      if (this.level !== 'hard') score += this.rng.uniform(0, SLIP[this.level])
       cands.push({ action: a, needed: n, score })
     }
     cands.sort((x, y) => y.score - x.score)
+    if (this.level === 'hard') this.lookAhead(game, seat, cands, unseen)
     return cands
+  }
+
+  /** Hard, close to a win: re-rank the discards by what the hand they leave is worth, less the risk of each. */
+  private lookAhead(game: Game, seat: number, cands: Candidate[], unseen: number[]): void {
+    if (Math.min(...cands.map((c) => c.needed)) > 2) return
+    const p = game.players[seat]
+    const look = new Outlook(game, seat, unseen)
+    const [kinds, jokers] = this.split(game, p.hand)
+    const counts = countsFromKinds(kinds)
+    const loss = LOSS[game.rules.ruleset](game)
+    const worth = new Map<Candidate, number>()
+    let best = 0
+    for (const c of cands.filter((x) => x.needed <= 2).slice(0, 7)) {
+      const k = tileKind(c.action.tile)
+      const joker = game.jokers.includes(k)
+      if (!joker && k < NUM_PLAY_KINDS) counts[k]--
+      const v = look.value(counts, jokers - (joker ? 1 : 0), p.melds)
+      if (!joker && k < NUM_PLAY_KINDS) counts[k]++
+      best = Math.max(best, v)
+      worth.set(c, v - RISK * loss * this.danger(game, seat, k, unseen))
+    }
+    // nothing here reaches the minimum yet: keep following the plan
+    if (best <= 0) return
+    cands.sort((x, y) => (worth.get(y) ?? -1e6) - (worth.get(x) ?? -1e6) || y.score - x.score)
   }
 
   // ------------------------------------------------------------------ kongs
@@ -225,6 +263,10 @@ export class HeuristicBot {
   private chooseClaim(game: Game, seat: number, actions: Action[]): Action {
     let best: [number, Action] | null = null
     const tile = game.pending ? game.pending.tile : null
+    if (this.level === 'hard' && tile !== null) {
+      const c = this.claimByValue(game, seat, actions, tile)
+      if (c) return c
+    }
     for (const a of actions) {
       if (a.type !== 'pong' && a.type !== 'kong' && a.type !== 'chi') continue
       let score: number
@@ -261,6 +303,7 @@ export class HeuristicBot {
   // ------------------------------------------------------------------ Hong Kong faan plans
   /** Normal and Hard plan their faan on a Hong Kong table that has a minimum; Easy just builds fast. */
   private plans(game: Game, _seat: number): boolean {
+    if (game.rules.ruleset === 'mcr') return this.level === 'hard'
     return this.level !== 'easy' && game.rules.ruleset === 'hk' && game.rules.min_points > 0
   }
 
@@ -289,6 +332,7 @@ export class HeuristicBot {
    *  extra tiles. Plans: as it stands, Half / Full Flush in each suit, All Pongs. */
   planNeeded(game: Game, seat: number, kinds: number[], melds: Meld[], n0: number, unseen: number[]): number {
     const min = game.rules.min_points
+    if (game.rules.ruleset === 'mcr') return mcrPlan(game, seat, countsFromKinds(kinds), melds, n0, unseen)
     const setsNeeded = 4 - melds.length
     const base = this.baseFaan(game, seat, kinds, melds)
     const short = (v: number) => Math.max(0, min - v) * (this.level === 'hard' ? 1.6 : 1.2)
@@ -358,6 +402,36 @@ export class HeuristicBot {
       after = Math.min(after, this.planNeeded(game, seat, r, melds, this.needed(game, r, 0, 4 - melds.length), unseen))
     }
     return before - after
+  }
+
+  /** Hard, at most two tiles away: claim only when the hand after it is worth more than the hand as it is.
+   *  null = too far away to say, use the rules below. */
+  private claimByValue(game: Game, seat: number, actions: Action[], tile: number): Action | null {
+    const p = game.players[seat]
+    const unseen = HeuristicBot.unseen(game, seat)
+    const look = new Outlook(game, seat, unseen)
+    const [kinds, jokers] = this.split(game, p.hand)
+    const counts = countsFromKinds(kinds)
+    if (look.missing(counts, jokers, p.melds) > 2) return null
+    let best = look.value(counts, jokers, p.melds)
+    let pick: Action = { type: 'pass' }
+    let any = best > 0
+    for (const a of actions) {
+      if ((a.type !== 'pong' && a.type !== 'chi' && a.type !== 'kong') || !a.tiles.length) continue
+      const used: number[] = a.tiles.slice(0, a.type === 'kong' ? 3 : 2)
+      const all = [...used, tile].map(tileKind)
+      const m: Meld = { type: a.type === 'chi' ? 'chow' : a.type, kind: Math.min(...all), tiles: [...used, tile], concealed: false, from_seat: null, added: false }
+      const rest = [...counts]
+      for (const t of used) rest[tileKind(t)]--
+      const melds = [...p.melds, m]
+      const v = a.type === 'kong' ? look.value(rest, jokers, melds) : look.bestAfterDiscard(rest, jokers, melds)
+      if (v > 0) any = true
+      if (v > best * 1.03) {
+        best = v
+        pick = a.type === 'chi' ? { type: 'chi', tiles: a.tiles } : { type: a.type }
+      }
+    }
+    return any ? pick : null
   }
 
   private claimKeepsValue(game: Game, seat: number, typ: string, k: number): boolean {

@@ -4,6 +4,7 @@ import { useStore, type Spotlight } from '../store'
 import { DICTS } from '../i18n'
 import { Tile } from './Tile'
 import { ActionBar } from './ActionBar'
+import { ReadyLine } from './ReadyCard'
 import { handRun, handSet, kindName, meldMatch, tileKind, WIND_EN, WIND_ZH } from '../tiles'
 import { avatarUrl } from '../avatar'
 import type { Action, GameView, Meld, PlayerView } from '../types'
@@ -518,7 +519,7 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
     >
       {phone ? (
         <>
-          <div className={`turn-hint${myTurn ? '' : ' idle'}`}>{myTurn ? hintText : '\u00a0'}</div>
+          <div className={`turn-hint${myTurn ? '' : ' idle'}`}>{myTurn ? hintText : <ReadyLine />}</div>
           {rows.map((row, i) => (
             <div key={i} className="hand-tiles">
               {row.map(renderTile)}

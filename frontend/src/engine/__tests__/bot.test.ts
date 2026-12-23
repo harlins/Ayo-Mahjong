@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { pongMissing } from '../bot'
+import { HeuristicBot, pongMissing, type Level } from '../bot'
+import { Game } from '../game'
 import { countsFromKinds } from '../hand'
 import { HouseRules } from '../rules'
 import { scoreWinHk } from '../scoring_hk'
@@ -25,4 +26,34 @@ describe('Hong Kong faan plans', () => {
     expect(off.total).toBe(on.total)
     expect(on.min_total).toBe(off.min_total! + 1)
   })
+})
+
+describe('every level on every table', () => {
+  const tables = [{ ruleset: 'hk', min_points: 0 }, { ruleset: 'hk', min_points: 3 }, { ruleset: 'mcr' }, { ruleset: 'orama108' }, { ruleset: 'kim_classic' }]
+  for (const rules of tables) {
+    it(`${rules.ruleset} ${rules.min_points ?? ''}: only legal moves, and never looks at hidden tiles`, () => {
+      for (const level of ['easy', 'normal', 'hard'] as Level[]) {
+        for (let seed = 1; seed <= 3; seed++) {
+          const g = new Game(HouseRules.fromDict(rules), { seed })
+          for (let n = 0; n < 2000 && g.phase !== 'ended'; n++) {
+            for (const s of g.awaiting()) {
+              if (!g.awaiting().includes(s)) continue
+              const move = (game: Game) => new HeuristicBot(level, seed * 1000 + n).decide(game, s, game.legalActions(s))
+              const a = move(g)
+              if (n % 5 === 0) {
+                // the same table with the others' hidden tiles and the wall mixed up
+                const h = Game.restore(g.rules, JSON.parse(JSON.stringify(g.toJSON())))
+                const hidden = h.players.filter((p) => p.seat !== s)
+                const pool = hidden.flatMap((p) => p.hand).reverse()
+                for (const p of hidden) p.hand = pool.splice(0, p.hand.length)
+                expect(move(h)).toEqual(a)
+              }
+              g.submit(s, a) // throws on an illegal move
+            }
+          }
+          expect(g.phase).toBe('ended')
+        }
+      }
+    }, 120000)
+  }
 })

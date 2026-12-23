@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { DICTS } from '../i18n'
 import { promptInstall, useInstall, useUpdateReady } from '../install'
-import { LIMIT, retryServer, useOfflineGames } from '../online-guard'
+import { LIMIT, isLocked, retryServer, useOfflineGames } from '../online-guard'
 
 /** The install button in the New game screen (shown while the game can still be installed). */
 export function InstallButton() {
@@ -67,7 +67,7 @@ export function OfflineLock() {
   const t = DICTS[useStore((s) => s.lang)].offline
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
-  const locked = used >= LIMIT
+  const locked = isLocked(used)
   const retry = async () => {
     setBusy(true)
     setFailed(!(await retryServer()))
@@ -90,7 +90,7 @@ export function OfflineLock() {
       <div className="modal small">
         <img src={import.meta.env.BASE_URL + 'icon-192.png'} alt="" width={64} height={64} style={{ borderRadius: 14 }} />
         <h2>{t.title}</h2>
-        <p>{t.body(used)}</p>
+        <p>{t.body(LIMIT)}</p>
         {failed && !busy && <p className="lobby-warn">{t.failed}</p>}
         <button className="btn primary" disabled={busy} onClick={retry}>{busy ? t.checking : t.retry}</button>
       </div>
@@ -102,6 +102,6 @@ export function OfflineLock() {
 export function OfflineWarn() {
   const used = useOfflineGames()
   const t = DICTS[useStore((s) => s.lang)].offline
-  if (!used || used >= LIMIT) return null
+  if (!used || isLocked(used)) return null
   return <p className="lobby-warn">{t.warn(used, LIMIT)}</p>
 }

@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- How to play guide (*Cara main*), and one-line explanations of the claim buttons during a new player's first rounds.
+- One tile away: the points panel lists the tiles you wait for, how many are left and what each scores.
+- Usage statistics record finished rounds (`round` event; three new columns, added to the database by itself), and the
+  dashboard shows how far games get.
 - The game on GitHub Pages (https://harlins.github.io/Ayo-Mahjong/), published with `scripts/deploy-pages.sh`.
 - `VITE_STATS_URL` build option and `/mahjong/ext/api/stats`: a copy of the game hosted elsewhere reports to
   the same statistics, counted per host.
@@ -18,8 +22,8 @@ All notable changes to this project are documented here. The format follows
   beside them); Hong Kong shows a 0-faan Chicken Hand (雞糊) line.
 - Beginner table (default, top of the list): Hong Kong with no minimum faan, limit 8, Seven Pairs, discarder
   pays all, gambling at rate 100, Easy opponents.
-- Offline limit: after 10 games in a row started without reaching the server, the game is locked until it is
-  online again. Updates now switch over by themselves at a safe moment (no more reload prompt).
+- Offline limit: 10 games in a row can start without reaching the server; the next is locked until it is online
+  again. Updates now switch over by themselves at a safe moment (no more reload prompt).
 - The app is named **Ayo Mahjong!** (banner, page title, installed app).
 - Installable as an app (PWA): manifest, icons and a service worker for both builds; an install offer on the
   first visit and an install button in the New game screen; the standalone build starts offline.
@@ -32,6 +36,11 @@ All notable changes to this project are documented here. The format follows
 - Player faces are SVG portraits drawn in the page instead of DiceBear images (works offline).
 
 ### Changed
+- No more clock on claims: the game waits for your answer. The *seconds to answer* option is gone.
+- Hard bots look ahead and plan their points; Normal bots misjudge close discards, so the three levels are clearly apart.
+- MCR follows the 2006 rulebook more closely: Nine Gates needs the nine-sided wait, Quadruple Chow no longer adds Tile
+  Hog, All Fives no longer adds No Honors, and no Kong in the same turn as a Chi or Pong.
+- The Python engine is archived for good; `scripts/export_parity.py` is gone.
 - Production moved to GitHub Pages; demo.devoutsys.com/mahjong/ is the development preview, served from
   `STANDALONE_DIR` (replaces `STANDALONE_DEV_DIR`) and updated with `scripts/deploy-demo.sh` (was
   `deploy-live.sh`). `/mahjong/ts/` and `/mahjong/ts-dev/` redirect to `/mahjong/`; its statistics are counted

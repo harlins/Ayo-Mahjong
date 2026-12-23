@@ -75,6 +75,9 @@ class StatsEvent(BaseModel):
     ruleset: str | None = Field(None, max_length=24)
     mode: str | None = Field(None, max_length=24)
     version: str | None = Field(None, max_length=40)
+    game: str | None = Field(None, max_length=32, pattern=r"^[0-9a-f-]+$")  # a random id per game
+    round: int | None = Field(None, ge=1, le=10_000)  # event "round": this many rounds are finished
+    done: bool | None = None  # the last round of a tournament
 
 
 def _record(app_name: str, e: StatsEvent) -> None:

@@ -498,7 +498,7 @@ button { font: inherit; cursor: pointer; }
 .hand-bar.phone-hand { padding: 0; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
 .hand-bar.phone-hand .turn-hint {
   position: static; transform: none; font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
-  line-height: 16px; padding: 0 8px;
+  line-height: 16px; min-height: 16px; padding: 0 8px;
 }
 .table-wrap.phone .callout { font-size: 34px; }
 .table-wrap.phone .action-buttons { gap: 8px; transform: none; flex-wrap: wrap; justify-content: center; padding: 0 8px; }
@@ -508,6 +508,47 @@ button { font: inherit; cursor: pointer; }
 .table-wrap.phone .countdown { width: 70vw; }
 .turn-hint.idle { background: none; }
 .phone-strip { overflow: visible; padding-left: 4px; }
+/* how to play */
+.guide-backdrop { z-index: 200; }
+.modal.guide { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); display: flex; flex-direction: column; text-align: left; }
+.guide-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.guide-head h2 { margin: 0; }
+.guide-head span { opacity: .65; font-size: 14px; }
+.guide-body { overflow-y: auto; min-height: min(340px, 50dvh); padding: 4px 0; font-size: 16px; line-height: 1.5; }
+.guide-body p { margin: 10px 0; }
+.guide-groups { display: flex; flex-wrap: wrap; gap: 14px 20px; margin: 14px 0; }
+.guide-group { max-width: 100%; }
+.guide-group small { display: block; margin-top: 4px; font-size: 14px; line-height: 1.35; max-width: 210px; }
+.guide-tiles { display: flex; gap: 2px; }
+.lobby-head-buttons { display: flex; gap: 8px; }
+.guide-short { min-width: 40px; }
+.action-tips { background: rgba(0, 0, 0, .78); color: #fff; border-radius: 10px; padding: 8px 14px; margin: 0 10px 8px; font-size: 13px; line-height: 1.45; max-width: 460px; }
+/* a phone: over the opponents' cards at the top, so the offered tile and your hand stay in view */
+.table-wrap.phone .action-tips { position: fixed; top: 64px; left: 10px; right: 10px; max-width: none; margin: 0; padding: 7px 12px; font-size: 13px; background: rgba(0, 0, 0, .88); }
+@media (max-width: 380px) {
+  .top-banner h1 { font-size: 15px; white-space: nowrap; }
+  .top-actions { gap: 6px; }
+  .top-actions .btn { padding: 6px 8px; font-size: 12px; white-space: nowrap; }
+  .guide-short { min-width: 32px; }
+}
+/* one tile away: what you wait for and what it scores */
+.ready-card { background: rgba(242, 201, 76, .12); border: 1px solid rgba(242, 201, 76, .5); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+.ready-card small { display: block; margin-top: 6px; opacity: .7; font-size: 12px; }
+.ready-title { font-weight: 700; margin-bottom: 6px; color: #ffe27a; }
+.ready-wait { display: flex; align-items: center; gap: 10px; padding: 3px 0; font-size: 14px; }
+.ready-wait.gone { opacity: .5; }
+.ready-left { min-width: 48px; font-size: 13px; opacity: .85; }
+.ready-pts { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.ready-card .ok b, .ready-line .ok b { color: #7dffa8; }
+.ready-card .no { opacity: .8; }
+.ready-card .no b, .ready-line .no b { color: #ffb4a8; }
+.ready-choice { display: flex; gap: 12px; padding: 6px 0; border-top: 1px solid rgba(255, 255, 255, .12); }
+.ready-title + .ready-choice { border-top: 0; }
+.ready-discard { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; flex: none; }
+.ready-many { font-size: 13px; opacity: .85; }
+.ready-line { display: inline-flex; align-items: center; gap: 8px; }
+.ready-line > span { display: inline-flex; align-items: center; gap: 3px; }
+.ready-line .gone { opacity: .45; }
 /* upright phone: points toward the minimum to win, centred under the table */
 .phone-min {
   position: absolute; left: 50%; translate: -50% 0; z-index: 15; display: flex; align-items: baseline; gap: 6px;

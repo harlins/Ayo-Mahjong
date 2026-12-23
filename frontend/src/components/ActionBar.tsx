@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../store'
 import { DICTS } from '../i18n'
 import { Tile } from './Tile'
+import { showTips } from './Guide'
 import { tileKind } from '../tiles'
 import type { Action } from '../types'
 
@@ -63,6 +64,15 @@ export function ActionBar({ bottom }: { bottom: number }) {
           </motion.div>
         )}
       </AnimatePresence>
+      {showTips() && (
+        <div className="action-tips">
+          {win && <div>{win.enabled ? t.tips.win : t.tips.winShort}</div>}
+          {kongs.length > 0 && <div>{t.tips.kong}</div>}
+          {pong && <div>{t.tips.pong}</div>}
+          {chis.length > 0 && <div>{t.tips.chi}</div>}
+          {pass && !win?.enabled && <div>{t.tips.skip}</div>}
+        </div>
+      )}
       <div className="action-buttons">
         {win && (
           <button

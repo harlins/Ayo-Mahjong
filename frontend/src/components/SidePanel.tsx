@@ -5,6 +5,7 @@ import { Tile } from './Tile'
 import { isBeginner } from './Lobby'
 import { OfferView, offerOf, SpotlightView } from './Table'
 import { PatternExample } from './PatternExample'
+import { ReadyCard } from './ReadyCard'
 import { EXAMPLES } from '../examples'
 import { kindName } from '../tiles'
 import { FLOWER_KEYS } from '../engine/scoring_hk'
@@ -138,6 +139,7 @@ export function SidePanel() {
             </div>
           </div>
         )}
+        <ReadyCard />
         <div className="ref-hint">{t.example.hint}</div>
         <div className="ref-scroll">
           {/* everything your hand already scores, from every section, first */}

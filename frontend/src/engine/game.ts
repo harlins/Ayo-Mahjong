@@ -322,7 +322,8 @@ export class Game {
       const w = this.winOption(seat, null)
       if (w) acts.push(w)
     }
-    if (this.wall.canDrawTail()) {
+    // MCR: no Kong in the same turn as a Chi or Pong (only after drawing a tile)
+    if (this.wall.canDrawTail() && (this.can_self_win || this.rules.ruleset !== 'mcr')) {
       const kinds = p.hand.filter((t) => !this.isJoker(t)).map(tileKind)
       for (const k of [...new Set(kinds)].sort((a, b) => a - b)) {
         if (k < NUM_PLAY_KINDS && countOf(kinds, k) === 4) acts.push({ type: 'kong', kind: k, kong: 'concealed' })

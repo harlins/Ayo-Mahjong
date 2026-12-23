@@ -1,7 +1,8 @@
 """Usage statistics of the game: how many devices installed or play it, and how often.
 
 The app sends a small event (a random device id kept in the browser, no personal data, no IP address) when it
-is installed, when it is opened and when a new game starts (that last one is also the offline-limit check).
+is installed, when it is opened, when a new game starts (also the offline-limit check) and when a round of that
+game ends (a random id per game links them, so it shows how far games get).
 Read it with ``python scripts/stats.py``.
 """
 
@@ -14,8 +15,9 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-EVENTS = {"install", "open", "game"}
+EVENTS = {"install", "open", "game", "round"}
 PLATFORMS = {"android", "ios", "desktop", "other"}
+PROGRESS = (1, 2, 3, 5, 10)  # rounds shown in "how far games get"
 # production is any copy hosted elsewhere (GitHub Pages: "ext:harlins.github.io"); "dev" is the preview on this
 # server ("ts-dev" before it). "main" and "ts" are this server's days as the live game: only under "all".
 SOURCES = {
@@ -37,6 +39,10 @@ class StatsStore:
                 "app TEXT NOT NULL, installed INTEGER NOT NULL, platform TEXT NOT NULL, ruleset TEXT, mode TEXT, "
                 "version TEXT)"
             )
+            have = {r[1] for r in self.db.execute("PRAGMA table_info(events)")}
+            for col in ("game TEXT", "round INTEGER", "done INTEGER"):  # added 2026-12
+                if col.split()[0] not in have:
+                    self.db.execute(f"ALTER TABLE events ADD COLUMN {col}")
             self.db.execute("CREATE INDEX IF NOT EXISTS events_ts ON events (ts)")
             self.db.execute("CREATE INDEX IF NOT EXISTS events_device ON events (device)")
             self.db.commit()
@@ -44,9 +50,10 @@ class StatsStore:
     def add(self, e: dict[str, Any]) -> None:
         with self.lock:
             self.db.execute(
-                "INSERT INTO events VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO events (ts, device, event, app, installed, platform, ruleset, mode, version, game, "
+                "round, done) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (time.time(), e["device"], e["event"], e["app"], int(e["installed"]), e["platform"],
-                 e.get("ruleset"), e.get("mode"), e.get("version")),
+                 e.get("ruleset"), e.get("mode"), e.get("version"), e.get("game"), e.get("round"), e.get("done")),
             )
             self.db.commit()
 
@@ -100,6 +107,19 @@ class StatsStore:
                     "SELECT COUNT(*) FROM {E} WHERE event = 'game' AND installed = 1 AND ts >= ?", since)[0][0],
                 "by_platform": group("platform"), "by_app": group("app"),
                 "by_table": group("ruleset", True), "by_mode": group("mode", True),
+            }
+            # how far the games started in this window got: only games whose app also reports its rounds
+            depth = q(
+                "SELECT s.mode, COALESCE(r.n, 0), COALESCE(r.done, 0) FROM "
+                "(SELECT game, MIN(mode) AS mode FROM {E} WHERE event = 'game' AND game IS NOT NULL AND ts >= ? "
+                "GROUP BY game) s LEFT JOIN (SELECT game, MAX(round) AS n, MAX(done) AS done FROM {E} "
+                "WHERE event = 'round' GROUP BY game) r ON r.game = s.game", since)
+            cups = [d for mode, _, d in depth if mode == "tournament"]
+            out["progress"] = {
+                "games": len(depth),
+                "rounds": sum(n for _, n, _ in depth),
+                "reached": [{"round": k, "games": sum(n >= k for _, n, _ in depth)} for k in PROGRESS],
+                "tournaments": len(cups), "tournaments_done": sum(map(bool, cups)),
             }
             # every slot of the window, also the quiet ones: a gap reads as zero
             slots: dict[str, dict[str, Any]] = {}

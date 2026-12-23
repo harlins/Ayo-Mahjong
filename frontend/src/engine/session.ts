@@ -1,6 +1,6 @@
 /** A running match in the browser: one human (seat 0) against three bots.
  *
- * A port of backend/app/server/session.py. Instead of a WebSocket it hands the same "state" messages to a
+ * It hands "state" messages to a
  * callback, so the UI is the same for the server build and the standalone build. The game and the gambling
  * wallet are kept in localStorage, so a refresh resumes the game.
  */
@@ -8,6 +8,7 @@
 import { HeuristicBot, type Level } from './bot'
 import { forecast } from './forecast'
 import { IllegalAction, type Action } from './game'
+import { ready } from './ready'
 import { HouseRules } from './rules'
 import { referenceTable } from './scoring'
 import { Match, type MatchState } from './settlement'
@@ -93,36 +94,25 @@ type Msg = { type: string; action?: Action }
 
 class Inbox {
   private q: Msg[] = []
-  private waiter: ((m: Msg | null) => void) | null = null
-  private timer: ReturnType<typeof setTimeout> | null = null
+  private waiter: ((m: Msg) => void) | null = null
 
   put(m: Msg): void {
     if (this.waiter) {
       const w = this.waiter
-      this.clear()
+      this.waiter = null
       w(m)
     } else this.q.push(m)
   }
 
-  /** The next message, or null once timeoutMs has passed. */
-  get(timeoutMs: number | null = null): Promise<Msg | null> {
+  get(): Promise<Msg> {
     const m = this.q.shift()
     if (m) return Promise.resolve(m)
-    return new Promise((resolve) => {
-      this.waiter = resolve
-      if (timeoutMs !== null) {
-        this.timer = setTimeout(() => {
-          this.clear()
-          resolve(null)
-        }, Math.max(0, timeoutMs))
-      }
-    })
+    return new Promise((resolve) => (this.waiter = resolve))
   }
 
-  private clear(): void {
-    if (this.timer) clearTimeout(this.timer)
-    this.timer = null
-    this.waiter = null
+  /** Forget taps that came in before the current decision (a second tap on a button that was still on screen). */
+  drop(): void {
+    this.q = this.q.filter((m) => m.type === 'sync' || m.type === 'stop')
   }
 }
 
@@ -130,6 +120,7 @@ class Stopped extends Error {}
 
 // ------------------------------------------------------------------ session
 export interface SessionOptions {
+  id?: string
   rules: Record<string, unknown>
   opponents: string[]
   player_name: string
@@ -149,6 +140,8 @@ interface Saved {
   hand_record: Record<string, unknown> | null
 }
 
+export const newGameId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('')
+
 export type Listener = (msg: Record<string, unknown>) => void
 
 export class LocalSession {
@@ -167,7 +160,6 @@ export class LocalSession {
   private bots: Record<number, HeuristicBot> = {}
   private inbox = new Inbox()
   private events_sent = 0
-  private deadline: number | null = null
   private stopped = false
   private wake: (() => void)[] = []
 
@@ -192,7 +184,7 @@ export class LocalSession {
     const match = new Match(rules, seed, false)
     const name = (opts.player_name || 'You').slice(0, 20)
     const s = new LocalSession(listener, {
-      id: Math.random().toString(16).slice(2, 14), rules: rules.toDict(), match, opponents: opts.opponents,
+      id: opts.id ?? newGameId(), rules: rules.toDict(), match, opponents: opts.opponents,
       bot_speed: opts.bot_speed, seed, names: [name, ...BOT_NAMES], wallet: null, hand_record: null,
     })
     if (rules.match_mode === 'gambling') {
@@ -291,11 +283,12 @@ export class LocalSession {
       type: 'state',
       view: g.view(HUMAN),
       forecast: g.phase !== 'ended' ? forecast(g, HUMAN) : null,
+      ready: ready(g, HUMAN),
       events: JSON.parse(JSON.stringify(events)),
       full,
       build: null,
       notes: [],
-      deadline_ms: this.deadline,
+      deadline_ms: null, // no clock (the archived server sends one)
       match: {
         scores: [...this.match.scores],
         game_no: this.match.game_no,
@@ -347,6 +340,7 @@ export class LocalSession {
           if (this.hand_record === null) {
             this.hand_record = this.match.finishGame()
             if (this.wallet) this.settleWallet(this.hand_record)
+            this.inbox.drop()
             this.broadcast()
           }
           const msg = await this.inbox.get()
@@ -367,7 +361,7 @@ export class LocalSession {
           continue
         }
         if (g.phase === 'play') {
-          if (g.current === HUMAN) await this.humanAct(null)
+          if (g.current === HUMAN) await this.humanAct()
           else await this.botTurn(g.current)
           this.broadcast()
           continue
@@ -441,7 +435,7 @@ export class LocalSession {
     const tasks = g.awaiting().filter((s) => s !== HUMAN).map((s) => this.botClaim(s))
     if (g.awaiting().includes(HUMAN)) {
       if (g.legalActions(HUMAN).some((o) => o.type !== 'pass' && o.enabled !== false)) {
-        tasks.push(this.humanAct(this.rules.claim_timeout_s))
+        tasks.push(this.humanAct())
       } else {
         // only a greyed-out Win: nothing to decide, so don't hold the bots' turn open
         g.submit(HUMAN, { type: 'pass' })
@@ -450,34 +444,30 @@ export class LocalSession {
     await Promise.all(tasks)
   }
 
-  private async humanAct(timeoutS: number | null): Promise<void> {
+  /** Wait for your move, as long as it takes: you only play against bots, so there is no clock. */
+  private async humanAct(): Promise<void> {
     const g = this.match.game!
-    this.deadline = timeoutS ? Date.now() + timeoutS * 1000 : null
+    this.inbox.drop()
     this.broadcast()
-    try {
-      for (;;) {
-        const remaining = this.deadline === null ? null : Math.max(0, this.deadline - Date.now())
-        const msg = await this.inbox.get(remaining)
-        if (this.stopped) throw new Stopped()
-        if (msg === null) {
-          g.submit(HUMAN, { type: 'pass' })
-          return
-        }
-        if (msg.type === 'sync') {
-          this.sendFull()
-          continue
-        }
-        if (msg.type !== 'action') continue
-        try {
-          g.submit(HUMAN, msg.action ?? { type: '' })
-          return
-        } catch (e) {
-          if (!(e instanceof IllegalAction)) throw e
-          this.send({ type: 'error', message: e.message })
-        }
+    for (;;) {
+      const msg = await this.inbox.get()
+      if (this.stopped) throw new Stopped()
+      if (msg?.type === 'sync') {
+        this.sendFull()
+        continue
       }
-    } finally {
-      this.deadline = null
+      if (msg?.type !== 'action') continue
+      try {
+        g.submit(HUMAN, msg.action ?? { type: '' })
+      } catch (e) {
+        if (!(e instanceof IllegalAction)) throw e
+        console.warn('illegal action', msg.action, e.message)
+        this.broadcast() // the screen was out of date: show what can be done now
+        continue
+      }
+      // a bot may still be thinking about the same discard: take your buttons off the screen at once
+      if (g.phase === 'claim' || g.phase === 'rob') this.broadcast()
+      return
     }
   }
 }

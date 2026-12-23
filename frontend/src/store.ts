@@ -3,7 +3,9 @@ import { DICTS, type Lang } from './i18n'
 import type { Action, GameEvent, Meld, RefRow, Rules, StateMsg, Wallet } from './types'
 import { deviceId } from './device'
 import { kindName, tileKind } from './tiles'
-import { LocalSession, resetPlayerWallet, walletInfo } from './engine/session'
+import { LocalSession, newGameId, resetPlayerWallet, walletInfo } from './engine/session'
+import { framed } from './install'
+import { sendStats } from './stats'
 import { HouseRules } from './engine/rules'
 import { referenceTable } from './engine/scoring'
 import { checkBeforeGame } from './online-guard'
@@ -88,6 +90,11 @@ function loadLastOptions(): NewGameOptions | null {
 }
 let seq = 1
 
+const tableAndMode = (rules: unknown) => {
+  const r = (rules ?? {}) as { ruleset?: string; min_points?: number; match_mode?: string }
+  return { ruleset: r.ruleset === 'hk' && Number(r.min_points) === 0 ? 'beginner' : r.ruleset, mode: r.match_mode }
+}
+
 const CALL_EVENTS: Record<string, keyof typeof DICTS.en> = { chi: 'chi', pong: 'pong', kong: 'kong' }
 
 export const useStore = create<Store>((set, get) => ({
@@ -161,9 +168,8 @@ export const useStore = create<Store>((set, get) => ({
   },
   startGame: async (opts) => {
     // offline limit (online-guard.ts): locked after too many games without reaching the server
-    const ru = opts.rules as { ruleset?: string; min_points?: number; match_mode?: string }
-    const table = ru.ruleset === 'hk' && Number(ru.min_points) === 0 ? 'beginner' : ru.ruleset
-    if (!(await checkBeforeGame({ ruleset: table, mode: ru.match_mode }))) {
+    const id = newGameId()
+    if (!(await checkBeforeGame({ ...tableAndMode(opts.rules), game: id }))) {
       set({ showLobby: false, lastOptions: opts })
       return
     }
@@ -172,7 +178,7 @@ export const useStore = create<Store>((set, get) => ({
       localStorage.setItem('jmi.lastOptions', JSON.stringify(opts))
       set({ state: null, log: [], callouts: [], spotlight: null, showLobby: false, lastOptions: opts, error: null })
       try {
-        local = LocalSession.create({ ...opts, rules: opts.rules as Record<string, unknown> }, (m) => handleMessage(m))
+        local = LocalSession.create({ ...opts, id, rules: opts.rules as Record<string, unknown> }, (m) => handleMessage(m))
       } catch (e) {
         set({ error: `Could not start game (${String(e)})` })
         return
@@ -195,11 +201,11 @@ export const useStore = create<Store>((set, get) => ({
       set({ error: `Could not start game (${r.status})` })
       return
     }
-    const { id } = await r.json()
+    const { id: serverId } = await r.json()
     ws?.close()
     localStorage.setItem('jmi.lastOptions', JSON.stringify(opts))
-    set({ gameId: id, state: null, log: [], callouts: [], spotlight: null, showLobby: false, lastOptions: opts, error: null })
-    connect(id)
+    set({ gameId: serverId, state: null, log: [], callouts: [], spotlight: null, showLobby: false, lastOptions: opts, error: null })
+    connect(serverId)
   },
   resume: async () => {
     if (STANDALONE) {
@@ -282,6 +288,11 @@ function handleMessage(msg: { type?: unknown; message?: unknown } & Record<strin
     if (d) patch.lastDiscard = d.e === 'discard' && !d.burned ? (d.tile ?? null) : null
   }
   if (st.rules) patch.rules = st.rules
+  // a round just ended (not one shown again after a reload): count it
+  const before = useStore.getState()
+  if (local && !st.full && st.hand_end && !before.state?.hand_end && !framed()) {
+    void sendStats('round', { ...tableAndMode(before.rules), game: local.id, round: st.hand_end.game_no + 1, done: st.match.mode === 'tournament' && !!st.hand_end.match_over })
+  }
   if (!st.full) handleEvents(st)
   else if (st.events.length) handleEvents({ ...st, events: [] })
   useStore.setState(patch)

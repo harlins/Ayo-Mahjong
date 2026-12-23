@@ -5,7 +5,8 @@ point table, from the rulebook *Mahjong Indonesia (Mahjong KIM / Standar PB ORAM
 official PB ORAMA **"Peraturan Poin 108"** (Panduan Ringkas v1.0.0 Deklarasi) as a second point table. You play against three AI opponents, at three difficulty levels. The Hard level can optionally use
 an on-premise **Qwen** model through an OpenAI-compatible API.
 
-- Python backend (FastAPI + WebSocket) holds the authoritative game engine, scoring, settlement and the bots.
+- The whole game runs in the browser (TypeScript): engine, scoring, settlement and the bots. A small Python server
+  (FastAPI) keeps the usage statistics; its older game engine is archived.
 - React + TypeScript frontend (Vite, Zustand, Framer Motion) with original SVG tiles. Every tile carries an
   Arabic index, including the characters and the flowers.
 - Point table (`ruleset` in the New game screen): `orama108` (default) — the official PB ORAMA Poin 108:
@@ -58,11 +59,11 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   the old build's files and switches to the new version by itself at a safe moment: on a score screen, with
   no game running, or while the app is in the background; never in the middle of a hand, and never while the
   New game screen is open (it would close under you). The running game resumes after the reload.
-  **Offline limit**: every New game first tries to reach the server the app came from (a `HEAD` request for
-  the manifest, which the service worker lets through). Each failure counts (`jmi.offlineGames`); the New
-  game screen shows how many are used, and after 10 in a row the game is locked behind a "connect to the
-  internet" screen until the server answers again (retried on the device's `online` event, every 30 s and
-  with *Try again*), which resets the count. Not applied inside another page's frame. It is a client-side
+  **Offline limit**: every New game first tries to reach the statistics server. Each failure counts
+  (`jmi.offlineGames`) and the New game screen shows how many are used: 10 games in a row can start without the
+  server, the next one is refused behind a "connect to the internet" screen until the server answers again
+  (retried on the device's `online` event, every 30 s and with *Try again*), which resets the count. A game that is
+  already running is never interrupted. This is deliberate: taking the server down for good retires the game. Not applied inside another page's frame. It is a client-side
   rule: clearing the site's data resets it. The standalone build therefore also starts offline after one visit; the
   server build still needs the server to play. The API and WebSocket are never cached.
   `index.html`, `sw.js` and `manifest.webmanifest` are served with `Cache-Control: no-cache`.
@@ -81,8 +82,15 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   "Scored by your hand now" group at the top of the list. Flower items on a table where flowers do not count
   toward the minimum (Hong Kong without its house rule, MCR) are listed last there, dimmed rather than
   highlighted, marked "not for the minimum". Pattern points read "with Joker / without Joker": the
-  column that applies to your hand now (Joker in hand or not) is bold. Computed on the server from your own
-  tiles and public info (`app/engine/forecast.py`).
+  column that applies to your hand now (Joker in hand or not) is bold. Uses only your own tiles and what is
+  open on the table (`engine/forecast.ts`).
+- **One tile away**: once your hand waits for its last tile, the same panel lists every tile that completes it, how
+  many are still unseen, and what the hand would score on a discard and self-drawn, with what is short of the
+  minimum. On your turn it lists the discards that leave you waiting, best first. On a phone the tiles you wait for
+  are also shown above your hand while the others play.
+- **How to play** (*Cara main*, in the New game screen and as **?** in the banner): six short pages with the game's own
+  tiles. It never opens by itself. During a new player's first two rounds a line above the Chi / Pong / Kong / Skip
+  buttons says what each one does.
 - Tiles-left bubbles: the **Tiles left** button docked on the table edge under the right player's hand (on a phone, at the end of your own row
   with your coins) toggles a small number on the top-left corner of every tile in your hand (all tables, off by default,
   remembered in the browser): how many
@@ -129,18 +137,19 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   **Every new gambling game starts all four players at 10,000 coins.** Balances are kept **per device**: the browser stores a random UUID and the server keeps the wallet in SQLite
   (`backend/data/wallets.sqlite3`, gitignored), so several people can play at once, each with their own coins.
 - House rules from rulebook §7: minimum points (0/3/5), Joker discard rule (locked / burn / dead hand), point
-  cap, multiple winners, missed-win lock, kong pay on a draw, Jia Gang from a discard (off by default), claim timer.
+  cap, multiple winners, missed-win lock, kong pay on a draw, Jia Gang from a discard (off by default). There is no
+  clock: the game waits for your move and for your answer to a claim as long as you like.
 - AI difficulty per opponent:
-  - **Easy:** shape-only play with noise; misses calls.
-  - **Normal:** tile efficiency with Jokers, value-aware toward the minimum points.
-  - **Hard:** Normal plus defence.
-  - On a Hong Kong table with a minimum faan, Normal and Hard plan their faan from the first discard: each
-    discard and claim is ranked by the cheapest plan that still reaches the minimum (as the hand stands, Half or
-    Full Flush in each suit, All Pongs, valuable honour pongs), with each missing faan costing like extra tiles,
-    and a tenpai hand that cannot score enough is broken up; Hard folds less there. In 4-bot simulations
-    (300 hands, Hard) the draw rate at minimum 3 fell from 62% to about 30% (about 26% with flowers counted);
-    MCR is about 28%.
-  - **Hard + Qwen (strategist):** with an LLM configured, **Qwen is the strategist and the Hard heuristic is
+  - **Easy:** builds fast and carelessly, and misses calls.
+  - **Normal:** counts useful tiles (Jokers included), but misjudges discards that are close.
+  - **Hard:** two tiles from a win or closer, it weighs each discard and claim by the chance to finish before the
+    others times what the finished hand pays, less the risk of the discard (`outlook.ts`). On a table with a
+    minimum it plans its points from the first discard: Half / Full Flush, All Pongs and honour pongs on Hong Kong
+    (Normal does this too); on MCR also Mixed or Pure Straight, Triple and Shifted Chows, Knitted Straight and
+    Seven Pairs. A hand that cannot reach the minimum is rebuilt.
+  - In simulations (two bots of each level, 1,200 hands a table) Hard beats Normal by 1.3 to 1.8 wins to 1 on every
+    table; Normal beats Easy by 1.8 to 1 or more. No bot sees another player's tiles (tested).
+  - **Hard + Qwen (strategist, only in the archived server build):** with an LLM configured, **Qwen is the strategist and the Hard heuristic is
     the hands**. Qwen is asked only at decision points: the start of the hand, every 3 own turns, after the
     bot's hand opens, when an opponent has 3 melds, and late in the wall. It answers with a plan in strict
     JSON: target (`speed`, `half_flush`, `full_flush`, `all_pongs`, `seven_pairs`, `all_chows`), suit,
@@ -232,8 +241,8 @@ location = /mahjong { return 301 /mahjong/; }
 The browser connects with `wss://` automatically when the page is served over HTTPS.
 
 ### Standalone build (no server)
-`frontend/src/engine/` is a TypeScript port of the Python engine, bots and session (scoring, settlement, the
-match, the easy/normal/hard bots, pacing and the claim timer). With it the game runs fully in the browser:
+`frontend/src/engine/` holds the whole game: rules, scoring, settlement, the match, the bots and their pacing. It
+runs fully in the browser:
 ```bash
 cd frontend && npm run build:standalone   # -> frontend/dist-standalone/ (index.html + assets/*.js, *.css)
 ```
@@ -261,9 +270,9 @@ The app reports how many devices installed it and how often it is played. It pos
 `./api/stats` next to the page (the development preview at `/mahjong/`, counted as app `dev`); production on
 GitHub Pages and any other copy hosted elsewhere post to `/mahjong/ext/api/stats` (see the standalone build): `install` (the
 browser's `appinstalled`), `open` (each page load) and `game` (each New game, the same call as the offline-limit
-check). Each event carries the browser's random device id (`crypto.randomUUID()`, kept in localStorage as
+check) and `round` (each finished round, with the number of rounds so far). Each event carries the browser's random device id (`crypto.randomUUID()`, kept in localStorage as
 `jmi.device`), whether it runs as an installed app, the platform (android / ios / desktop), the table and mode of
-a new game, and the build time. No IP address or other personal data is stored. Events go to
+a new game, a random id per game that links its rounds, and the build time. No IP address or other personal data is stored. Events go to
 `backend/data/stats.sqlite3`; read a summary (the dashboard's data, as JSON) with:
 ```bash
 cd backend && .venv/bin/python scripts/stats.py [days, 0 = all] [prod|dev|all]
@@ -271,7 +280,7 @@ cd backend && .venv/bin/python scripts/stats.py [days, 0 = all] [prod|dev|all]
 The same numbers are on a dashboard at **`/mahjong/stats`**. One time range (24 hours, 7 / 30 / 90 days, or
 everything) and one source apply to every number on it, so the tiles, charts and tables add up: visitors (new,
 and back on another day), players, games, new installs; games and visitors per hour, day or month; then per
-table, mode and device. The source is *Production* (GitHub Pages, any other host) by default; *Dev* is the preview on this
+table, mode and device, and how many rounds the started games were played (tournaments: played to the end). The source is *Production* (GitHub Pages, any other host) by default; *Dev* is the preview on this
 server (`dev`, and the old `/ts-dev`); *All* adds the time this server was the live game (`main`, `ts`), which
 includes runs that look automated. Days are calendar days of the server's clock, today included. A new install is a device's
 first sign of an installed app: the `install` event (Android, desktop Chrome) or its first event from the
@@ -284,9 +293,11 @@ home-screen app has its own storage apart from Safari, and clearing the site's d
 installs only show once the app is opened from the home screen (Safari has no install event).
 
 ### Production and development
-The TypeScript standalone build is the game. The Python engine and its server build (`frontend/dist`, bots in
-the server process, the optional Qwen opponent) are archived: frozen, no longer kept in step, and only served at
-`/mahjong/` when there is no standalone build.
+The TypeScript standalone build is the game: rules, scoring and bots change only in `frontend/src/engine`. The
+Python engine, its bots and the server build of the page (`frontend/dist`, the optional Qwen opponent) are
+**archived for good** (December 2026): kept for reference, no longer updated, and only served at `/mahjong/` when
+there is no standalone build. A multiplayer server would get a new engine. What still runs from `backend/` is the
+usage statistics and the development preview.
 
 - **Production: GitHub Pages** (https://harlins.github.io/Ayo-Mahjong/). After a merge, run
   `scripts/deploy-pages.sh` in the main checkout.
@@ -301,12 +312,14 @@ the server process, the optional Qwen opponent) are archived: frozen, no longer 
 ## Tests and tools
 ```bash
 cd backend
-.venv/bin/python -m pytest              # engine, scoring, claims, WebSocket flow
+.venv/bin/python -m pytest              # usage statistics, and the archived engine
 .venv/bin/ruff check app tests
 .venv/bin/python -m app.sim --games 200 --levels easy,normal,hard,normal   # bot-vs-bot simulation
 cd ../frontend && npm run build         # strict type-check + bundle
-npm test                                # TypeScript engine: plays and scores exactly like the Python engine
+npm test                                # the game: scoring (rulebook examples), recorded hands and games, bots, sessions
 ```
+After a deliberate rule change, `UPDATE_FIXTURE=1 npx vitest run regression` rewrites the recorded results and
+prints every scored hand that changed.
 
 ## Architecture
 ```
@@ -323,11 +336,10 @@ backend/app/
 frontend/src/
   components/ Table (felt, compass, ponds, flowers, avatars, your hand), ActionBar, ScoreScreen, SidePanel, Lobby, Tile (SVG)
   store.ts    Zustand store + WebSocket client (or the local session in the standalone build);  i18n.ts  ID/EN strings
-  engine/     TypeScript port of backend/app/engine + ai/heuristic.py + server/session.py (standalone build);
-              __tests__/parity.test.ts replays scored hands and whole bot games exported from Python
+  engine/     the game itself: game.ts (state machine), scoring*.ts, settlement.ts, session.ts (you + 3 bots), bot.ts and
+              outlook.ts (Hard's look-ahead), ready.ts (what you wait for); __tests__/regression.test.ts replays recorded hands
 ```
-The server is authoritative and sends each client only its own view; opponents' hands stay hidden until the
-hand ends.
+The screen and the bots only get what that player could see; opponents' hands stay hidden until the hand ends.
 
 ### WebSocket protocol
 - Client → server: `{"type":"action","action":{...}}` (`discard` + `tile`, `kong` + `kind`, `win`, `pong`,
