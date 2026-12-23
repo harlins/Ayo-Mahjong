@@ -165,6 +165,9 @@ an on-premise **Qwen** model through an OpenAI-compatible API.
   revealed flowers sit beside their avatar, off the table (under it on narrow screens), so a long discard
   pond never covers them. Animated Chi/Pong/Kong/Win call-outs. A right panel shows the Joker
   card and the pattern-points reference. The UI is in Indonesian (pattern names English first).
+- One look, day and night: a phone's forced dark mode (Chrome, Samsung Internet) recoloured the tiles until they could
+  not be read, so the page opts out with `color-scheme: only light` and a `color-scheme` tag. Checked with Chromium's
+  forced dark mode; Samsung Internet may still need its own dark mode for web pages switched off.
 - Player faces are flat SVG portraits drawn in the page (`src/avatar.ts`, no outside service): you, Sari, Budi
   and Wayan have their own faces; a replacement bot gets a face built from a hash of its name.
 - **Standalone build**: the whole game also runs in the browser without the server (see below).
