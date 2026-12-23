@@ -169,6 +169,16 @@
         ${visitors ? `<td>${fmt(r.visitors)}</td>` : ''}<td>${fmt(r.players)}</td><td>${fmt(r.games)}</td>${visitors ? '' : `<td>${pct(r.games, total)}</td>`}</tr>`).join('')}</tbody></table></section>`
   }
 
+  /** how many of the started games finished at least n rounds */
+  function progress(p) {
+    if (!p.games) return `<section class="card"><h2>Sejauh mana permainan dimainkan</h2><p class="empty">Belum ada data. Hanya permainan dari versi yang mencatat ronde yang dihitung.</p></section>`
+    const row = (label, n) => `<tr><td>${label}${n ? `<span class="share" style="width:${(100 * n) / p.games}%"></span>` : ''}</td><td>${fmt(n)}</td><td>${pct(n, p.games)}</td></tr>`
+    return `<section class="card"><h2>Sejauh mana permainan dimainkan</h2><table>
+      <thead><tr><th style="width:55%"></th><th>Permainan</th><th>Porsi</th></tr></thead>
+      <tbody>${row('Mulai', p.games)}${p.reached.map((r) => row(`Selesai ${r.round} ronde atau lebih`, r.games)).join('')}</tbody></table>
+      <p class="empty">Rata-rata ${(p.rounds / p.games).toLocaleString('id-ID', { maximumFractionDigits: 1 })} ronde per permainan.${p.tournaments ? ` Turnamen yang dimainkan sampai tamat: ${fmt(p.tournaments_done)} dari ${fmt(p.tournaments)}.` : ''}</p></section>`
+  }
+
   let shown = null // the data on screen
   let tableOpen = false
   function render(s) {
@@ -186,7 +196,7 @@
       </div>
       ${s.visitors ? `
       <div class="pair">${chart(s, 'games', 'Permainan', 'permainan')}${chart(s, 'visitors', 'Pengunjung', 'pengunjung')}</div>
-      <div class="pair">${breakdown('Meja', 'table', s.by_table)}<div class="stack">
+      <div class="pair"><div class="stack">${breakdown('Meja', 'table', s.by_table)}${progress(s.progress)}</div><div class="stack">
         ${breakdown('Mode', 'mode', s.by_mode)}
         ${breakdown('Perangkat', 'platform', s.by_platform, true)}
         ${s.by_app.length > 1 ? breakdown('Sumber', 'app', s.by_app, true) : ''}

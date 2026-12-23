@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { STANDALONE, useStore } from '../store'
 import { InstallButton, OfflineWarn } from './Install'
+import { GuideButton } from './Guide'
 import { DICTS } from '../i18n'
 import type { Rules } from '../types'
 
@@ -123,7 +124,10 @@ export function Lobby() {
       <div className="modal lobby">
         <div className="lobby-head">
           <h2>{t.newGame}</h2>
-          <InstallButton />
+          <div className="lobby-head-buttons">
+            <GuideButton />
+            <InstallButton />
+          </div>
         </div>
         {gameId && <p className="lobby-warn">{t.endsCurrent}</p>}
         <OfflineWarn />
@@ -304,10 +308,6 @@ export function Lobby() {
                 </div>
               </>
             )}
-            <label>
-              {t.claimTimer}
-              <input type="number" min={3} max={60} value={rules.claim_timeout_s} onChange={(e) => set('claim_timeout_s', Number(e.target.value) || 10)} />
-            </label>
             {!orama && !mcr && (<>
             <label className="check">
               <input type="checkbox" checked={rules.allow_multiple_winners} onChange={(e) => set('allow_multiple_winners', e.target.checked)} />

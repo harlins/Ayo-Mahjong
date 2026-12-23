@@ -6,6 +6,7 @@ import { SidePanel } from './components/SidePanel'
 import { ScoreScreen } from './components/ScoreScreen'
 import { Lobby } from './components/Lobby'
 import { isBeginner } from './components/Lobby'
+import { GuideButton } from './components/Guide'
 import { AutoUpdate, OfflineLock } from './components/Install'
 
 export default function App() {
@@ -38,6 +39,7 @@ export default function App() {
           </div>
         </div>
         <div className="top-actions">
+          <GuideButton short />
           <button className="btn ghost-dark" onClick={() => setShowLobby(true)}>
             ＋ {t.newGame}
           </button>

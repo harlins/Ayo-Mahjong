@@ -95,7 +95,8 @@ export const MCR_NAMES: Record<string, [string, string, string]> = Object.fromEn
 )
 const P = (k: string) => MCR_FANS[k][0]
 
-/** Non-repeat principle: a fan here means the listed ones are implied and not scored. */
+/** Non-repeat principle: a fan here means the listed ones are implied and not scored (WMCC, Mahjong Competition
+ * Rules, 2006, section 3.9 and the fan explanations). */
 const EXCLUDES: Record<string, string[]> = {
   m_big_four_winds: ['m_big_three_winds', 'm_all_pungs', 'm_seat_wind', 'm_prevalent_wind', 'm_little_four_winds'],
   m_big_three_dragons: ['m_two_dragon_pungs', 'm_dragon_pung', 'm_little_three_dragons'],
@@ -110,6 +111,7 @@ const EXCLUDES: Record<string, string[]> = {
   m_all_honors: ['m_all_pungs', 'm_outside_hand', 'm_all_terminals_and_honors'],
   m_four_concealed_pungs: ['m_all_pungs', 'm_three_concealed_pungs', 'm_two_concealed_pungs', 'm_concealed_hand'],
   m_pure_terminal_chows: ['m_seven_pairs', 'm_full_flush', 'm_all_chows', 'm_pure_double_chow', 'm_two_terminal_chows', 'm_no_honors', 'm_one_voided_suit'],
+  m_quadruple_chow: ['m_pure_shifted_pungs', 'm_tile_hog', 'm_pure_double_chow'],
   m_three_kongs: ['m_two_melded_kongs', 'm_two_concealed_kongs', 'm_melded_kong', 'm_concealed_kong', 'm_melded_concealed_kong'],
   m_all_terminals_and_honors: ['m_all_pungs', 'm_outside_hand'],
   m_seven_pairs: ['m_concealed_hand', 'm_single_wait'],
@@ -120,7 +122,7 @@ const EXCLUDES: Record<string, string[]> = {
   m_middle_tiles: ['m_all_simples', 'm_no_honors'],
   m_lower_tiles: ['m_lower_four', 'm_no_honors'],
   m_three_suited_terminal_chows: ['m_all_chows', 'm_no_honors', 'm_two_terminal_chows', 'm_mixed_double_chow', 'm_pure_double_chow'],
-  m_all_fives: ['m_all_simples'],
+  m_all_fives: ['m_all_simples', 'm_no_honors'],
   m_three_concealed_pungs: ['m_two_concealed_pungs'],
   m_lesser_honors_knitted: ['m_concealed_hand', 'm_all_types', 'm_single_wait'],
   m_upper_four: ['m_no_honors'],
@@ -394,11 +396,13 @@ const outside = (t: string, k: number) => {
   return t === 'pung' ? r === 0 || r === 8 : r === 0 || r === 6
 }
 
-function nineGatesKinds(kinds: number[]): boolean {
-  if (kinds.length !== 14 || kinds.some((k) => k >= 27) || new Set(kinds.map((k) => Math.floor(k / 9))).size !== 1) return false
+/** The hand waited with exactly 1112345678999 of one suit (the nine-sided wait): the same 14 tiles reached from
+ * another wait are only a Full Flush. */
+function nineGatesKinds(kinds: number[], winKind: number | null): boolean {
+  if (kinds.length !== 14 || winKind === null || kinds.some((k) => k >= 27) || new Set(kinds.map((k) => Math.floor(k / 9))).size !== 1) return false
   const base = Math.floor(kinds[0] / 9) * 9
   const need = [3, 1, 1, 1, 1, 1, 1, 1, 3]
-  return need.every((n, r) => countOf(kinds, base + r) >= n)
+  return need.every((n, r) => countOf(kinds, base + r) - (winKind === base + r ? 1 : 0) === n)
 }
 
 function scoreStd(groups: Group[], ctx: WinContext, role: number | null, singleWaitKind: boolean, knitted = false): [ScoreItem[], number] {
@@ -485,7 +489,7 @@ function scoreStd(groups: Group[], ctx: WinContext, role: number | null, singleW
       fans.set('m_three_suited_terminal_chows', 1)
     }
   }
-  if (!ctx.melds.length && nineGatesKinds(kinds)) fans.set('m_nine_gates', 1)
+  if (!ctx.melds.length && nineGatesKinds(kinds, ctx.win_kind)) fans.set('m_nine_gates', 1)
   const nK = meldedKongs + concealedKongs
   if (nK === 4) fans.set('m_four_kongs', 1)
   else if (nK === 3) fans.set('m_three_kongs', 1)

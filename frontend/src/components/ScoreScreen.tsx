@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useStore } from '../store'
 import { DICTS } from '../i18n'
 import { Tile } from './Tile'
 import { MeldView } from './Table'
+import { countTipRound } from './Guide'
 import { groupHand, sortTiles, tileKind } from '../tiles'
 import { avatarUrl } from '../avatar'
 
@@ -39,6 +40,9 @@ export function ScoreScreen() {
   const [openSeat, setOpenSeat] = useState<number | null>(null)
   const [award, setAward] = useState(false)
   const rec = state?.hand_end
+  useEffect(() => {
+    if (rec) countTipRound()
+  }, [!rec]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!state || !rec) return null
   const view = state.view
   const names = state.match.names

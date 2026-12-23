@@ -79,30 +79,52 @@ function suitTable(counts: number[], chows: boolean): Table {
   return acc
 }
 
+// The same table as a flat row (index = sets * 2 + pairs), found by a number instead of a string: the bots ask for
+// this thousands of times per move.
+const rows = new Map<number, Uint8Array>()
+
+function suitRow(counts: number[], from: number, len: number): Uint8Array | null {
+  let key = len === 1 ? 1 << 27 : 0
+  let any = 0
+  for (let i = 0; i < len; i++) {
+    key |= counts[from + i] << (3 * i)
+    any |= counts[from + i]
+  }
+  if (!any) return null // nothing of this suit: it adds nothing
+  let row = rows.get(key)
+  if (!row) {
+    row = new Uint8Array(10).fill(INF)
+    for (const [k, m] of suitTable(counts.slice(from, from + len), len > 1)) row[k] = m
+    if (rows.size > 200_000) rows.clear()
+    rows.set(key, row)
+  }
+  return row
+}
+
 function stdMissing(counts: number[], setsNeeded: number): number {
-  const tables: Table[] = [
-    suitTable(counts.slice(0, 9), true),
-    suitTable(counts.slice(9, 18), true),
-    suitTable(counts.slice(18, 27), true),
-  ]
-  for (let k = 27; k < 34; k++) tables.push(suitTable([counts[k]], false))
-  let best: Table = new Map([[0, 0]])
-  for (const t of tables) {
-    const nb: Table = new Map()
-    for (const [k1, m1] of best) {
-      for (const [k2, m2] of t) {
-        const s = (k1 >> 1) + (k2 >> 1)
-        const p = (k1 & 1) + (k2 & 1)
-        if (s > setsNeeded || p > 1) continue
-        const v = m1 + m2
-        const key = s * 2 + p
-        if (v < (nb.get(key) ?? INF)) nb.set(key, v)
+  let best = new Uint8Array(10).fill(INF)
+  let next = new Uint8Array(10)
+  best[0] = 0
+  const size = 2 * (setsNeeded + 1)
+  for (let t = 0; t < 10; t++) {
+    const row = t < 3 ? suitRow(counts, 9 * t, 9) : suitRow(counts, 24 + t, 1)
+    if (!row) continue
+    next.fill(INF)
+    for (let a = 0; a < size; a++) {
+      const m = best[a]
+      if (m >= INF) continue
+      for (let b = 0; a + b < size; b++) {
+        if (a & b & 1) continue // two pairs
+        const v = m + row[b]
+        if (v < next[a + b]) next[a + b] = v
       }
     }
-    best = nb
+    const swap = best
+    best = next
+    next = swap
   }
   let res = INF
-  for (const [key, m] of best) res = Math.min(res, m + 3 * (setsNeeded - (key >> 1)) + 2 * (1 - (key & 1)))
+  for (let k = 0; k < size; k++) if (best[k] < INF) res = Math.min(res, best[k] + 3 * (setsNeeded - (k >> 1)) + 2 * (1 - (k & 1)))
   return res
 }
 

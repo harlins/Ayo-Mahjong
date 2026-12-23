@@ -1,4 +1,6 @@
 import json
+import sqlite3
+import time
 from datetime import datetime
 
 from fastapi.testclient import TestClient
@@ -42,7 +44,8 @@ def test_stats_every_number_follows_the_window_and_the_source(tmp_path, monkeypa
         (2 * hour, dev, "game", "main", "beginner"),
     ]
     st = get_stats()
-    st.db.executemany("INSERT INTO events VALUES (?, ?, ?, ?, 0, 'ios', ?, 'gambling', NULL)",
+    st.db.executemany("INSERT INTO events (ts, device, event, app, installed, platform, ruleset, mode) "
+                      "VALUES (?, ?, ?, ?, 0, 'ios', ?, 'gambling')",
                       [(now - age, d, e, a, r) for age, d, e, a, r in rows])
     tables = lambda s: {x["key"]: x["games"] for x in s["by_table"]}  # noqa: E731
     want = {1: (1, {"mcr": 1}, "hour", 24), 7: (1, {"mcr": 2}, "day", 7), 30: (2, {"mcr": 2, "hk": 1}, "day", 30),
@@ -59,6 +62,37 @@ def test_stats_every_number_follows_the_window_and_the_source(tmp_path, monkeypa
     assert tables(st.summary(now, 7, "dev")) == {"beginner": 1}
     assert tables(st.summary(now, 7, "all")) == {"mcr": 2, "beginner": 2}
     assert st.summary(now + 200 * day, 0)["unit"] == "month"
+
+
+def test_stats_how_far_games_get(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    # a database from before rounds were reported gets the new columns
+    db = sqlite3.connect(tmp_path / "stats.sqlite3")
+    db.execute("CREATE TABLE events (ts REAL NOT NULL, device TEXT NOT NULL, event TEXT NOT NULL, app TEXT NOT NULL, "
+               "installed INTEGER NOT NULL, platform TEXT NOT NULL, ruleset TEXT, mode TEXT, version TEXT)")
+    db.execute("INSERT INTO events VALUES (?, 'old-device', 'game', 'ext:x', 0, 'ios', 'hk', 'gambling', NULL)", (time.time(),))
+    db.commit()
+    db.close()
+    c = TestClient(app)
+
+    def send(**e: object) -> None:
+        body = {"device": "aaaaaaaa-1111", "platform": "ios", "ruleset": "mcr", **e}
+        assert c.post(f"{BASE}/ext/api/stats", content=json.dumps(body), headers={"Origin": "https://x.example"}).status_code == 204
+
+    send(event="game", mode="tournament", game="a1")
+    for n in range(1, 17):
+        send(event="round", mode="tournament", game="a1", round=n, done=n == 16)
+    send(event="game", mode="gambling", game="b2")
+    send(event="round", mode="gambling", game="b2", round=1)
+    send(event="game", mode="gambling", game="c3")  # left before the first round ended
+    send(event="round", mode="gambling", game="not an id!", round=1)  # dropped
+    s = get_stats().summary(days=7)
+    assert s["games"] == 4 and s["players"] == 2  # rounds are not games
+    assert s["progress"] == {
+        "games": 3, "rounds": 17, "tournaments": 1, "tournaments_done": 1,
+        "reached": [{"round": 1, "games": 2}, {"round": 2, "games": 1}, {"round": 3, "games": 1},
+                    {"round": 5, "games": 1}, {"round": 10, "games": 1}],
+    }
 
 
 def test_stats_dashboard(tmp_path, monkeypatch):

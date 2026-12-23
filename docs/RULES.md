@@ -123,7 +123,7 @@ A winner's own kongs are already part of their hand total.
 ## ORAMA 108 (ruleset `orama108`)
 
 Source: *Panduan Ringkas Peraturan Poin 108 Permainan Majiang Sport Indonesia, PB ORAMA (dengan ilustrasi)*,
-versi 1.0.0 Deklarasi (14 pages). Code: `backend/app/engine/scoring_orama.py`. "A / B" = with Joker / without.
+versi 1.0.0 Deklarasi (14 pages). Code: `frontend/src/engine/scoring_orama.ts`. "A / B" = with Joker / without.
 
 **Main structures (#1-16):** All Sequences +2 (the pair may not be the round wind, your seat wind or a dragon),
 All Triplets +3, Mixed Flush +3, Pure Sequence (1-9 of one suit) +3, Mixed Terminals +3, Small 3 Dragons +3,
@@ -157,13 +157,12 @@ others × 1. Nobody loses points. (Gambling settlement still works with this tab
 
 Interpretations where the rulebook is silent: Pair/Triplet of Jokers "not stacked with #25" means those 2/3 Jokers
 do not also score +1 each (other Jokers do); 9 Gates is read on all 14 tiles and stacks with All Flush; time limits
-(3 s claims, 5/8 s turns) and penalties are not enforced against the human player, the claim timer stays the
-house option.
+(3 s claims, 5/8 s turns) and penalties are not enforced against the human player: there is no clock.
 
 ## Hong Kong (ruleset `hk`)
 
 Sources: Wikipedia *Hong Kong mahjong scoring rules* (faan values, limits, half/full spicy tables), Hong Kong
-Mahjong Association practice (limit 10, 3 faan minimum), sloperama FAQ 22. Code: `backend/app/engine/scoring_hk.py`.
+Mahjong Association practice (limit 10, 3 faan minimum), sloperama FAQ 22. Code: `frontend/src/engine/scoring_hk.ts`.
 
 **Faan:** Common Hand (all chows) 1, All Triplets 3, Mixed One Suit 3, All One Suit 7, Mixed Orphans 1,
 Small Dragons 5, Great Dragons 8, Small Winds 6, seat / prevailing wind pong 1 each, dragon pong 1
@@ -187,13 +186,18 @@ payments, a winning dealer stays dealer, 8 games.
 ## Chinese Official (ruleset `mcr`)
 
 Source: *Mahjong Competition Rules* (China, 2006; English rulebook at mahjong.dk). Code:
-`backend/app/engine/scoring_mcr.py`. All 81 fan from 88 down to 1 point, with the non-repeat principle
+`frontend/src/engine/scoring_mcr.ts`. All 81 fan from 88 down to 1 point, with the non-repeat principle
 (implied fans are not counted again), the account-once principle (each set combines into a chow/pung fan at
 most once), wait fans only when the hand waits on a single tile kind, and Last Tile when the other 3 copies are
 visible. **Minimum 8 points, flowers not included**; each flower then adds 1 point. Chicken Hand 8 when no other
 fan applies. **Payment (zero-sum):** discard, the discarder pays 8 + points and the other two 8 each; self-drawn,
 everyone pays 8 + points. One winner per discard, 16 hands, the dealer always moves on, no Jokers, no kong
 payments.
+
+Checked against the rulebook's fan explanations: **Nine Gates** only when the hand waited with exactly
+1112345678999 (the same tiles from another wait are a Full Flush); **Quadruple Chow** does not add Tile Hog or Pure
+Double Chow; **All Fives** does not add All Simples or No Honors; Seven Pairs, Nine Gates and the other concealed
+hands add Fully Concealed when self-drawn; and no Kong in the same turn as a Chi or Pong.
 
 ## Gambling rate per table
 

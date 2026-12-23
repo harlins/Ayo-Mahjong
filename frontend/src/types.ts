@@ -1,3 +1,5 @@
+import type { Ready } from './engine/ready'
+
 export interface Meld {
   type: 'chow' | 'pong' | 'kong'
   kind: number
@@ -143,6 +145,8 @@ export interface StateMsg {
   events: GameEvent[]
   full: boolean
   forecast?: Forecast | null
+  /** what you wait for once you are one tile away */
+  ready?: Ready | null
   build?: string | null
   notes: { seat: number; text: string }[]
   deadline_ms: number | null
