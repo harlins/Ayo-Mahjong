@@ -702,7 +702,9 @@ function PhoneTable({ view, w, h }: { view: GameView; w: number; h: number }) {
   const hk = useStore((s) => (s.rules as { ruleset?: string } | null)?.ruleset === 'hk')
   // without a minimum: how many tiles the hand still misses
   const showMin = !!fc && (fc.min_points > 0 || away !== null)
-  const PH_MIN = showMin ? 28 : 0
+  // Hong Kong adds the word faan: on two lines, or the chip reaches the coin rate beside it
+  const twoLines = hk && !!fc && fc.min_points > 0
+  const PH_MIN = showMin ? (twoLines ? 40 : 28) : 0
   return (
     <>
       <div className="felt" />
@@ -723,7 +725,7 @@ function PhoneTable({ view, w, h }: { view: GameView; w: number; h: number }) {
       <PhoneStrip view={view} bottom={PH_BOTTOM + handH + 4} width={PW} />
       <CornerInfo small style={{ left: 'auto', top: 'auto', right: PH_PAD, bottom: PH_BOTTOM + handH + 4 + PH_STRIP + 4, alignItems: 'flex-end' }} />
       {showMin && (
-        <div className="phone-min" style={{ bottom: PH_BOTTOM + handH + 4 + PH_STRIP + 8 }}>
+        <div className={`phone-min${twoLines ? ' two' : ''}`} style={{ bottom: PH_BOTTOM + handH + 4 + PH_STRIP + 8 }}>
           {fc.min_points > 0 ? (
             <>
               <span>{DICTS[lang].pointsNowShort}</span>

@@ -527,11 +527,23 @@ button { font: inherit; cursor: pointer; }
 .action-tips { background: rgba(0, 0, 0, .78); color: #fff; border-radius: 10px; padding: 8px 14px; margin: 0 10px 8px; font-size: 13px; line-height: 1.45; max-width: 460px; }
 /* a phone: over the opponents' cards at the top, so the offered tile and your hand stay in view */
 .table-wrap.phone .action-tips { position: fixed; top: 64px; left: 10px; right: 10px; max-width: none; margin: 0; padding: 7px 12px; font-size: 13px; background: rgba(0, 0, 0, .88); }
+/* phones: the buttons keep their size and one line; the name and the table fit in what is left */
+@media (max-width: 620px) {
+  .top-banner { padding: 0 12px; gap: 8px; }
+  .brand { min-width: 0; gap: 8px; }
+  .brand h1 { white-space: nowrap; }
+  .table-tag { white-space: nowrap; }
+  .top-actions { flex: none; gap: 6px; }
+  .top-actions .btn { white-space: nowrap; }
+  .top-actions .guide-short { min-width: 34px; }
+}
 @media (max-width: 380px) {
-  .top-banner h1 { font-size: 15px; white-space: nowrap; }
-  .top-actions { gap: 6px; }
-  .top-actions .btn { padding: 6px 8px; font-size: 12px; white-space: nowrap; }
-  .guide-short { min-width: 32px; }
+  .top-banner { padding: 0 8px; }
+  .brand { gap: 6px; }
+  .brand-tile { width: 22px; height: 30px; }
+  .table-tag { font-size: 11px; }
+  .top-actions .btn { padding: 6px 7px; font-size: 12px; }
+  .top-actions .guide-short { min-width: 30px; }
 }
 /* one tile away: what you wait for and what it scores */
 .ready-card { background: rgba(242, 201, 76, .12); border: 1px solid rgba(242, 201, 76, .5); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
@@ -556,6 +568,8 @@ button { font: inherit; cursor: pointer; }
   position: absolute; left: 50%; translate: -50% 0; z-index: 15; display: flex; align-items: baseline; gap: 6px;
   background: rgba(0, 0, 0, .35); padding: 3px 10px; border-radius: 8px; font-size: 11px; font-weight: 600; white-space: nowrap;
 }
+.phone-min.two { flex-direction: column; align-items: center; gap: 2px; }
+.phone-min.two > span { line-height: 1.1; }
 .phone-min b { font-size: 15px; line-height: 1; color: #ffb4a8; }
 .phone-min b.ok { color: #7dffa8; }
 .phone-min b small { font-size: 11px; opacity: .8; }
