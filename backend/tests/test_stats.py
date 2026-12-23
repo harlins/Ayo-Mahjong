@@ -95,6 +95,37 @@ def test_stats_how_far_games_get(tmp_path, monkeypatch):
     }
 
 
+def test_stats_win_rates(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    c = TestClient(app)
+
+    def send(**e: object) -> None:
+        body = {"device": "aaaaaaaa-1111", "event": "round", "platform": "ios", "game": "a1", "round": 1, **e}
+        assert c.post(f"{BASE}/ext/api/stats", content=json.dumps(body), headers={"Origin": "https://x.example"}).status_code == 204
+
+    easy = {"ruleset": "beginner", "mode": "gambling", "levels": "easy,easy,easy"}
+    send(**easy, winners="0", zimo=True, points=2, jokers=False)
+    send(**easy, winners="2", zimo=False, loser=0, points=1, jokers=False)
+    send(**easy, winners="", jokers=False)  # a draw
+    send(**easy, winners="1", zimo=False, loser=3, points=4, jokers=True)
+    cup = {"ruleset": "hk", "mode": "tournament", "levels": "easy,hard,hard"}
+    send(**cup, winners="2,3", zimo=False, loser=0, points=3, done=True, places="2,4,1,1")
+    send(**easy, winners="7")  # no such seat: dropped
+    send(**{**easy, "levels": "easy"}, winners="0")  # dropped
+    send(ruleset="hk", mode="gambling")  # a version that did not report results: not part of the win rates
+    r = get_stats().summary(days=7)["results"]
+    rounds = {(x["table"], x["mode"], x["against"]): (x["rounds"], x["draws"]) for x in r["rounds"]}
+    assert rounds == {("beginner", "gambling", "easy"): (3, 1), ("beginner+joker", "gambling", "easy"): (1, 0),
+                      ("hk", "tournament", "mixed"): (1, 0)}
+    seats = {(x["table"], x["who"]): (x["rounds"], x["wins"], x["dealt"], x["cups"], x["cups_won"]) for x in r["seats"]}
+    assert seats == {
+        ("beginner", "player"): (3, 1, 1, 0, 0), ("beginner", "easy"): (9, 1, 0, 0, 0),
+        ("beginner+joker", "player"): (1, 0, 0, 0, 0), ("beginner+joker", "easy"): (3, 1, 1, 0, 0),
+        ("hk", "player"): (1, 0, 1, 1, 0), ("hk", "easy"): (1, 0, 0, 1, 0), ("hk", "hard"): (2, 2, 0, 2, 2),
+    }
+    assert get_stats().summary(days=7, source="dev")["results"] == {"rounds": [], "seats": []}
+
+
 def test_stats_dashboard(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "data_dir", tmp_path)
     c = TestClient(app)

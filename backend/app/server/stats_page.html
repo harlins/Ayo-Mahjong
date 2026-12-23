@@ -42,6 +42,13 @@
   tr:last-child td { border-bottom: 0; }
   th:first-child, td:first-child { text-align: left; padding-left: 0; }
   th { color: var(--muted); font-weight: 500; font-size: 13px; }
+  .picks { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 8px; font-size: 13px; color: var(--muted); }
+  .rates { min-width: 620px; }
+  .rates td b { display: block; font-size: 15px; }
+  .rates td small { color: var(--muted); font-size: 12px; }
+  .rates td.few { opacity: .5; }
+  .rates tr.total td { font-weight: 700; }
+  .rates + .empty, .scroll + .empty { margin-top: 8px; font-size: 13px; }
   .share { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: var(--bar); min-width: 2px; }
   .empty { color: var(--muted); margin: 0; }
   summary { cursor: pointer; }
@@ -50,6 +57,10 @@
   footer { max-width: 1100px; margin: 0 auto; padding: 0 20px 24px; color: var(--muted); font-size: 13px; }
   .err { background: #5b1f1f; padding: 10px 14px; border-radius: 8px; margin: 0; }
   @media (max-width: 720px) {
+    /* narrow enough that the next column shows at the edge: the table can be swiped */
+    .rates { min-width: 480px; }
+    .rates th { font-size: 12px; }
+    .rates td, .rates th { padding-left: 8px; }
     header { padding: 10px 12px; gap: 8px; }
     .range { order: 3; width: 100%; }
     .range button { flex: 1; padding: 7px 0; }
@@ -90,7 +101,7 @@
   const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0) + '%'
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
   const NAMES = {
-    table: { beginner: 'Pemula', orama108: 'ORAMA 108', kim_classic: 'KIM Klasik', hk: 'Hong Kong', mcr: 'MCR' },
+    table: { 'beginner+joker': 'Pemula + Joker', beginner: 'Pemula', orama108: 'ORAMA 108', kim_classic: 'KIM Klasik', hk: 'Hong Kong', mcr: 'MCR' },
     mode: { gambling: 'Gambling', tournament: 'Turnamen' },
     platform: { android: 'Android', ios: 'iPhone/iPad', desktop: 'Desktop', other: 'Lainnya' },
     app: { 'ext:harlins.github.io': 'GitHub Pages', dev: 'Dev', 'ts-dev': 'Dev lama (/ts-dev)', main: 'Demo lama', ts: 'Demo lama (/ts)', ext: 'Hosting tak dikenal' },
@@ -180,6 +191,47 @@
       <p class="empty">Rata-rata ${(p.rounds / p.games).toLocaleString('id-ID', { maximumFractionDigits: 1 })} ronde per permainan.${p.tournaments ? ` Turnamen yang dimainkan sampai tamat: ${fmt(p.tournaments_done)} dari ${fmt(p.tournaments)}.` : ''}</p></section>`
   }
 
+  // ---- win rates: rows = tables, columns = you and the three bot levels; the filters add up the server's rows
+  const WHO = [['player', 'Pemain'], ['easy', 'Bot Pemula'], ['normal', 'Bot Menengah'], ['hard', 'Bot Ahli']]
+  const pick = { mode: 'all', against: 'all', what: 'wins' }
+  const FEW = 30 // fewer rounds than this say little
+  function winRates(res) {
+    const on = (x) => (pick.mode === 'all' || x.mode === pick.mode) && (pick.against === 'all' || x.against === pick.against)
+    const rounds = res.rounds.filter(on), seats = res.seats.filter(on)
+    const add = (xs, k) => xs.reduce((a, x) => a + x[k], 0)
+    const share = (a, b) => (b ? (100 * a / b).toLocaleString('id-ID', { maximumFractionDigits: b < 100 ? 0 : 1 }) + '%' : '–')
+    const cell = (a, b) => `<td class="${b && b < FEW ? 'few' : ''}"><b>${share(a, b)}</b>${b ? `<small>${fmt(a)} / ${fmt(b)}</small>` : ''}</td>`
+    const cups = pick.what === 'cups_won'
+    const line = (label, table, total) => {
+      const r = rounds.filter((x) => !table || x.table === table), s = seats.filter((x) => !table || x.table === table)
+      const n = add(r, 'rounds')
+      return `<tr${total ? ' class="total"' : ''}><td>${esc(label)}</td><td>${fmt(cups ? add(s.filter((x) => x.who === 'player'), 'cups') : n)}</td>${cups ? '' : cell(add(r, 'draws'), n)}${WHO.map(([w]) => {
+        const x = s.filter((y) => y.who === w)
+        return cell(add(x, pick.what), add(x, cups ? 'cups' : 'rounds'))
+      }).join('')}</tr>`
+    }
+    const tables = [...new Set(rounds.map((x) => x.table))].map((k) => [k, add(rounds.filter((x) => x.table === k), 'rounds')]).sort((a, b) => b[1] - a[1])
+    const select = (k, label, options) => `<label>${label} <select data-pick="${k}">${options.map(([v, l]) => `<option value="${v}"${pick[k] === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`
+    const total = add(rounds, 'rounds'), draws = add(rounds, 'draws')
+    const note = { wins: `Kalau semua sama kuat, tiap kursi menang ${share((total - draws) / 4, total)} (ronde yang tidak seri dibagi 4).`,
+      dealt: 'Seberapa sering buangannya dipakai lawan untuk menang. Makin kecil makin baik.', cups_won: 'Peringkat pertama di akhir turnamen. Seri di puncak dihitung untuk semuanya.' }[pick.what]
+    return `<section class="card" id="rates"><h2>Win rate</h2>
+      <div class="picks">${select('what', 'Lihat', [['wins', 'Menang ronde'], ['dealt', 'Membuang ubin kemenangan'], ['cups_won', 'Juara turnamen']])}
+        ${select('mode', 'Mode', [['all', 'Semua'], ['tournament', 'Turnamen'], ['gambling', 'Gambling']])}
+        ${select('against', 'Lawan', [['all', 'Semua level'], ['easy', 'Semua Pemula'], ['normal', 'Semua Menengah'], ['hard', 'Semua Ahli'], ['mixed', 'Campuran']])}</div>
+      ${tables.length ? `<div class="scroll"><table class="rates"><thead><tr><th>Meja</th><th>${cups ? 'Turnamen' : 'Ronde'}</th>${cups ? '' : '<th>Seri</th>'}${WHO.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead>
+        <tbody>${tables.map(([k]) => line(name('table', k), k)).join('')}${tables.length > 1 ? line('Semua meja', null, true) : ''}</tbody></table></div>
+      <p class="empty">${note} Angka redup: kurang dari ${FEW}, belum bisa dijadikan patokan.</p>`
+      : '<p class="empty">Belum ada ronde untuk pilihan ini. Hanya permainan dari versi yang mencatat hasil ronde yang dihitung.</p>'}</section>`
+  }
+  main.addEventListener('change', (e) => {
+    const k = e.target.dataset?.pick
+    if (!k || !shown) return
+    pick[k] = e.target.value
+    document.getElementById('rates').outerHTML = winRates(shown.results)
+    main.querySelector(`[data-pick="${k}"]`).focus()
+  })
+
   let shown = null // the data on screen
   let tableOpen = false
   function render(s) {
@@ -197,6 +249,7 @@
       </div>
       ${s.visitors ? `
       <div class="pair">${chart(s, 'games', 'Permainan', 'permainan')}${chart(s, 'visitors', 'Pengunjung', 'pengunjung')}</div>
+      ${winRates(s.results)}
       <div class="pair"><div class="stack">${breakdown('Meja', 'table', s.by_table)}${progress(s.progress)}</div><div class="stack">
         ${breakdown('Mode', 'mode', s.by_mode)}
         ${breakdown('Perangkat', 'platform', s.by_platform, true)}

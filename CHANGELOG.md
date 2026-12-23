@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Statistics: win rates of the player and of each bot level, drawn rounds, winning tiles thrown and tournaments won, per
+  table, mode and opponents (seven new columns, added to the database by itself).
 - Beginner table of its own (`ruleset: beginner`): a few simple patterns, no flowers, and an option with four real Joker
   tiles. It replaces the Hong Kong table without a minimum; whoever last played that one lands on the new table.
 - A guide for every table, beside the basics.

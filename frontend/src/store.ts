@@ -5,7 +5,7 @@ import { deviceId } from './device'
 import { kindName, tileKind } from './tiles'
 import { LocalSession, newGameId, resetPlayerWallet, walletInfo } from './engine/session'
 import { framed } from './install'
-import { sendStats } from './stats'
+import { roundResult, sendStats } from './stats'
 import { HouseRules } from './engine/rules'
 import type { Advice } from './engine/advice'
 import { referenceTable } from './engine/scoring'
@@ -297,7 +297,11 @@ function handleMessage(msg: { type?: unknown; message?: unknown } & Record<strin
   // a round just ended (not one shown again after a reload): count it
   const before = useStore.getState()
   if (local && !st.full && st.hand_end && !before.state?.hand_end && !framed()) {
-    void sendStats('round', { ...tableAndMode(before.rules), game: local.id, round: st.hand_end.game_no + 1, done: st.match.mode === 'tournament' && !!st.hand_end.match_over })
+    const done = st.match.mode === 'tournament' && !!st.hand_end.match_over
+    void sendStats('round', {
+      ...tableAndMode(before.rules), game: local.id, round: st.hand_end.game_no + 1, done,
+      ...roundResult(st.hand_end, st.match.levels, st.view.joker_kinds.length > 0, done),
+    })
   }
   if (!st.full) handleEvents(st)
   else if (st.events.length) handleEvents({ ...st, events: [] })

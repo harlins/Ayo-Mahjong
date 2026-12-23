@@ -78,6 +78,13 @@ class StatsEvent(BaseModel):
     game: str | None = Field(None, max_length=32, pattern=r"^[0-9a-f-]+$")  # a random id per game
     round: int | None = Field(None, ge=1, le=10_000)  # event "round": this many rounds are finished
     done: bool | None = None  # the last round of a tournament
+    levels: str | None = Field(None, pattern=r"^(easy|normal|hard)(,(easy|normal|hard)){2}$")  # bots in seats 1-3
+    winners: str | None = Field(None, pattern=r"^([0-3](,[0-3]){0,2})?$")  # winning seats (0 = the player); "" = draw
+    zimo: bool | None = None
+    loser: int | None = Field(None, ge=0, le=3)  # the seat that threw the winning tile
+    points: int | None = Field(None, ge=0, le=10_000)
+    jokers: bool | None = None
+    places: str | None = Field(None, pattern=r"^[1-4](,[1-4]){3}$")  # end of a tournament, by seat
 
 
 def _record(app_name: str, e: StatsEvent) -> None:

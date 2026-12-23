@@ -2,7 +2,7 @@
 
 The app sends a small event (a random device id kept in the browser, no personal data, no IP address) when it
 is installed, when it is opened, when a new game starts (also the offline-limit check) and when a round of that
-game ends (a random id per game links them, so it shows how far games get).
+game ends (a random id per game links them, so it shows how far games get, and who wins).
 Read it with ``python scripts/stats.py``.
 """
 
@@ -17,6 +17,9 @@ from typing import Any
 
 EVENTS = {"install", "open", "game", "round"}
 PLATFORMS = {"android", "ios", "desktop", "other"}
+# columns added after the first version (2026-12), all from the event of the same name
+ADDED = {"game": "TEXT", "round": "INTEGER", "done": "INTEGER", "levels": "TEXT", "winners": "TEXT", "zimo": "INTEGER",
+         "loser": "INTEGER", "points": "INTEGER", "jokers": "INTEGER", "places": "TEXT"}
 PROGRESS = (1, 2, 3, 5, 10)  # rounds shown in "how far games get"
 # production is any copy hosted elsewhere (GitHub Pages: "ext:harlins.github.io"); "dev" is the preview on this
 # server ("ts-dev" before it). "main" and "ts" are this server's days as the live game: only under "all".
@@ -40,9 +43,9 @@ class StatsStore:
                 "version TEXT)"
             )
             have = {r[1] for r in self.db.execute("PRAGMA table_info(events)")}
-            for col in ("game TEXT", "round INTEGER", "done INTEGER"):  # added 2026-12
-                if col.split()[0] not in have:
-                    self.db.execute(f"ALTER TABLE events ADD COLUMN {col}")
+            for col, kind in ADDED.items():
+                if col not in have:
+                    self.db.execute(f"ALTER TABLE events ADD COLUMN {col} {kind}")
             self.db.execute("CREATE INDEX IF NOT EXISTS events_ts ON events (ts)")
             self.db.execute("CREATE INDEX IF NOT EXISTS events_device ON events (device)")
             self.db.commit()
@@ -50,10 +53,10 @@ class StatsStore:
     def add(self, e: dict[str, Any]) -> None:
         with self.lock:
             self.db.execute(
-                "INSERT INTO events (ts, device, event, app, installed, platform, ruleset, mode, version, game, "
-                "round, done) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO events (ts, device, event, app, installed, platform, ruleset, mode, version, "
+                f"{', '.join(ADDED)}) VALUES ({', '.join('?' * (9 + len(ADDED)))})",
                 (time.time(), e["device"], e["event"], e["app"], int(e["installed"]), e["platform"],
-                 e.get("ruleset"), e.get("mode"), e.get("version"), e.get("game"), e.get("round"), e.get("done")),
+                 e.get("ruleset"), e.get("mode"), e.get("version"), *(e.get(c) for c in ADDED)),
             )
             self.db.commit()
 
@@ -120,6 +123,38 @@ class StatsStore:
                 "rounds": sum(n for _, n, _ in depth),
                 "reached": [{"round": k, "games": sum(n >= k for _, n, _ in depth)} for k in PROGRESS],
                 "tournaments": len(cups), "tournaments_done": sum(map(bool, cups)),
+            }
+            # win rates: one row per table, mode, opponents and player (you or a bot level); the page adds them up
+            cube: dict[tuple[str, ...], list[int]] = {}
+            rounds: dict[tuple[str, ...], list[int]] = {}
+            cups_by: dict[tuple[str, ...], list[int]] = {}
+            for table, jokers, mode, levels, won, loser, places, n in q(
+                    "SELECT COALESCE(ruleset, '?'), COALESCE(jokers, 0), COALESCE(mode, '?'), levels, winners, loser, places, "
+                    "COUNT(*) FROM {E} WHERE event = 'round' AND winners IS NOT NULL AND levels IS NOT NULL AND ts >= ? "
+                    "GROUP BY 1, 2, 3, 4, 5, 6, 7", since):
+                bots = levels.split(",")
+                winners = {int(x) for x in won.split(",")} if won else set()
+                # only the Beginner table is played both ways often enough to tell apart
+                key = (f"{table}+joker" if table == "beginner" and jokers else table, mode,
+                       bots[0] if len(set(bots)) == 1 else "mixed")
+                r = rounds.setdefault(key, [0, 0])
+                r[0] += n
+                r[1] += 0 if winners else n
+                for seat, who in enumerate(["player", *bots]):
+                    c = cube.setdefault((*key, who), [0, 0, 0])
+                    c[0] += n
+                    c[1] += n if seat in winners else 0
+                    c[2] += n if seat == loser else 0
+                    if places:
+                        t3 = cups_by.setdefault((*key, who), [0, 0])
+                        t3[0] += n
+                        t3[1] += n if places.split(",")[seat] == "1" else 0
+            names = ("table", "mode", "against")
+            out["results"] = {
+                "rounds": [{**dict(zip(names, k)), "rounds": n, "draws": d} for k, (n, d) in rounds.items()],
+                "seats": [{**dict(zip((*names, "who"), k)), "rounds": n, "wins": w, "dealt": d,
+                           "cups": cups_by.get(k, [0, 0])[0], "cups_won": cups_by.get(k, [0, 0])[1]}
+                          for k, (n, w, d) in cube.items()],
             }
             # every slot of the window, also the quiet ones: a gap reads as zero
             slots: dict[str, dict[str, Any]] = {}
