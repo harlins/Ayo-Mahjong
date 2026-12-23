@@ -188,7 +188,15 @@ export function Lobby() {
             </label>
             {fixedTable && (
               <div className="rate-note">
-                <small>{orama ? t.oramaFixed : beginner ? t.beginnerFixed : hk ? t.hkFixed : t.mcrFixed}</small>
+                {beginner ? (
+                  <>
+                    <small className="beginner-short">{t.beginnerShort}</small>
+                    <details>
+                      <summary>{t.beginnerMore}</summary>
+                      <small>{t.beginnerFixed}</small>
+                    </details>
+                  </>
+                ) : <small>{orama ? t.oramaFixed : hk ? t.hkFixed : t.mcrFixed}</small>}
               </div>
             )}
             {hk ? (

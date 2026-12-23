@@ -7,6 +7,7 @@ import { LocalSession, newGameId, resetPlayerWallet, walletInfo } from './engine
 import { framed } from './install'
 import { sendStats } from './stats'
 import { HouseRules } from './engine/rules'
+import type { Advice } from './engine/advice'
 import { referenceTable } from './engine/scoring'
 import { checkBeforeGame } from './online-guard'
 
@@ -67,6 +68,9 @@ interface Store {
   /** the tiles-left bubbles on your hand (a learning aid shown on demand, remembered in the browser) */
   showLeft: boolean
   toggleLeft: () => void
+  /** the suggestion you asked for; gone as soon as the table moves on */
+  advice: Advice | null
+  askAdvice: () => void
   loadWallet: () => Promise<void>
   resetWallet: () => Promise<boolean>
   startGame: (opts: NewGameOptions) => Promise<void>
@@ -148,6 +152,8 @@ export const useStore = create<Store>((set, get) => ({
     }
     set({ showLeft: v })
   },
+  advice: null,
+  askAdvice: () => set({ advice: get().advice ? null : (local?.advice() ?? null) }),
   loadWallet: async () => {
     if (STANDALONE) {
       set({ wallet: walletInfo() })
@@ -280,7 +286,7 @@ function handleMessage(msg: { type?: unknown; message?: unknown } & Record<strin
     location.reload()
     return
   }
-  const patch: Partial<Store> = { state: st }
+  const patch: Partial<Store> = { state: st, advice: null }
   if (st.reference) patch.reference = st.reference
   if (st.full) patch.lastDiscard = st.view.pending?.tile ?? null
   else {

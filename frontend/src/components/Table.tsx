@@ -5,6 +5,7 @@ import { DICTS } from '../i18n'
 import { Tile } from './Tile'
 import { ActionBar } from './ActionBar'
 import { ReadyLine } from './ReadyCard'
+import { AdviceBox, HintButton } from './Advice'
 import { handRun, handSet, kindName, meldMatch, tileKind, WIND_EN, WIND_ZH } from '../tiles'
 import { avatarUrl } from '../avatar'
 import type { Action, GameView, Meld, PlayerView } from '../types'
@@ -67,8 +68,10 @@ export function Table() {
       <HumanHand view={view} tileW={handW} barH={handBarH} />
       {/* the Tiles left button docks on the table's edge, under the right player's hand */}
       <div className="left-toggle-dock" style={{ left: w / 2 + S * 0.45, top: h - handBarH - 6.5 }}>
+        <HintButton />
         <LeftToggle />
       </div>
+      <AdviceBox />
       <ActionBar bottom={handBarH + 8} />
     </div>
   )
@@ -390,6 +393,7 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
   const jokerRule = useStore((s) => (s.rules as { kim_discard_rule?: string } | null)?.kim_discard_rule ?? '')
   const [hint, setHint] = useState<string | null>(null)
   const showLeft = useStore((s) => s.showLeft)
+  const advised = useStore((s) => s.advice?.tile)
   const hoverKind = useStore((s) => s.hoverKind)
   const setHoverKind = useStore((s) => s.setHoverKind)
   const me = view.players[HUMAN]
@@ -492,6 +496,7 @@ function HumanHand({ view, tileW, barH, phone }: { view: GameView; tileW: number
           width={tileW}
           joker={jokers.has(tileKind(tile))}
           locked={myTurn && a?.enabled === false}
+          highlight={tile === advised}
           onClick={myTurn ? () => click(tile) : undefined}
         />
         {/* learning aid: how many of this tile are still out there (0 = none left to draw or claim) */}
@@ -692,7 +697,10 @@ function PhoneTable({ view, w, h }: { view: GameView; w: number; h: number }) {
   const midY = planeTop + PH / 2
   // the points toward the minimum to win, centred under the table (only on a table with a minimum)
   const fc = useStore((s) => s.state?.forecast ?? null)
-  const showMin = !!fc && fc.min_points > 0
+  const away = useStore((s) => s.state?.away ?? null)
+  const hk = useStore((s) => (s.rules as { ruleset?: string } | null)?.ruleset === 'hk')
+  // without a minimum: how many tiles the hand still misses
+  const showMin = !!fc && (fc.min_points > 0 || away !== null)
   const PH_MIN = showMin ? 28 : 0
   return (
     <>
@@ -715,13 +723,23 @@ function PhoneTable({ view, w, h }: { view: GameView; w: number; h: number }) {
       <CornerInfo small style={{ left: 'auto', top: 'auto', right: PH_PAD, bottom: PH_BOTTOM + handH + 4 + PH_STRIP + 4, alignItems: 'flex-end' }} />
       {showMin && (
         <div className="phone-min" style={{ bottom: PH_BOTTOM + handH + 4 + PH_STRIP + 8 }}>
-          <span>{DICTS[lang].pointsNowShort}</span>
-          <b className={fc.now >= fc.min_points ? 'ok' : ''}>
-            {fc.now}
-            <small> / {fc.min_points}</small>
-          </b>
+          {fc.min_points > 0 ? (
+            <>
+              <span>{DICTS[lang].pointsNowShort}</span>
+              <b className={fc.now >= fc.min_points ? 'ok' : ''}>
+                {fc.now}
+                <small> / {fc.min_points}{hk && ' faan'}</small>
+              </b>
+            </>
+          ) : (
+            <span className={away! <= 1 ? 'ok' : ''}>{DICTS[lang].away.short(away!)}</span>
+          )}
         </div>
       )}
+      <div className="phone-hint" style={{ left: PH_PAD, bottom: PH_BOTTOM + handH + 4 + PH_STRIP + 6 }}>
+        <HintButton />
+      </div>
+      <AdviceBox />
       <Callouts
         posFor={(r) =>
           r === 0

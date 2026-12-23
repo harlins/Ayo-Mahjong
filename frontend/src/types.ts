@@ -147,6 +147,8 @@ export interface StateMsg {
   forecast?: Forecast | null
   /** what you wait for once you are one tile away */
   ready?: Ready | null
+  /** tiles still missing for a complete hand */
+  away?: number | null
   build?: string | null
   notes: { seat: number; text: string }[]
   deadline_ms: number | null

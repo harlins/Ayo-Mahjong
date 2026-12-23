@@ -5,6 +5,7 @@
  * wallet are kept in localStorage, so a refresh resumes the game.
  */
 
+import { advise, tilesAway, type Advice } from './advice'
 import { HeuristicBot, type Level } from './bot'
 import { forecast } from './forecast'
 import { IllegalAction, type Action } from './game'
@@ -256,6 +257,11 @@ export class LocalSession {
     for (const w of this.wake.splice(0)) w()
   }
 
+  /** The Hard bot's choice for you right now, with its reason; null when there is nothing to decide. */
+  advice(): Advice | null {
+    return advise(this.match.game!, HUMAN)
+  }
+
   receive(msg: Msg): void {
     this.inbox.put(msg)
   }
@@ -284,6 +290,7 @@ export class LocalSession {
       view: g.view(HUMAN),
       forecast: g.phase !== 'ended' ? forecast(g, HUMAN) : null,
       ready: ready(g, HUMAN),
+      away: g.phase !== 'ended' ? tilesAway(g, HUMAN) : null,
       events: JSON.parse(JSON.stringify(events)),
       full,
       build: null,
