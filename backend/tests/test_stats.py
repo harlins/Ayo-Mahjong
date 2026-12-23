@@ -1,4 +1,5 @@
 import json
+from datetime import datetime
 
 from fastapi.testclient import TestClient
 
@@ -20,13 +21,44 @@ def test_stats_events_are_counted(tmp_path, monkeypatch):
         {"device": dev_b, "event": "nonsense"},  # dropped
     ):
         assert c.post(f"{BASE}/api/stats", json=body).status_code == 204
-    s = get_stats().summary(include_dev=True)  # the game on this server is the development preview
-    assert s["devices"] == 2
-    assert s["installed_devices"] == 1
-    assert s["installed_by_platform"] == {"android": 1}
-    assert s["games"] == 2 and s["games_installed"] == 1 and s["opens"] == 1
-    assert s["games_by_table"] == {"beginner": 1, "orama108": 1}
-    assert s["active"]["1d"] == 2
+    s = get_stats().summary(source="dev")  # the game on this server is the development preview
+    assert (s["visitors"], s["players"], s["games"], s["installs"], s["games_installed"]) == (2, 2, 2, 1, 1)
+    assert {x["key"]: x["games"] for x in s["by_table"]} == {"beginner": 1, "orama108": 1}
+    assert get_stats().summary()["visitors"] == 0  # and production does not include it
+
+
+def test_stats_every_number_follows_the_window_and_the_source(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    now = datetime(2026, 5, 20, 15, 30).timestamp()
+    hour, day = 3600, 86400
+    old, back, dev = "old-device", "back-device", "dev-device"
+    rows = [  # (age, device, event, app, table)
+        (40 * day, old, "game", "ext:x", "hk"),
+        (6 * day + 15 * hour, back, "open", "ext:x", None),  # 00:30 six days ago: the first of the 7 days
+        (7 * day, old, "game", "ext:x", "hk"),  # the same time 7 days ago is already outside
+        (30 * hour, back, "game", "ext:x", "mcr"),
+        (2 * hour, back, "game", "ext:x", "mcr"),
+        (2 * hour, dev, "game", "dev", "beginner"),
+        (2 * hour, dev, "game", "main", "beginner"),
+    ]
+    st = get_stats()
+    st.db.executemany("INSERT INTO events VALUES (?, ?, ?, ?, 0, 'ios', ?, 'gambling', NULL)",
+                      [(now - age, d, e, a, r) for age, d, e, a, r in rows])
+    tables = lambda s: {x["key"]: x["games"] for x in s["by_table"]}  # noqa: E731
+    want = {1: (1, {"mcr": 1}, "hour", 24), 7: (1, {"mcr": 2}, "day", 7), 30: (2, {"mcr": 2, "hk": 1}, "day", 30),
+            0: (2, {"mcr": 2, "hk": 2}, "day", 41)}
+    for days, (visitors, by_table, unit, n) in want.items():
+        s = st.summary(now, days)
+        assert (s["visitors"], tables(s), s["unit"], len(s["series"])) == (visitors, by_table, unit, n), days
+        for part in ("series", "by_table", "by_mode", "by_platform", "by_app"):
+            assert sum(x["games"] for x in s[part]) == s["games"], (days, part)
+        for k in ("new", "installs"):
+            assert sum(x[k] for x in s["series"]) == s[k], (days, k)
+    assert st.summary(now, 7)["new"] == 1 and st.summary(now, 7)["returning"] == 1
+    assert st.summary(now, 1)["new"] == 0
+    assert tables(st.summary(now, 7, "dev")) == {"beginner": 1}
+    assert tables(st.summary(now, 7, "all")) == {"mcr": 2, "beginner": 2}
+    assert st.summary(now + 200 * day, 0)["unit"] == "month"
 
 
 def test_stats_dashboard(tmp_path, monkeypatch):
@@ -34,8 +66,9 @@ def test_stats_dashboard(tmp_path, monkeypatch):
     c = TestClient(app)
     c.post(f"{BASE}/api/stats", json={"device": "cccccccc-3333", "event": "install", "installed": True, "platform": "ios"})
     assert "Ayo Mahjong" in c.get(f"{BASE}/stats").text
-    s = c.get(f"{BASE}/api/stats/summary?days=7&dev=1").json()
-    assert s["installs"] == 1 and s["per_day"][0]["new"] == 1 and s["per_day"][0]["installs"] == 1
+    s = c.get(f"{BASE}/api/stats/summary?days=7&source=dev").json()
+    assert s["installs"] == 1 and s["series"][-1]["new"] == 1 and s["series"][-1]["installs"] == 1
+    assert c.get(f"{BASE}/api/stats/summary?days=0&source=nonsense").json()["source"] == "prod"
     monkeypatch.setattr(settings, "stats_key", "rahasia")
     assert c.get(f"{BASE}/stats").status_code == 404
     assert c.get(f"{BASE}/api/stats/summary").status_code == 404
@@ -50,7 +83,7 @@ def test_stats_from_a_copy_hosted_elsewhere(tmp_path, monkeypatch):
     assert r.status_code == 204
     assert c.post(f"{BASE}/ext/api/stats", content="not json", headers={"Content-Type": "text/plain"}).status_code == 204
     s = get_stats().summary()
-    assert s["games"] == 1 and s["by_app"] == {"ext:game.example.com": 1}
+    assert s["games"] == 1 and [x["key"] for x in s["by_app"]] == ["ext:game.example.com"]
 
 
 def test_stats_new_installs_and_plays_per_source(tmp_path, monkeypatch):
@@ -72,16 +105,10 @@ def test_stats_new_installs_and_plays_per_source(tmp_path, monkeypatch):
     c.post(f"{BASE}/api/stats", json={"device": dev, "event": "game", "installed": True, "platform": "desktop"})
     get_stats().add({"device": dev, "event": "game", "app": "ts-dev", "installed": False, "platform": "desktop"})
     get_stats().add({"device": web, "event": "game", "app": "main", "installed": False, "platform": "desktop"})
-    r = get_stats().summary(days=7)["range"]
-    assert r["new_installs"] == {"ext:harlins.github.io": {"ios": 1, "android": 1}}
-    assert r["games"] == {"ext:harlins.github.io": {"ios": 1, "android": 1, "desktop": 1}, "main": {"desktop": 1}}
-    assert get_stats().summary(days=7)["per_day"][-1]["new_installs"] == 2
-    # the 1-day view: the last 24 hours per hour, same fields
-    one = get_stats().summary(days=1)
-    assert sum(h["games"] for h in one["per_hour"]) == 4 and one["per_hour"][-1]["new_installs"] == 2
-    assert len(one["per_hour"][-1]["day"]) == 13  # "YYYY-MM-DD HH"
-    r = get_stats().summary(days=7, include_dev=True)["range"]
-    assert r["games"]["dev"] == {"desktop": 1} and r["games"]["ts-dev"] == {"desktop": 1}
+    s = get_stats().summary(days=7)
+    assert s["installs"] == 2 and {x["key"]: x["games"] for x in s["by_platform"]} == {"ios": 1, "android": 1, "desktop": 1}
+    s = get_stats().summary(days=7, source="all")
+    assert {x["key"]: x["games"] for x in s["by_app"]} == {"ext:harlins.github.io": 3, "main": 1, "dev": 1, "ts-dev": 1}
 
 
 def test_old_preview_paths_go_to_the_game():
