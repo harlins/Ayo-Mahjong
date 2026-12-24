@@ -264,6 +264,11 @@ export class Game {
       replacement_kong: zimo && this.from_tail && this.replacement_kong,
       kong_chain: zimo && this.from_tail ? this.kong_chain : 0,
     })
+    // classic KIM: four Jokers win at once for a little, or stay in the hand and pay more once it is complete
+    if (instant === 'four_jokers' && this.rules.ruleset === 'kim_classic' && 3 * p.melds.length + kinds.length + jokers === 14) {
+      const full = scoreWin(ctx, this.rules)
+      if (full) return full
+    }
     if (instant) return instantScore(instant, this.rules)
     if (3 * p.melds.length + kinds.length + jokers !== 14) return null
     return scoreWin(ctx, this.rules)

@@ -40,7 +40,7 @@ export class HeuristicBot {
   decide(game: Game, seat: number, actions: Action[]): Action {
     const types = new Set(actions.map((a) => a.type))
     const win = actions.find((a) => a.type === 'win')
-    if (win && win.enabled) return { type: 'win' }
+    if (win && win.enabled && !this.keepsFourJokers(game, seat, win)) return { type: 'win' }
     if (game.phase === 'play') {
       const kong = this.chooseSelfKong(game, seat, actions)
       if (kong) return kong
@@ -48,6 +48,15 @@ export class HeuristicBot {
     }
     if (types.has('pass')) return this.chooseClaim(game, seat, actions)
     return actions[0]
+  }
+
+  /** Classic KIM, Hard: with four Jokers go on when the complete hand is worth more than winning at once. */
+  private keepsFourJokers(game: Game, seat: number, win: Action): boolean {
+    if (this.level !== 'hard' || win.instant !== 'four_jokers' || game.rules.ruleset !== 'kim_classic') return false
+    const p = game.players[seat]
+    const [kinds, jokers] = this.split(game, p.hand)
+    const look = new Outlook(game, seat, HeuristicBot.unseen(game, seat))
+    return look.bestAfterDiscard(countsFromKinds(kinds), jokers, p.melds) > 3 * win.points
   }
 
   // ------------------------------------------------------------------ helpers

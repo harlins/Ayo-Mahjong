@@ -1,0 +1,33 @@
+# The statistics server and the development preview, at :8765/mahjong/. Run it from the main checkout with
+# scripts/deploy-server.sh. It starts with the machine; `docker compose stop` switches it off until you start it again.
+name: ayo-mahjong
+services:
+  server:
+    build: ./backend
+    image: ayo-mahjong-server
+    init: true
+    restart: unless-stopped
+    user: "${SERVER_UID:-1000}:${SERVER_GID:-1000}" # owner of backend/data
+    ports:
+      - "${SERVER_PORT:-8765}:8765"
+    environment:
+      TZ: Asia/Jakarta # the dashboard's calendar days
+      DATA_DIR: /data
+      STANDALONE_DIR: /preview/dist-standalone
+      STATS_KEY: ${STATS_KEY:-}
+    volumes:
+      - ${SERVER_DATA:-./backend/data}:/data
+      # the folder above the build: deploy-demo.sh swaps dist-standalone/ with a rename, which a mount of the build
+      # itself would not see
+      - ${PREVIEW_DIR:-../Mahjong-Joker-Indonesia-dev/frontend}:/preview:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

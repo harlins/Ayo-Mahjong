@@ -1,7 +1,7 @@
 /** "Points toward the minimum" (Poin syarat menang) for the side panel; a port of backend/app/engine/forecast.py. */
 
 import type { Game } from './game'
-import { PATTERNS, flowerItems } from './scoring'
+import { PATTERNS, flowerItems, jokerItems } from './scoring'
 import { beginnerSoFar } from './scoring_beginner'
 import { hkFlowerItems } from './scoring_hk'
 import { ORAMA_PATTERNS, oramaFlowerItems } from './scoring_orama'
@@ -55,10 +55,16 @@ function achievedPatterns(counts: Counts, jokers: number, melds: Meld[]): string
     if (allChows) out.push('all_chows')
   }
   const bigWinds = WINDS.every((k) => havePong.has(k))
-  if (allPongs && !out.includes('all_honors') && !out.includes('full_flush_pongs') && !bigWinds) out.push('all_pongs')
+  const terminals = suits.size > 1 && !honors && !melds.some((m) => m.type === 'chow') && allKinds.every((k) => k % 9 === 0 || k % 9 === 8)
+  if (terminals) out.push('all_terminals')
+  if (allPongs && !terminals && !out.includes('all_honors') && !out.includes('full_flush_pongs') && !bigWinds) out.push('all_pongs')
   if (!melds.length && counts.size && singles <= jokers && sumCounts(counts) + jokers >= 12) out.push('seven_pairs')
+  // two (three) Pongs and a pair of the last one
+  const small = (all: number[]) => all.filter((k) => havePong.has(k)).length === all.length - 1 && all.some((k) => counts.get(k) === 2)
   if (DRAGONS.every((k) => havePong.has(k))) out.push('big_three_dragons')
+  else if (small(DRAGONS)) out.push('small_three_dragons')
   if (bigWinds) out.push('big_four_winds')
+  else if (small(WINDS)) out.push('small_four_winds')
   return out
 }
 
@@ -107,12 +113,15 @@ export function forecast(game: Game, seat: number): Forecast {
   }
   if (game.rules.orama) return forecastOrama(game, seat, counts, jokers, pongKinds)
   if (game.rules.ruleset === 'hk' || game.rules.ruleset === 'mcr') return forecastHkMcr(game, seat, counts, pongKinds)
-  const items = flowerItems(flowers, seatWind)
-  if (jokers) items.push(item('joker', jokers, jokers))
-  else if (game.rules.use_jokers) items.push(item('no_joker', 2))
-  items.push(...setItems(counts, pongKinds, p.melds, seatWind, game.prevalent_wind))
+  const honors = [...counts.keys(), ...p.melds.map((m) => m.kind)].some(isHonor)
+  const items = [...flowerItems(flowers, seatWind, honors), ...jokerItems(jokers, 0, 0, game.rules)]
+  const patterns = achievedPatterns(counts, jokers, p.melds)
+  const dragons = patterns.some((k) => k.endsWith('three_dragons'))
+  const winds = patterns.some((k) => k.endsWith('four_winds'))
+  items.push(...setItems(counts, pongKinds, p.melds, seatWind, game.prevalent_wind)
+    .filter((i) => !(dragons && i.key.endsWith('_dragon')) && !(winds && i.key.endsWith('_wind'))))
   const col = jokers ? 0 : 1
-  for (const k of achievedPatterns(counts, jokers, p.melds)) items.push(item(k, PATTERNS[k][col]))
+  for (const k of patterns) items.push(item(k, PATTERNS[k][col]))
   return out(items, !!jokers, game.rules.min_points)
 }
 
