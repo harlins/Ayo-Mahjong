@@ -216,6 +216,7 @@ npm install
 | `BOT_DELAY_S` | `1.0` | Multiplier for all bot pacing (thinking, claim reaction, pause after a discard); the lobby also has Slow / Normal / Fast |
 | `CORS_ORIGINS` | `http://localhost:5173` | Allowed browser origins |
 | `STANDALONE_DIR` | `frontend/dist-standalone` | The standalone build served as the game at `/mahjong/`: the development worktree's `frontend/dist-standalone` (this server is the development preview; production is GitHub Pages) |
+| `STATS_KEY` | (none) | Set: the statistics dashboard needs `?key=...` |
 | `DATA_DIR` | `backend/data` | Gambling wallets and running games (SQLite: `wallets.sqlite3`, `sessions.sqlite3`; games are kept 14 days) |
 | `BASE_PATH` | `/mahjong` | URL prefix for the page, `/api` and `/ws` (`""` = site root). The frontend build reads the same `BASE_PATH` env var (default `/mahjong`), so set both if you change it. |
 
@@ -235,6 +236,20 @@ http://localhost:8765/mahjong/, and at `http://<server-ip>:8765/mahjong/` from o
 `--host 0.0.0.0` is what makes the game reachable by IP address; the default (`127.0.0.1`) only accepts
 connections from the server itself. If it is still unreachable, open the port in the firewall
 (e.g. `sudo ufw allow 8765/tcp`). For the Vite dev server on the network use `npm run dev -- --host`.
+
+### The live server (container)
+The statistics server and the development preview run in Docker, from the main checkout:
+```bash
+scripts/deploy-server.sh          # build, back up the statistics, (re)start, wait until healthy
+docker compose logs -f            # what it is doing
+docker compose stop               # switch it off; it stays off, also after a reboot
+docker compose start              # and on again
+```
+It starts with the machine and restarts after a crash. The databases stay in `backend/data` on the host. `compose.yaml`
+also mounts the development worktree's `frontend/` read-only for the preview; `PREVIEW_DIR`, `SERVER_DATA`,
+`SERVER_PORT`, `SERVER_UID` / `SERVER_GID` and `STATS_KEY` can be set in a `.env` next to it. The container does not get
+`backend/.env`, so it holds no LLM key (only the archived server build used it). A change in `backend/`, the
+dashboard page included, is live after `scripts/deploy-server.sh`.
 
 ### Behind a reverse proxy (nginx)
 Forward the same path to this server, and pass the WebSocket upgrade headers, e.g. to publish
@@ -289,7 +304,7 @@ check) and `round` (each finished round, with the number of rounds so far). Each
 a new game, a random id per game that links its rounds, how each round went (winning seat, bot levels, points), and the build time. No IP address or other personal data is stored. Events go to
 `backend/data/stats.sqlite3`; read a summary (the dashboard's data, as JSON) with:
 ```bash
-cd backend && .venv/bin/python scripts/stats.py [days, 0 = all] [prod|dev|all]
+docker compose exec server python scripts/stats.py [days, 0 = all] [prod|dev|all]
 ```
 The same numbers are on a dashboard at **`/mahjong/stats`**. One time range (24 hours, 7 / 30 / 90 days, or
 everything) and one source apply to every number on it, so the tiles, charts and tables add up: visitors (new,
@@ -302,7 +317,7 @@ includes runs that look automated. Days are calendar days of the server's clock,
 first sign of an installed app: the `install` event (Android, desktop Chrome) or its first event from the
 installed app (the only one on an iPhone). Refreshed every minute while the tab is visible. Its data is
 `GET /mahjong/api/stats/summary?days=30&source=prod` (`days=0` = everything; `prod`, `dev`, `all`). Both are open to anyone with the link (they only show totals); set
-`STATS_KEY=...` in `backend/.env` to require `?key=...` on both.
+`STATS_KEY=...` in the `.env` next to `compose.yaml` to require `?key=...` on both.
 
 A "device" is one browser's storage: Chrome and its installed app on Android share it, but an iPhone
 home-screen app has its own storage apart from Safari, and clearing the site's data makes a new id. iPhone
@@ -321,8 +336,8 @@ usage statistics and the development preview.
   ../Mahjong-Joker-Indonesia-dev <branch>`) holds the work in progress, and the server serves its
   `frontend/dist-standalone/` (`STANDALONE_DIR`). Run `scripts/deploy-demo.sh` there: it builds into
   `dist-standalone.next/` and swaps it in with a rename, so a page opened during the build never gets a
-  half-built folder. No server restart is needed for frontend changes. The server (`backend/`) itself still
-  runs from the main checkout: it also takes production's statistics.
+  half-built folder. No server restart is needed for frontend changes. The server (`backend/`) itself
+  runs as a container from the main checkout: it also takes production's statistics.
 - The old `/mahjong/ts/` and `/mahjong/ts-dev/` paths redirect to `/mahjong/`.
 
 ## Tests and tools

@@ -1,0 +1,6 @@
+# everything stays out but what the server runs: no .env, no databases
+*
+!pyproject.toml
+!app
+!scripts
+**/__pycache__
