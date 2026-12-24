@@ -6,6 +6,12 @@ it does not match the official PB ORAMA "Peraturan Poin 108" (2026), whose table
 +3, Full Flush 15/25, extra patterns such as 13 Orphans and 9 Gates). The same classic values appear in
 community write-ups of "Mahjong KIM"; PB ORAMA itself was only founded in Nov 2026. The official table is the
 ruleset `orama108`, the default since Dec 2026: see [ORAMA 108](#orama-108-ruleset-orama108) at the end.
+In December 2026 the classic table was compared with how the game is played: a lesson on video from before
+ORAMA ([Youdeee, "Mahjong Joker"](https://www.youtube.com/watch?v=U6SVAu755gM), automatic captions) and the point table
+of the Bandung Mahjong Cup (ver06, ITM / YDSP rules, read in
+[another project's notes](https://github.com/Jjaputra/indonesian-mahjong/blob/main/RULES.md)). The Joker items, the No
+Flowers condition, the pair of 2s or 8s and five big patterns below come from there and differ from the rulebook. No
+written source for the Glodok / Kota tables was found.
 Where the rulebook is silent, normal Chinese / Hong Kong mahjong practice is used. Where research of the
 official PB ORAMA "Peraturan Poin 108" (2026 Championship) helped settle an ambiguity, that is noted.
 In the game UI the rulebook's "KIM" is called **Joker**, and actions are labelled Chi / Pong / Kong / Win / Skip.
@@ -54,10 +60,10 @@ Characters (Wan), Dots (Tong), Bamboo (Tiao) 1–9 ×4; winds E S W N ×4; drago
   - `allow_deadhand`: as above, and the player becomes **Dead Hand** (plays on but cannot Win).
 
 ## Winning
-- 4 sets + 1 pair, or Seven Pairs (concealed only; 4 identical tiles may count as two pairs).
+- 4 sets + 1 pair, Seven Pairs (concealed only; 4 identical tiles may count as two pairs), or 13 Orphans.
 - Instant wins on your own turn: **8 flowers**, or **4 Jokers** in hand. They are checked first, in that
-  order (8 flowers = 20, else 4 Jokers = 30); the fixed value is the whole score and the hand is never also
-  scored as a normal hand, even if that would be worth more. No minimum points apply.
+  order (8 flowers = 20, else 4 Jokers = 10), and the fixed value is the whole score. No minimum points apply. With 4
+  Jokers the player may also go on: once the hand is complete it scores 25 for the Jokers plus everything else in it.
 - The Win button is shown whenever the hand is complete. It is enabled only if points ≥ `min_points`
   (0 / 3 / 5, default 5 = ORAMA). Otherwise it is disabled with the ratio, e.g. "Win (2/5) — Not enough points".
 - Heavenly Hand: the dealer wins on the initial 14 tiles. Earthly Hand: a non-dealer wins on the dealer's first
@@ -74,15 +80,17 @@ When a hand can be split several ways, the split with the highest total is used.
 | Seat flower (number = seat: E1 S2 W3 N4, red or black) | +1 |
 | Four red flowers (replaces the red counts) | +7 |
 | Four black flowers (replaces the black counts) | +3 |
-| No flowers | +2 |
+| No flowers opened, and no winds or dragons in the hand | +2 |
 | Eight flowers (instant) | 20 (configurable 20–30) |
-| Each Joker in hand | +1 |
+| Each Joker in hand (not those of a pair or trio of Jokers) | +1 |
 | No Joker | +2 |
-| Pair of Jokers (2 Jokers as the pair) | +10 |
-| Pong of Jokers (3 Jokers as one set) | +20 |
-| Four Jokers (instant) | 30 (configurable 30–40) |
+| Pair of Jokers (2 Jokers as the pair, or as one of seven pairs), instead of their +1 each | +10 |
+| Pong of Jokers (3 Jokers as one set), instead of their +1 each | +20 |
+| Four Jokers (instant) | 10 |
+| Four Jokers in a complete hand, instead of the other Joker items | +25 |
 | Prevalent / seat wind pong | +1 each |
 | Red dragon pong / green or white dragon pong | +2 / +1 |
+| Pair of 2s or 8s | +1 |
 | Exposed (or added) Kong / concealed Kong | +3 / +6 |
 | Self-drawn | +1 (configurable 1–2) |
 | Concealed hand (concealed kongs allowed) | +2 |
@@ -91,14 +99,18 @@ When a hand can be split several ways, the split with the highest total is used.
 
 Main patterns (with Joker / without Joker): All Chows 2/3, Half Flush 5/10, All Pongs 5/10, Seven Pairs 10/20,
 Full Flush 20/30, Full Flush All Chows 30/40, Full Flush All Pongs 40/50, All Honors 30/40,
-Big Three Dragons 30/40, Big Four Winds 40/60. No Shifted Sequence and no Chicken Hand bonus.
+Big Three Dragons 30/40, Big Four Winds 40/60, Small Three Dragons 10/20, Four Concealed Pongs 20/30,
+Small Four Winds 30/40, All Terminals 30/40, 13 Orphans 40/60. No Shifted Sequence and no Chicken Hand bonus.
 
 Implied patterns are not double-counted (interpretation):
 - the full-flush compounds replace Full Flush + All Chows / All Pongs, and Full Flush replaces Half Flush;
 - All Honors excludes All Pongs and Half Flush;
 - Big Three Dragons excludes the individual dragon pongs;
 - Big Four Winds excludes All Pongs and the wind pongs;
-- Seven Pairs excludes Concealed Hand.
+- Small Three Dragons excludes the dragon pongs, Small Four Winds the wind pongs, All Terminals excludes All Pongs;
+- Four Concealed Pongs excludes All Pongs and Concealed Hand. On a discard it only counts when that tile completes
+  the pair;
+- Seven Pairs and 13 Orphans exclude Concealed Hand.
 
 Half Flush stacks with All Chows / All Pongs. A Pong of Jokers is neutral for suit patterns and counts as a set
 of either type. Instant wins score their fixed value only. An optional point cap (50 / 108) applies.

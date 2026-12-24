@@ -245,11 +245,17 @@ export const GUIDE_TABLES: Record<Table, Page[]> = {
   kim_classic: [
     {
       title: 'Meja KIM Klasik',
-      text: ['Mahjong KIM dari buku aturan aslinya. Minimalnya 5 poin, dan bisa diganti jadi 3 atau 0. Memakai Joker (KIM) dan bunga.', 'Pola utama (dengan Joker / tanpa Joker):'],
-      rows: ['all_chows', 'half_flush', 'all_pongs', 'seven_pairs', 'full_flush', 'red_dragon', 'green_dragon', 'white_dragon', 'concealed', 'zimo'],
+      text: ['Mahjong KIM gaya rumahan, sebelum ada ORAMA. Minimalnya 5 poin, dan bisa diganti jadi 3 atau 0. Memakai Joker (KIM) dan bunga.', 'Pola utama (dengan Joker / tanpa Joker):'],
+      rows: ['all_chows', 'half_flush', 'all_pongs', 'seven_pairs', 'full_flush', 'red_dragon', 'green_dragon', 'white_dragon', 'pair_28', 'concealed', 'zimo'],
       after: ['Bedanya dengan ORAMA: nilai polanya lain, Kong dihitung sebagai poin tangan, dan aturan rumahnya bisa kamu atur sendiri.'],
     },
-    { ...INDICATOR, rows: ['no_joker', 'joker', 'joker_pair', 'joker_pong', 'four_jokers'], after: [...INDICATOR.after!, 'Biasanya Joker tidak boleh dibuang. Ini bisa diubah di Permainan baru.'] },
+    {
+      title: 'Pola besar',
+      text: ['Jarang jadi, tapi bayarannya besar (dengan Joker / tanpa Joker):'],
+      rows: ['small_three_dragons', 'four_concealed_pongs', 'big_three_dragons', 'small_four_winds', 'all_honors', 'all_terminals', 'big_four_winds', 'thirteen_orphans'],
+      after: ['Klik polanya di panel poin saat bermain untuk melihat contoh tangannya.'],
+    },
+    { ...INDICATOR, rows: ['no_joker', 'joker', 'joker_pair', 'joker_pong', 'four_jokers', 'four_jokers_hand'], after: [...INDICATOR.after!, 'Sepasang atau trio Joker menggantikan nilai satuannya. Dengan 4 Joker kamu boleh langsung menang, atau terus bermain sampai tanganmu lengkap untuk nilai yang lebih besar.', 'Biasanya Joker tidak boleh dibuang. Ini bisa diubah di Permainan baru.'] },
     {
       title: 'Bunga dan bayaran',
       text: ['Bunga otomatis disisihkan dan diganti, dan poinnya ikut dihitung untuk minimum.'],

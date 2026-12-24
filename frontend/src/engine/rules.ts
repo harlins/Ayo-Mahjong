@@ -22,7 +22,7 @@ export const defaultValues = (): ScoreValues => ({
   robbing_kong: 2,
   heavenly_earthly: 30,
   eight_flowers: 20,
-  four_jokers: 30,
+  four_jokers: 10,
 })
 
 export class HouseRules {
@@ -136,6 +136,7 @@ export class HouseRules {
     const vals = (d.values ?? {}) as Record<string, number>
     r.values = { ...defaultValues() }
     for (const k of Object.keys(r.values) as (keyof ScoreValues)[]) if (typeof vals[k] === 'number') r.values[k] = vals[k]
+    if (r.values.four_jokers === 30) r.values.four_jokers = 10 // a game saved before December 24, 2026
     if (!RULESETS.includes(r.ruleset)) r.ruleset = 'orama108'
     if (r.match_mode !== 'tournament' && r.match_mode !== 'gambling') r.match_mode = 'tournament'
     r.rate = Math.max(1, Math.min(10_000, Math.trunc(Number(r.rate) || 1)))

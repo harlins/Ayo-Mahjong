@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Mahjong KIM (classic): 13 Orphans, Small Four Winds, All Terminals, Small Three Dragons, Four Concealed Pongs and the pair
+  of 2s or 8s.
+- The statistics server runs as a container (`compose.yaml`, `scripts/deploy-server.sh`). On upgrade: stop the old
+  `uvicorn` process first; the database stays in `backend/data`.
 - Statistics: win rates of the player and of each bot level, drawn rounds, winning tiles thrown and tournaments won, per
   table, mode and opponents (seven new columns, added to the database by itself).
 - Beginner table of its own (`ruleset: beginner`): a few simple patterns, no flowers, and an option with four real Joker
@@ -45,6 +49,8 @@ All notable changes to this project are documented here. The format follows
 - Player faces are SVG portraits drawn in the page instead of DiceBear images (works offline).
 
 ### Changed
+- Mahjong KIM (classic): a pair or trio of Jokers no longer adds +1 per Joker; four Jokers win at once for 10 (was 30) or
+  count 25 in a complete hand; No Flowers needs a hand without winds and dragons.
 - No more clock on claims: the game waits for your answer. The *seconds to answer* option is gone.
 - Hard bots look ahead and plan their points; Normal bots misjudge close discards, so the three levels are clearly apart.
 - MCR follows the 2006 rulebook more closely: Nine Gates needs the nine-sided wait, Quadruple Chow no longer adds Tile
